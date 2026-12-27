@@ -892,6 +892,21 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-pane > h4:first-child, .docker-group:first-child > h4 { margin-top: 0; }
 .docker-wrap h4.docker-spell-entry { display: flex; align-items: baseline; gap: 10px; color: color-mix(in srgb, var(--k) 72%, var(--docker-fg)); font-size: 13px; }
 .docker-spell-entry small { color: var(--docker-muted); font-size: 12px; font-weight: 400; }
+/* what is readied: a button beside the handle, and its panel */
+.docker-wrap button.docker-ready { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; height: 22px; min-height: 0; margin: 0 0 0 auto; padding: 0 8px; border: 1px solid var(--docker-line); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--docker-panel); color: var(--docker-muted); font-size: 12px; line-height: 1; pointer-events: auto; cursor: pointer; }
+.docker-wrap button.docker-ready:hover { color: var(--docker-fg); }
+.docker-wrap button.docker-ready.docker-on { border-color: var(--docker-aura); color: var(--docker-aura); }
+.docker-mode-tabs + button.docker-ready.docker-ready, .docker-ready + .docker-grip { margin-left: 0; }
+.docker-menu.docker-ready-panel { min-width: 330px; }
+.docker-ready-panel .docker-menu-items { display: grid; gap: 2px; max-height: min(420px, 60vh); overflow-y: auto; scrollbar-width: thin; }
+.docker-ready-row { display: flex; align-items: center; gap: 6px; padding: 5px 4px; }
+.docker-ready-row + .docker-ready-row { border-top: 1px solid var(--docker-line); }
+.docker-ready-row > img { flex: none; width: 30px; height: 30px; margin: 0; border: 0; border-radius: 5px; object-fit: cover; object-position: top; }
+.docker-ready-row > span { flex: 1; min-width: 110px; margin-right: 8px; }
+.docker-ready-row > span > :is(b, small) { display: block; line-height: 1.25; }
+.docker-ready-row small { color: var(--docker-muted); font-size: 12px; }
+.docker-menu.docker-ready-panel .docker-ready-row > button { flex: none; display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-height: 0; margin: 0; padding: 5px 10px; border: 1px solid var(--docker-line-hi); border-radius: 6px; font-size: 13px; white-space: nowrap; }
+.docker-menu.docker-ready-panel .docker-ready-row > button.docker-ready-go { border-color: var(--docker-aura); background: color-mix(in srgb, var(--docker-aura) 24%, var(--docker-panel)); font-weight: 600; }
 .docker-resize { position: absolute; z-index: 2; touch-action: none; }
 .docker-resize[data-edge="n"] { top: -4px; left: 10px; right: 10px; height: 8px; cursor: ns-resize; }
 .docker-resize:is([data-edge="e"], [data-edge="w"]) { top: 10px; bottom: 0; width: 8px; cursor: ew-resize; }
@@ -2584,6 +2599,21 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-in-card[data-kind="hazard"] { --in: var(--docker-warn); --b: var(--docker-warn); }
 .docker-in-card[data-kind="hazard"] > .docker-in-row > i { width: 28px; color: var(--docker-warn); font-size: 18px; text-align: center; }
 .docker-incoming .docker-in-card[data-kind="hazard"] button.docker-in-go { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); }
+
+/* one card is open, the others are a line each: their head with the button to press next */
+.docker-incoming > .docker-in-card.docker-in-folded { grid-template-columns: minmax(0, 1fr); width: 0; min-width: max(100%, min(460px, calc(100vw - 32px))); padding: 4px 8px; border-top-width: 1px; border-left: 3px solid var(--in); cursor: pointer; }
+.docker-incoming:has(> .docker-in-folded) > .docker-in-card:not(.docker-in-folded) { justify-self: stretch; max-width: none; }
+.docker-in-folded > :not(:first-child) { display: none; }
+.docker-in-folded > .docker-in-row { flex-wrap: nowrap; }
+.docker-in-card.docker-in-folded > .docker-in-row > :is(img, i) { flex: none; width: 24px; height: 24px; font-size: 16px; line-height: 24px; text-align: center; }
+.docker-in-folded .docker-in-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.docker-in-folded .docker-in-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.docker-in-folded .docker-in-name > b { flex: 0 1 auto; font-size: 14px; }
+.docker-in-folded .docker-in-name > small { flex: 1 1 0; }
+.docker-in-folded .docker-in-row > :is(button, .docker-in-chip) { flex: none; white-space: nowrap; }
+.docker-in-folded:is([data-kind="dealt"], [data-kind="ready"]):has(.docker-in-go, [data-in="remind"]) .docker-in-chip { display: none; }
+.docker-incoming .docker-in-folded button[data-in="remind"] { gap: 0; font-size: 0; }
+.docker-in-folded button[data-in="remind"] > i { font-size: 13px; }
 
 /* a dying character's turn */
 .docker-in-card[data-kind="dying"] { --in: var(--docker-bad); }

@@ -113,7 +113,7 @@ function headsRow(data, tabs, t) {
   const heads = (data.heads ?? []).map((h) => `<button type="button" class="docker-head ${h.on ? "docker-on" : ""}" data-action="lookAt" data-uuid="${esc(h.uuid)}" aria-pressed="${h.on}">${face(h.img, h)}<span>${esc(h.name)}</span><b class="docker-tone-text-${h.tone}">${h.hp}</b>${h.now ? `<em>${esc(t("Now"))}</em>` : ""}</button>`).join("");
   // One of several selected creatures: the way back to all of them.
   const back = data.crowdSize ? `<button type="button" class="docker-head docker-crowd-back" data-action="crowdBack" ${tip(t("Crowd.Back"))}><i class="fa-solid fa-users"></i><span>${esc(t("Crowd.Selected").replace("{count}", data.crowdSize))}</span></button>` : "";
-  return `${groupsRow(data.groups)}${heads || back ? `<div class="docker-faces">${back}${heads}</div>` : ""}<div class="docker-heads">${tabs}<span class="docker-grip"><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
+  return `${groupsRow(data.groups)}${heads || back ? `<div class="docker-faces">${back}${heads}</div>` : ""}<div class="docker-heads">${tabs}${data.readied ?? ""}<span class="docker-grip"><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
 }
 
 /** Control groups: a chip each, with its key, name, which of them the dock shows, and how hurt they are. */
@@ -1238,7 +1238,7 @@ export function shellHtml(data, ui, body, t = (key) => key) {
   const drawer = tab ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t)}</div></div>` : "";
   const tabs = kinds.length ? `<nav class="docker-tabs">${kinds.map((key) => `<button type="button" class="docker-k-${key}${tab === key ? " docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${tab === key}">${esc(t(`Tabs.${key}`))}</button>`).join("")}</nav>` : "";
   return `<div class="docker-wrap docker-unfilled" style="--docker-scale:${Number(ui.scale) || 1}">
-    ${drawer}${headsRow({ groups: data.groups }, tabs, t)}${rpStrip(data.rp, t)}
+    ${drawer}${headsRow({ groups: data.groups, readied: data.readied }, tabs, t)}${rpStrip(data.rp, t)}
     ${body}
   </div>`;
 }

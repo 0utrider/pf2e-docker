@@ -13,7 +13,7 @@ import { discardHeroAction, heroActionToChat, useHeroAction } from "../foundry/h
 import { drawFor, openHeroGive, openHeroHand, openHeroTrade } from "./hero-windows.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, combaterEditsIntel, editCombaterIntel, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, combaterWaiting, rejoinCombater, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
-import { mayEndTurn } from "./incoming.js";
+import { mayEndTurn, openReadied, readiedNow } from "./incoming.js";
 import { delayOffer, delayWaiting, isDelaying, jumpIn, startDelay } from "../foundry/delay.js";
 import { coinsOf, give, receivers } from "../foundry/give.js";
 import { afflictionChoices, afflictionList, handleAffliction } from "../foundry/afflictions.js";
@@ -32,7 +32,7 @@ import { startRepair } from "../foundry/repair.js";
 import { askIdentify } from "../foundry/identify-ask.js";
 import { refocus as getFocusBack } from "../foundry/refocus.js";
 import { aidOf, preparing } from "../foundry/held-actions.js";
-import { aidCheckMenu, aidMenu, readyMenu } from "./held-actions.js";
+import { aidCheckMenu, aidMenu, readyButton, readyMenu } from "./held-actions.js";
 import { applyGearFilter, attachGearFilter } from "./gear-filter.js";
 import { attachPlace, createFold, readFolded, readHideSkillStrip, readShowUntrained, readSkillPick, saveFolded, saveHideSkillStrip, saveShowUntrained, saveSkillPick } from "./dock-place.js";
 import { dockHtml, emptyDockHtml, reorderedTabs } from "./dock-view.js";
@@ -342,6 +342,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         const combatant = combatantFor(Dock.instance?.actor);
         return isDelaying(combatant) ? jumpIn(combatant) : rejoinCombater(combatant);
       },
+      readied: (_event, target) => openReadied(target),
       turnMenu: (_event, target) => {
         const dock = Dock.instance;
         const combatant = combatantFor(dock?.actor);
@@ -514,20 +515,21 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   async _renderHTML() {
-    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: game.user?.isGM ? journalTab() : null, party: game.user?.isGM ? pickableParty() : [], partyLook: setting("dockParty"), partyStrip: dockStripHtml(), rp: rpNow(), groups: groupChipsNow(this) }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
+    const readied = readyButton(readiedNow());
+    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: game.user?.isGM ? journalTab() : null, party: game.user?.isGM ? pickableParty() : [], partyLook: setting("dockParty"), partyStrip: dockStripHtml(), rp: rpNow(), readied, groups: groupChipsNow(this) }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
     const crowd = crowdTokens();
     if (!crowd.length) this.ui.crowdDc = "";
     if (this.showsCrowd) {
       this.watched = new Set(crowd.map((token) => token.actor.uuid));
       this.wantsPlan = false;
-      return crowdDockHtml({ crowd: crowdData(crowd), macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: game.user?.isGM ? journalTab() : null, rp: rpNow() }, { ...this.ui, scale: setting("dockScale") }, t);
+      return crowdDockHtml({ crowd: crowdData(crowd), macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: game.user?.isGM ? journalTab() : null, rp: rpNow(), readied }, { ...this.ui, scale: setting("dockScale") }, t);
     }
     if (this.actor.type === "hazard") {
       const { actor } = this;
       this.watched = new Set();
       this.wantsPlan = false;
       this.data = { hazard: await hazardData(actor) };
-      return hazardDockHtml({ ...this.data, macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: journalTab(), rp: rpNow(), groups: groupChipsNow(this) }, { ...this.ui, scale: setting("dockScale") }, t);
+      return hazardDockHtml({ ...this.data, macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: journalTab(), rp: rpNow(), readied, groups: groupChipsNow(this) }, { ...this.ui, scale: setting("dockScale") }, t);
     }
     const record = readRecord(this.actor);
     const { actor } = this;
@@ -554,6 +556,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.crowdSize = crowd.length;
     data.groups = groupChipsNow(this);
     data.rp = rpNow();
+    data.readied = readied;
     data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;
     data.iconsOnly = setting("dockIconsOnly");
     data.slotNames = setting("dockSlotNames");

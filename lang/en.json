@@ -1821,6 +1821,7 @@
     "Incoming": {
       "ASave": "Saving throw",
       "AHit": "Attack",
+      "Open": "Open this card",
       "ToSustain": "Sustain your spells",
       "Sustain": "Sustain",
       "SustainHint": "1 action. Without it, the spell ends with this turn. Alt-click: don't count the action.",
@@ -2062,6 +2063,7 @@
       "SomethingElseHint": "Say what it is out loud. The card only spends your reaction.",
       "AnAction": "An action",
       "Readied": "Readied",
+      "ReadiedCount": "Readied actions: {n}",
       "HasReadied": "{name} has readied an action",
       "FromYourTurn": "{n} from your turn",
       "StrikeNow": "Strike now: reaction",

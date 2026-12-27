@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Fewer full-size cards above the dock.** With several cards, only one is open: the newest that needs something. The others fold to a line that keeps the button to press next, such as Apply. Click a line to open that card. A card that only waits for someone else stays folded with its reminder.
+- **Readied actions have a button on the dock.** They no longer take a card each. A button beside the dock's handle shows how many are readied, and opens a list: use yours or let it go, and the GM can remind the others. Without a dock on screen, the cards are still there.
+
 ## 1.24.3
 
 - **A dying NPC moves in the initiative order too.** When an NPC gains the dying condition, it moves to directly before the creature whose turn it is, as a knocked-out character does. One that just dies stays where it is. If PF2e Workbench is set to move characters only, the dock moves the NPCs.

@@ -4,7 +4,7 @@ import { aidOdds } from "../domain/aid.js";
 import { signed } from "../foundry/actor-data.js";
 import { aidChecks, aids, allies, letReadiedGo, prepareAid, readied, readyAction, readyChoices, rollAid, setAidDc, useReadied } from "../foundry/held-actions.js";
 import { reactionSpent } from "../foundry/incoming.js";
-import { esc } from "./dock-view.js";
+import { esc, stillImage, tip, tipName } from "./dock-view.js";
 import { itemHtml, openMenu, pickRow } from "./menu.js";
 import { act, icon, inCards, result, row, since, turnCard } from "./turn-card.js";
 
@@ -128,16 +128,71 @@ export function readyCard(card, ready, view) {
   return turnCard({ ...base, img: ready.img || view.img, title: label, about, rows: [row(`${act("useReadied", `${icon("bolt")}${esc(say(ready.strike ? "StrikeNow" : "UseNow"))}`, "docker-in-go")}${act("letReadiedGo", esc(say("LetGo")))}${view.spent ? `<em>${esc(inCards("ReactionSpent"))}</em>` : ""}`)] });
 }
 
-export function readyEntries(shows, answers) {
+/** What this user may see readied: their own, and for the GM everyone's. [{ combatant, ready, own, key, card, rows }]. */
+export function readyList(answers) {
   return readied().flatMap(({ combatant, ready }) => {
     const { actor, token } = combatant;
     const own = answers(actor);
     if (!own && !game.user.isGM) return [];
     const id = `ready-${combatant.id}-${ready.round}`;
     const card = { id, actor: actor.uuid, time: ready.at || since(id), name: say("Ready"), what: ready.label, reminder: "Ready" };
-    const key = `${id}:${actor.uuid}`;
+    return [{ combatant, ready, own, key: `${id}:${actor.uuid}`, card, rows: [{ actor: actor.uuid, token }] }];
+  });
+}
+
+/** One line of the panel. `view`: { id, own, gm, name, img, spent }. */
+export function readyRow(ready, { id, own, gm, name, img, spent }) {
+  const label = ready.strike ? strikeName(ready) : ready.label;
+  const title = own && !gm ? label : name;
+  const about = [title === name ? label : "", ready.lost ? say("FromYourTurn", { n: signed(-ready.lost).replace("-", "−") }) : "", own && spent ? inCards("ReactionSpent") : ""].filter(Boolean).join(" · ");
+  const press = (does, words, cls = "", attrs = "") => `<button type="button" class="${cls}" data-value="${does}:${esc(id)}" ${attrs}>${words}</button>`;
+  const does = own ? `${press("use", `${icon("bolt")}${esc(say(ready.strike ? "StrikeNow" : "UseNow"))}`, "docker-ready-go")}${press("drop", icon("xmark"), "", tipName(say("LetGo")))}` : press("remind", `${icon("bell")}${esc(say("Remind"))}`);
+  return `<div class="docker-ready-row"><img src="${esc(stillImage(own && !gm ? ready.img || img : img))}" alt=""><span><b>${esc(title)}</b>${about ? `<small>${esc(about)}</small>` : ""}</span>${does}</div>`;
+}
+
+/** The button on the dock's top edge: how many are readied, lit when one is this user's to use. */
+export function readyButton(list) {
+  if (!list.length) return "";
+  const words = say("ReadiedCount", { n: list.length });
+  return `<button type="button" class="docker-ready${list.some(({ own }) => own) ? " docker-on" : ""}" data-action="readied" aria-label="${esc(words)}" ${tip(words)}>${icon("bullseye")}<b>${list.length}</b></button>`;
+}
+
+/** The panel behind it. `list`: gives readyList() as it is now; `remind`: given one of its entries. */
+export function readyPanel(anchor, { list, remind }) {
+  const lines = () => list().map(({ combatant, ready, own }) => readyRow(ready, { id: combatant.id, own, gm: game.user.isGM, name: combatant.token.name, img: combatant.actor.img, spent: reactionSpent(combatant.actor) })).join("");
+  let hooks = [];
+  const close = openMenu(anchor, {
+    title: say("Readied"),
+    cls: "docker-ready-panel",
+    body: lines,
+    onClose: () => hooks.forEach(([name, id]) => Hooks.off(name, id)),
+    stays: (value) => !value.startsWith("use:"),
+    onPick: async (value, event) => {
+      const [does, id] = value.split(":");
+      const entry = list().find(({ combatant }) => combatant.id === id);
+      if (entry && does === "use") await useReadied(entry.combatant, event);
+      else if (entry && does === "drop") await letReadiedGo(entry.combatant);
+      else if (entry) await remind(entry);
+      if (!list().length) close?.();
+    },
+  });
+  if (!close) return;
+  // Used, let go or readied by someone else while it is open.
+  const redraw = () => {
+    const html = lines();
+    if (!html) return close();
+    const items = document.querySelector(".docker-ready-panel .docker-menu-items");
+    if (items) items.innerHTML = html;
+  };
+  hooks = ["updateCombatant", "updateCombat", "deleteCombat"].map((name) => [name, Hooks.on(name, redraw)]);
+}
+
+/** Without a dock on screen, a card each. */
+export function readyEntries(shows, answers) {
+  return readyList(answers).flatMap(({ combatant, ready, own, key, card, rows }) => {
+    const { actor, token } = combatant;
     if (!shows(key, false)) return [];
     const does = (action, event) => (action === "useReadied" ? useReadied(combatant, event) : action === "letReadiedGo" ? letReadiedGo(combatant) : null);
-    return [{ key, card, rows: [{ actor: actor.uuid, token }], does, settled: !own, html: readyCard(card, ready, { own, gm: game.user.isGM, name: token.name, img: actor.img, spent: reactionSpent(actor) }) }];
+    return [{ key, card, rows, does, settled: !own, html: readyCard(card, ready, { own, gm: game.user.isGM, name: token.name, img: actor.img, spent: reactionSpent(actor) }) }];
   });
 }

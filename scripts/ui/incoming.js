@@ -5,6 +5,7 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { basicShare, blockedDamage, cardDone, dieNeeded, saveOf, stepOf, undecided } from "../domain/incoming.js";
 import { leftToDo, lineStep } from "../domain/end-turn.js";
+import { mainButton, onlyWaits, openCard } from "../domain/fold.js";
 import { signed } from "../foundry/actor-data.js";
 import { blockingShield, casterName, damageOf, damageRoller, incoming, keepTargets, reactionSpent, targetArea, readSaves, reroll, rerollsOf, rollDamage, rollSave, rollersOf, seesDc, seesDegree, shieldBlock, takeDamage } from "../foundry/incoming.js";
 import { automated, calm, canBeHelped, noteTurnEnd, settleLine } from "../foundry/end-turn.js";
@@ -24,7 +25,7 @@ import { esc } from "./dock-view.js";
 import { escapeEntries } from "./escape.js";
 import { exploringEntries } from "./exploring.js";
 import { hazardClick, hazardEntries, withdraw } from "./hazard.js";
-import { aidEntries, readyEntries } from "./held-actions.js";
+import { aidEntries, readyEntries, readyList, readyPanel } from "./held-actions.js";
 import { askEntries } from "./identify.js";
 import { refocusEntries, repairEntries } from "./repair.js";
 import { skillEntries } from "./skill-results.js";
@@ -208,7 +209,29 @@ function readDismissed() {
   }
 }
 
+/** A card as one line: its head, the button to press next, and one to open it. */
+function fold(card, main) {
+  const [head] = card.children;
+  const next = main === null ? null : card.querySelectorAll("button")[main];
+  const close = head.querySelector('[data-in="dismiss"]');
+  card.classList.add("docker-in-folded");
+  const name = head.querySelector(".docker-in-name");
+  if (name) name.dataset.tooltip = [...name.children].map((el) => el.textContent.trim()).filter(Boolean).join(" · ");
+  if (next) {
+    if (next.dataset.in === "remind") next.dataset.tooltip = next.textContent.trim();
+    head.insertBefore(next, close);
+  }
+  const open = document.createElement("button");
+  Object.assign(open, { type: "button", className: "docker-in-x", innerHTML: icon("chevron-down") });
+  Object.assign(open.dataset, { in: "open", tooltip: say("Open") });
+  open.setAttribute("aria-label", say("Open"));
+  open.setAttribute("aria-expanded", "false");
+  head.insertBefore(open, close);
+}
+
 class Incoming {
+  /** Which card is open, the others being a line each: see openCard(). */
+  unfolded = {};
   box = null;
   timer = null;
   follow = null;
@@ -224,6 +247,11 @@ class Incoming {
 
   get on() {
     return Boolean(setting("incomingEnabled") && setting("incomingShow"));
+  }
+
+  /** Whether the dock is on screen: what is readied has a button there then, instead of cards here. */
+  get docked() {
+    return Boolean(document.querySelector("#pf2e-docker-dock .docker-heads"));
   }
 
   scheduleRefresh() {
@@ -261,10 +289,11 @@ class Incoming {
   /** [{ key, card, rows, html }], the newest last. */
   entries() {
     if (!this.on) return [];
+    this.wasDocked = this.docked;
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, UNDO_FOR), ...escapeEntries(shows, answersFor, UNDO_FOR), ...aidEntries(shows, answersFor), ...readyEntries(shows, answersFor), ...breakEntries(shows, answersFor, UNDO_FOR), ...repairEntries(shows, UNDO_FOR), ...refocusEntries(shows, UNDO_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, UNDO_FOR), ...sinceEntries(shows, answersFor), ...skillEntries(shows, answersFor, UNDO_FOR, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, UNDO_FOR), ...escapeEntries(shows, answersFor, UNDO_FOR), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, answersFor, UNDO_FOR), ...repairEntries(shows, UNDO_FOR), ...refocusEntries(shows, UNDO_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, UNDO_FOR), ...sinceEntries(shows, answersFor), ...skillEntries(shows, answersFor, UNDO_FOR, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -358,20 +387,28 @@ class Incoming {
       // The dock moves, folds and opens its tabs: the cards stay right above it.
       this.follow = setInterval(() => this.place(), FOLLOW);
     }
-    const html = shown.map((entry) => entry.html).join("");
-    if (html !== this.html || !this.box.childElementCount) this.write(html);
+    // Loot folds by itself.
+    const cards = shown.filter((entry) => !entry.pile).map(({ key, settled, html }) => ({ key, settled, waiting: onlyWaits(html, /data-kind="([^"]*)"/.exec(html)?.[1]) }));
+    this.unfolded = openCard(this.unfolded, cards);
+    const folded = shown.map((entry) => (entry.pile || entry.key === this.unfolded.open ? null : { main: mainButton(entry.html) }));
+    const look = shown.map((entry, at) => `${entry.html}${folded[at] ? "<!-- folded -->" : ""}`).join("");
+    if (look !== this.html || !this.box.childElementCount) {
+      this.write(shown.map((entry) => entry.html).join(""), folded);
+      this.html = look;
+    }
     this.place();
   }
 
   /** Draws the cards, leaving a list scrolled to where it was and the keyboard on the button it was on. */
-  write(html) {
+  write(html, folded = []) {
     const lists = () => [...this.box.querySelectorAll(".docker-loot-list, .docker-in-list")];
     const idOf = (el) => el.closest("[data-card]").dataset.card;
     const scrolled = new Map(lists().map((list) => [idOf(list), list.scrollTop]));
     const at = this.box.contains(document.activeElement) ? document.activeElement : null;
     const { in: action, key = "", from = "" } = at?.dataset ?? {};
     const card = action ? idOf(at) : null;
-    this.box.innerHTML = this.html = html;
+    this.box.innerHTML = html;
+    [...this.box.children].forEach((el, index) => folded[index] && fold(el, folded[index].main));
     for (const list of lists()) list.scrollTop = scrolled.get(idOf(list)) ?? 0;
     for (const tick of this.box.querySelectorAll("[data-some]")) tick.indeterminate = true;
     if (action) [...this.box.querySelectorAll("[data-in]")].find((el) => el.dataset.in === action && (el.dataset.key ?? "") === key && (el.dataset.from ?? "") === from && idOf(el) === card)?.focus({ preventScroll: true });
@@ -411,8 +448,22 @@ class Incoming {
     this.box.style.top = `${Math.round(top)}px`;
   }
 
+  /** Opens a card that is folded; the one that was open folds. */
+  unfold(key) {
+    this.unfolded = { ...this.unfolded, open: key, picked: true };
+    this.draw();
+  }
+
   async click(event) {
     const target = event.target.closest("[data-in]");
+    const folded = event.target.closest(".docker-in-folded");
+    if (folded && (!target || target.dataset.in === "open")) {
+      const index = [...this.box.children].indexOf(folded);
+      this.unfold(this.shown[index].key);
+      // With the keyboard: on to what the card offers.
+      if (target) this.box.children[index]?.querySelector('button:not([data-in="dismiss"], :disabled)')?.focus({ preventScroll: true });
+      return;
+    }
     const at = target?.closest("[data-card]");
     if (!at) return;
     const entry = this.shown.find(({ card, rows }) => card.id === at.dataset.card && (!at.dataset.actor || rows[0].actor === at.dataset.actor));
@@ -475,8 +526,11 @@ class Incoming {
 
   /** The GM's reminder: the card comes back, and is marked for a moment. */
   remind(key) {
+    const ready = key.startsWith("ready-") && document.querySelector('#pf2e-docker-dock [data-action="readied"]');
+    if (ready) return openReadied(ready);
     this.dismiss(key, false);
     this.draw();
+    if (this.shown.some((entry) => entry.key === key && !entry.pile)) this.unfold(key);
     const card = this.shown.findIndex((entry) => entry.key === key);
     this.box?.children[card]?.classList.add("docker-in-call");
   }
@@ -577,6 +631,10 @@ async function remind(card, row) {
 
 let shownCards = null;
 
+/** What is readied, for the dock's button; nothing with these cards turned off. */
+export const readiedNow = () => (shownCards?.on ? readyList(answersFor) : []);
+export const openReadied = (anchor) => readyPanel(anchor, { list: readiedNow, remind: ({ card, rows }) => remind(card, rows[0]) });
+
 /** Asks before a turn ends with a spell nobody sustained. True: end it. */
 export async function mayEndTurn() {
   const left = shownCards?.on ? sustainCard(answersFor)?.lines.filter((line) => !line.sustained) ?? [] : [];
@@ -652,6 +710,9 @@ export function registerIncoming() {
   for (const hook of ["loot", "cards"]) Hooks.on(`${MODULE_ID}.${hook}`, () => cards.scheduleRefresh());
   // Whose turn it is to take: the creature on the dock.
   Hooks.on("controlToken", () => cards.box && cards.scheduleRefresh());
-  Hooks.on(`${MODULE_ID}.layout`, () => cards.place());
+  Hooks.on(`${MODULE_ID}.layout`, () => {
+    cards.place();
+    if (cards.docked !== cards.wasDocked && game.combat?.started) cards.scheduleRefresh();
+  });
   return cards;
 }
