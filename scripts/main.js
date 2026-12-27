@@ -16,7 +16,7 @@ import { registerClock, registerDiceTray } from "./ui/clock.js";
 import { registerCombaterWindow } from "./ui/combater-window.js";
 import { registerTurnStartFill } from "./foundry/turn-start.js";
 import { tokenFor, trackLayout } from "./ui/overlay.js";
-import { openSidebar } from "./foundry/sidebar.js";
+import { lightSidebar, openSidebar } from "./foundry/sidebar.js";
 import { registerHealthStates } from "./ui/health-states.js";
 import { registerSecretRolls } from "./ui/secret-rolls.js";
 import { registerSecretMode } from "./foundry/secret-rolls.js";
@@ -42,6 +42,7 @@ import { groupSettings } from "./ui/settings-groups.js";
 // Overlays by the client setting that shows or hides them.
 const overlays = {};
 let card = null;
+let light = null;
 
 Hooks.once("init", () => {
   registerHealthStates();
@@ -64,6 +65,7 @@ Hooks.once("init", () => {
       applyTheme();
       return;
     }
+    if (key === "lightSidebar") return void light?.set(setting("lightSidebar"));
     if (key === "incomingEnabled" || key === "incomingShow" || key === "incomingDamage" || key === "skillResults" || key === "monsterFollowUps" || key === "critSpecialization" || key === "buffSpells" || key === "persistentHelp" || key === "initiativeCards" || key === "sinceTurnShow" || key === "loot" || key === "break") return void saves.scheduleRefresh();
     if (key === "healthStates") {
       for (const overlay of [...Object.values(overlays), Dock.instance]) overlay?.scheduleRefresh();
@@ -146,6 +148,8 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", () => {
   openSidebar(ui.sidebar, setting("openSidebarOnLoad"));
+  light = lightSidebar();
+  light.set(setting("lightSidebar"));
   if (game.system.id !== "pf2e" && game.system.id !== "sf2e") return;
   applyTheme();
   trackLayout();

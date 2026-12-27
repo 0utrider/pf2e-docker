@@ -95,6 +95,7 @@ const SETTINGS = {
   partyXpMode: { scope: "world", type: String, default: "xp", choices: ["xp", "milestone"] },
   partyXpOnCombatEnd: { scope: "client", type: Boolean, default: false },
   openSidebarOnLoad: { scope: "client", type: Boolean, default: false },
+  lightSidebar: { scope: "client", type: Boolean, default: true },
   targetCardEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   targetCardShow: { scope: "client", type: Boolean, default: true },
   creatureCardEnabled: { scope: "world", type: Boolean, default: true },

@@ -12,7 +12,7 @@ export const SETTING_GROUPS = [
   { id: "party", icon: "fa-users", keys: ["partyEnabled", "partyShow", "partyCompact", "partyHideInCombat", "partyBesideDock", "partyChecksEnabled", "partyChecksShow", "partyXpMode", "partyXpOnCombatEnd", "lootEnabled"] },
   { id: "creatures", icon: "fa-id-card", keys: ["creatureCardEnabled", "creatureCardShow", "clickTargets", "targetCardEnabled", "targetCardShow", "healthStatesMenu"] },
   { id: "rolls", icon: "fa-dice-d20", keys: ["incomingEnabled", "incomingShow", "incomingDamage", "skillResults", "monsterFollowUps", "critSpecialization", "buffSpells", "persistentHelp", "secretRollsMenu", "rollNeededShared", "recallCardStyle", "medicineOddsShared", "medicineOwnDice"] },
-  { id: "around", icon: "fa-clock", keys: ["clockEnabled", "clockShow", "clockPlace", "clockPassTime", "clockTreat", "diceEnabled", "diceShow", "openSidebarOnLoad"] },
+  { id: "around", icon: "fa-clock", keys: ["clockEnabled", "clockShow", "clockPlace", "clockPassTime", "clockTreat", "diceEnabled", "diceShow", "openSidebarOnLoad", "lightSidebar"] },
 ];
 
 /** The groups left open, so saving and coming back shows them as they were. All folded at first: the whole list in view. */

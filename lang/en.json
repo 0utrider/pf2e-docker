@@ -547,6 +547,10 @@
         "Name": "Open the sidebar on load",
         "Hint": "Foundry's sidebar opens on the chat when the game loads, for you only."
       },
+      "lightSidebar": {
+        "Name": "Faster with big sidebar lists",
+        "Hint": "The lists in the sidebar tabs you aren't looking at, such as playlists and actors, are taken off the page and come back when you open the tab. In a big world this can make the game much smoother. Turn it off if a list looks wrong or another module needs it."
+      },
       "partyXpMode": {
         "Name": "Party: levelling",
         "Hint": "The GM's party strip awards experience points, or, with milestones, takes members up a level.",
