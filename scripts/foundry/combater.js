@@ -50,9 +50,8 @@ export function combaterShows(combatant) {
 }
 
 /**
- * The dock's record with Combater's count in place of its own. Combater counts strikes; the record's own
- * `attacks` then holds only the attacks Combater can't tell apart (spell attacks, Trip and the like), and only
- * those made while this count ran: going back to a turn starts a new count in the same round.
+ * The dock's record with Combater's count in place of its own. The record's own `attacks` then holds only the
+ * attacks Combater didn't count (before 3.17.2, spell attacks, Trip and the like), and only those made while this count ran: going back to a turn starts a new count in the same round.
  */
 export function withCombater(record, live) {
   if (!live) return record;

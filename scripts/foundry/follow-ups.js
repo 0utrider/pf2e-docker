@@ -4,6 +4,8 @@ import { MODULE_ID } from "../constants.js";
 import { followUps, holds } from "../domain/follow-ups.js";
 import { holderOf, holdOn } from "./escape.js";
 import { contextOf, rollerOf, targetOf } from "./roll-facts.js";
+import { untrackedInCombater } from "./combater.js";
+import { turnFor } from "./economy-store.js";
 import { pay } from "./use.js";
 
 const HIT = new Set(["success", "criticalSuccess"]);
@@ -41,7 +43,10 @@ export function followUp(card, part, event) {
   const { self, target } = card.sides;
   const action = game.pf2e.actions.get(part.action);
   return pay(self.actor, part.cost ? { type: "action", value: part.cost } : { type: "free" }, { label: part.name }, async () => {
-    const results = await action.use({ actors: [self.actor], target: target.token.object ?? target.actor, event });
+    const roll = () => action.use({ actors: [self.actor], target: target.token.object ?? target.actor, event });
+    // PF2e Combater would count an action and an attack from the roll. What it costs is paid here.
+    const combatant = turnFor(self.actor)?.combatant;
+    const results = await (combatant ? untrackedInCombater(combatant, roll) : roll());
     return Array.isArray(results) && !results.length ? null : results;
   });
 }

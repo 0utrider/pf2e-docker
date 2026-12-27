@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- With PF2e Combater, the Grapple, Trip or Shove from a monster's **Grab, Knockdown and Push** card takes only what the card says. The improved versions no longer cost an action, and none of them add to the multiple attack penalty.
+
 ## 1.24.1
 
 - A spell cast from the dock is counted once. With PF2e Combater, and PF2e Toolbelt's Actionable turned on for spells, a 2-action spell took 4 actions.
