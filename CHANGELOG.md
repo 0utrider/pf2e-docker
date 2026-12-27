@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.30.0
 
 - **Prepare to Aid is easier to find.** On your turn in an encounter, the Aid button reads **Prepare to Aid** and shows its cost of one action, in the Actions tab, on the bar and in the search. The rest of the time it is **Aid**, the reaction. A click does what it did before.
 
