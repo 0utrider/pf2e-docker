@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.24.2
 
 - With PF2e Combater, the Grapple, Trip or Shove from a monster's **Grab, Knockdown and Push** card takes only what the card says. The improved versions no longer cost an action, and none of them add to the multiple attack penalty.
 
