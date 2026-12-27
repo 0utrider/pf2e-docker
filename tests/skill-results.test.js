@@ -203,6 +203,24 @@ test("a player sees their own creatures, no hidden name and no DC", () => {
   assert.equal(skillEntries(() => true, () => true, 20000, false).length, 0);
 });
 
+test("the GM's card stays until it is closed, a player's goes when it is done or old", async () => {
+  const hero = creature("Seoni"), goblin = creature("Goblin");
+  const asked = [], shows = (_key, done) => { asked.push(done); return true; };
+  const message = roll("k1", hero, goblin, "trip", "criticalFailure");
+  message.isAuthor = false;
+  await press("k1", "self:condition:prone");
+  const [entry] = skillEntries(shows, () => true, 20000, true);
+  // Finished, so it makes way for an open one, but it isn't timed.
+  assert.deepEqual([asked, entry.settled], [[false], true]);
+  message.timestamp -= 60 * 60 * 1000;
+  assert.equal(skillCards().length, 1);
+  user.isGM = false; message.timestamp = Date.now(); asked.length = 0;
+  skillEntries(shows, () => true, 20000, true);
+  assert.deepEqual(asked, [true]);
+  roll("k2", hero, goblin, "trip", "success").timestamp -= 60 * 60 * 1000;
+  assert.equal(cardOf("k2"), undefined);
+});
+
 test("off with its setting, and nothing from a roll this user can't see", () => {
   const hero = creature("Seoni"), goblin = creature("Goblin");
   const message = roll("s1", hero, goblin, "trip", "success");

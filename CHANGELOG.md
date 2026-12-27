@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The GM's card for a skill action stays until you close it, also once everything on it is done, so Undo stays within reach. It left after 20 seconds, or 3 minutes unused. When there are more than three cards, the finished ones wait out of sight and come back when there is room.
+
 ## 1.23.0
 
 - **Results of skill actions.** After Demoralize, Trip, Grapple, Shove, Disarm, Feint, Bon Mot and other skill actions, a card above the dock shows what the result does, a click for each: Frightened and the 10 minutes of immunity, Prone and the damage, Grabbed until the end of the next turn, a dropped weapon. What goes wrong is there too, on whoever rolled. One button does it all, and Undo takes it back. Nothing is done by itself.

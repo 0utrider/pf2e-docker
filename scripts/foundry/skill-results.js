@@ -19,7 +19,7 @@ const DAMAGE = "skillDamage";
 /** The target of a roll the system notes none for: First Aid, Treat Poison. */
 const AT = "skillTarget";
 const LOOK_BACK = 60;
-// Decided there and then: one nobody used is out of the way for the next.
+// Decided there and then: a player's that nobody used is out of the way for the next. The GM's stay.
 const MAX_AGE = 3 * 60 * 1000;
 const OFF_GUARD = "Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg";
 // Those the system has no picture for.
@@ -179,10 +179,16 @@ function stateOf(card, part, actor) {
   return { ...part, state: had.has(key) ? "has" : immune ? "immune" : "open", can: own };
 }
 
+/** The GM's cards since the page loaded: theirs until they close them. */
+const kept = new Set();
+
 /** Every skill action rolled lately whose result does something, oldest first. */
 export function skillCards(now = Date.now()) {
   if (!setting("skillResults")) return [];
-  return game.messages.contents.slice(-LOOK_BACK).filter((message) => now - message.timestamp < MAX_AGE).map(readCard).filter(Boolean);
+  const { contents } = game.messages, first = contents.length - LOOK_BACK;
+  const cards = contents.filter((message, index) => kept.has(message.id) || (index >= first && now - message.timestamp < MAX_AGE)).map(readCard).filter(Boolean);
+  if (game.user.isGM) for (const { id } of cards) kept.add(id);
+  return cards;
 }
 
 /** Whether a roll that missed can still be rolled again: it is the last thing its creature rolled. */

@@ -92,7 +92,8 @@ export function skillEntries(shows, answers, undoFor, known) {
     const parts = rows.flatMap((row) => row.parts);
     const open = parts.some(doable) || rerolls.length > 0;
     const undoable = parts.some(({ state, can }) => state === "given" && can);
-    if (!shows(`skill:${card.id}`, !open, parts.map(({ key, state }) => `${key}${state}`).join(), undoable ? undoFor : undefined)) return [];
+    // The GM's stays until it is closed.
+    if (!shows(`skill:${card.id}`, !open && !gm, parts.map(({ key, state }) => `${key}${state}`).join(), undoable ? undoFor : undefined)) return [];
     const about = gm ? [who.roller, dcText(card)].filter(Boolean).join(" · ") : target ? inCards("At", { who: who.roller, target: who.other }) : who.roller;
     const does = async (action, event, button) => {
       const row = rows.find(({ side }) => side === button.dataset.row);
