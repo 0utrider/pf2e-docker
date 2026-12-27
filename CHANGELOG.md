@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **A dying NPC moves in the initiative order too.** When an NPC gains the dying condition, it moves to directly before the creature whose turn it is, as a knocked-out character does. One that just dies stays where it is. If PF2e Workbench is set to move characters only, the dock moves the NPCs.
+
 ## 1.24.2
 
 - With PF2e Combater, the Grapple, Trip or Shove from a monster's **Grab, Knockdown and Push** card takes only what the card says. The improved versions no longer cost an action, and none of them add to the multiple attack penalty.

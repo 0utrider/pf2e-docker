@@ -16,7 +16,7 @@ globalThis.game = {
   settings: { get: (scope, key) => (scope === "pf2e-docker" ? settings[key] : workbench) },
   i18n: { localize: (key) => key, format: (key) => key },
 };
-const { hpNews, noteHp, seeToOrder } = await import("../scripts/foundry/dropped.js");
+const { hpNews, noteHp, seeToDying, seeToOrder } = await import("../scripts/foundry/dropped.js");
 
 /** An encounter that sorts as the system does; `acting`: whose turn it is. Every turn start is noted. */
 function fight(entries, acting) {
@@ -98,6 +98,34 @@ test("undoing the damage puts them back, also between equals; healing doesn't", 
   await healed.hp("val", 0);
   await healed.hp("val", 9);
   assert.equal(healed.order(), "val ogre");
+});
+
+test("an NPC moves when it starts dying, not when it dies", async () => {
+  const npc = () => {
+    const f = fight([["ogre", 20], ["bard", 15], ["val", 10]], "bard");
+    const { actor } = f.combat.combatants.get("val");
+    actor.type = "npc";
+    return { ...f, gain: (slug, type = "condition") => seeToDying({ type, slug, actor }) };
+  };
+  const one = npc();
+  await one.hp("val", 0);
+  await one.gain("unconscious");
+  assert.equal(one.order(), "ogre bard val");
+  await one.gain("dying");
+  assert.deepEqual([one.order(), one.acting()], ["ogre val bard", "bard"]);
+  await one.hp("val", 9, { damageUndo: true });
+  assert.deepEqual([one.order(), one.value("val")], ["ogre bard val", 10], "the damage taken back");
+  const pc = npc();
+  pc.combat.combatants.get("val").actor.type = "character";
+  await pc.gain("dying");
+  assert.equal(pc.order(), "ogre bard val", "a character moves with its Hit Points");
+  for (const [mode, order] of [["reaching0HP", "ogre bard val"], ["reaching0HPCharactersOnly", "ogre val bard"]]) {
+    workbench = mode;
+    const other = npc();
+    await other.gain("dying");
+    workbench = null;
+    assert.equal(other.order(), order, mode);
+  }
 });
 
 test("the setting, Workbench, another GM and an NPC each keep it out", async () => {

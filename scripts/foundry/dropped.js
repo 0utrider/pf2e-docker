@@ -1,5 +1,6 @@
 // A character knocked out moves in the initiative order to directly before the creature whose turn it is, as the rules
 // have it: everyone gets a turn before the first recovery check. Taking the damage back puts them where they were.
+// Most NPCs die at 0 Hit Points instead, so an NPC moves only when it gains the dying condition.
 // PF2e Workbench can do this too; when it does, this stands back.
 import { I18N, MODULE_ID } from "../constants.js";
 import { reorderInitiative } from "../domain/initiative.js";
@@ -14,10 +15,12 @@ let queue = Promise.resolve();
 const priorityOf = (combatant, initiative) => combatant.overridePriority?.(initiative) ?? combatant.flags?.[game.system.id]?.overridePriority?.[initiative] ?? null;
 const entry = (combatant) => ({ id: combatant.id, initiative: combatant.initiative, priority: priorityOf(combatant, combatant.initiative) });
 
-function workbenchMoves() {
+/** Whether Workbench moves this one: it can be set to characters only. */
+function workbenchMoves({ type }) {
   if (!game.modules.get(WORKBENCH)?.active) return false;
   try {
-    return String(game.settings.get(WORKBENCH, "enableAutomaticMove")).startsWith("reaching0HP");
+    const moves = game.settings.get(WORKBENCH, "enableAutomaticMove");
+    return moves === "reaching0HP" || (moves === "reaching0HPCharactersOnly" && type === "character");
   } catch {
     return false;
   }
@@ -80,15 +83,26 @@ export function hpNews(was, now, undone) {
   return undone && was <= 0 && now > 0 ? "undo" : null;
 }
 
+const MOVED = new Set(["character", "npc"]);
+
 export function noteHp(actor, change, options) {
   const now = foundry.utils.getProperty(change, "system.attributes.hp.value");
-  if (actor.type === "character" && now !== undefined) options[HP_WAS] = actor.system.attributes.hp?.value;
+  if (MOVED.has(actor.type) && now !== undefined) options[HP_WAS] = actor.system.attributes.hp?.value;
 }
 
 export function seeToOrder(actor, change, options) {
-  if (actor.type !== "character" || !game.users.activeGM?.isSelf || !setting("dropMoves") || workbenchMoves()) return undefined;
   const news = hpNews(options[HP_WAS], foundry.utils.getProperty(change, "system.attributes.hp.value"), options.damageUndo);
-  if (!news) return undefined;
+  return !news || (news === "drop" && actor.type !== "character") ? undefined : reorder(actor, news);
+}
+
+/** An NPC that starts dying. */
+export function seeToDying(item) {
+  const { actor } = item;
+  return actor?.type === "npc" && item.type === "condition" && item.slug === "dying" ? reorder(actor, "drop") : undefined;
+}
+
+function reorder(actor, news) {
+  if (!MOVED.has(actor.type) || !game.users.activeGM?.isSelf || !setting("dropMoves") || workbenchMoves(actor)) return undefined;
   // One after another: an area can drop several at once.
   queue = queue.then(async () => {
     for (const combat of game.combats.contents.filter(({ started }) => started)) {
@@ -102,4 +116,5 @@ export function seeToOrder(actor, change, options) {
 export function registerDropped() {
   Hooks.on("preUpdateActor", noteHp);
   Hooks.on("updateActor", (actor, change, options) => void seeToOrder(actor, change, options));
+  Hooks.on("createItem", (item) => void seeToDying(item));
 }

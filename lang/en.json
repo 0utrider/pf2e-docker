@@ -443,7 +443,7 @@
       },
       "dropMoves": {
         "Name": "Move knocked-out characters in the initiative order",
-        "Hint": "When a character is reduced to 0 Hit Points, move them to directly before the creature whose turn it is, as the rules say. Undoing the damage moves them back. Leaves it to PF2e Workbench when that does it."
+        "Hint": "When a character is reduced to 0 Hit Points, move them to directly before the creature whose turn it is, as the rules say. An NPC moves when it gains the dying condition; one that just dies stays where it is. Undoing the damage moves them back. Leaves it to PF2e Workbench when that does it."
       },
       "incomingDamage": {
         "Name": "Damage card for the GM",
