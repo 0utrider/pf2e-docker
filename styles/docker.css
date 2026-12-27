@@ -2710,7 +2710,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
    the text keeps its contrast on bright and on dark maps. */
 .docker-glass { --docker-frost: blur(10px) saturate(1.25) brightness(0.6); }
 .docker-glass.docker-parchment { --docker-frost: blur(10px) contrast(0.5) brightness(1.4); }
-.docker-glass :is(.docker-dock, .docker-drawer, .docker-tabs, .docker-ribbon:not([style*="--docker-rb-fill"]), .docker-pm:not(.docker-pm-active), .docker-pc, .docker-clock, .docker-dice) {
+.docker-glass :is(.docker-dock, .docker-drawer, .docker-tabs, .docker-ribbon:not([style*="--docker-rb-fill"]), .docker-pm:not(.docker-pm-active), .docker-pc:not(.docker-empty-left *), .docker-clock, .docker-dice) {
   background-color: color-mix(in srgb, var(--docker-panel) var(--docker-glass), transparent);
   backdrop-filter: var(--docker-frost);
 }

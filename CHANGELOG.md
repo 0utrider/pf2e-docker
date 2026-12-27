@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **No dark box behind the party buttons on the dock.** With frosted glass on, the GM's checks on the empty dock had a second background.
+
 ## 1.26.0
 
 - **Smoother in worlds with big sidebar lists.** Foundry keeps the list of every sidebar tab on the page, also those you aren't looking at, and thousands of sounds and actors can slow the whole game down. The dock now takes the hidden ones off the page and puts each back when you open its tab. In one big world the game went from about 35 to 120 frames a second. It's on by default, and each user can turn it off: the setting is Faster with big sidebar lists.
