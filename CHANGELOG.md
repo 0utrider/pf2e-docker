@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.23.0
 
 - **Results of skill actions.** After Demoralize, Trip, Grapple, Shove, Disarm, Feint, Bon Mot and other skill actions, a card above the dock shows what the result does, a click for each: Frightened and the 10 minutes of immunity, Prone and the damage, Grabbed until the end of the next turn, a dropped weapon. What goes wrong is there too, on whoever rolled. One button does it all, and Undo takes it back. Nothing is done by itself.
   - Also Climb, High Jump, Long Jump, Tamper, Arcane Slam, Whirling Throw, First Aid to stabilize, Treat Poison, Treat Disease and Subsist, and feats whose own text says what each result does, such as Dirty Trick or Evangelize.
