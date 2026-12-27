@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **After a monster hits.** When a Strike that lists Grab, Knockdown or Push hits, the GM gets a card above the dock with the Grapple, Trip or Shove, rolled without the multiple attack penalty. It costs 1 action, or none for the improved ones. On the monster's next turn, a card offers to keep hold of whoever it still holds. The setting is Grab, Knockdown and Push.
+- **Critical specialization.** After a critical hit's damage, a card shows what the weapon group does: Off-Guard for a sword, Immobilized for a bow, the saving throw and then Prone for a hammer, an axe's damage to a second creature. Groups that only move the target have no card. The setting is Critical specialization.
+- **Effects of spells.** Cast Haste, Guidance, Bless or another spell that only puts an effect on someone, and a card gives it to whoever was targeted, at the rank it was cast. Casting it again replaces the older one. Immunity, such as Guidance's, is on the card too. The setting is Effects of spells.
+- **Help with persistent damage.** First Aid to stop bleeding now has its card: the flat check against DC 10, or the bleed damage on a critical failure. A creature's card has new buttons, Stop bleeding and Help with persistent damage. Helping costs 2 actions, and the GM picks DC 15, DC 10 or that it ends. With PF2e Combater, helping stays Combater's. The setting is Help with persistent damage.
+- Players get these cards for their own characters, and Undo takes back what was applied. Nothing is done by itself.
+
 ## 1.23.1
 
 - The GM's card for a skill action stays until you close it, also once everything on it is done, so Undo stays within reach. It left after 20 seconds, or 3 minutes unused. When there are more than three cards, the finished ones wait out of sight and come back when there is room.

@@ -12,8 +12,10 @@ export const LASTS = {
   thisEnd: { next: false, expiry: "turn-end" },
 };
 
-const condition = (on, slug, more = {}) => ({ on, kind: "condition", slug, value: null, lasts: null, ...more });
+export const condition = (on, slug, more = {}) => ({ on, kind: "condition", slug, value: null, lasts: null, ...more });
 const effect = (on, id, more = {}) => ({ on, kind: "effect", slug: id, uuid: id, pick: null, choice: null, ...more });
+/** The flat check to end persistent damage, once someone helped. */
+export const HELPED_DC = 10;
 const prone = (on, more) => condition(on, "prone", more);
 const damage = (on, formula) => ({ on, kind: "damage", slug: "damage", formula });
 const release = { on: "target", kind: "release", slug: "release" };
@@ -97,6 +99,10 @@ export const SKILL_RESULTS = {
   "administer-first-aid:stabilize": {
     results: { success: [{ on: "target", kind: "stable", slug: "stable" }], criticalFailure: [{ on: "target", kind: "worse", slug: "worse" }] },
   },
+  // The flat check against the easier DC. Gone wrong, it bleeds at once.
+  "administer-first-aid:stop-bleeding": {
+    results: { success: [{ on: "target", kind: "flat", slug: "bleed", dcs: [HELPED_DC] }], criticalFailure: [{ ...damage("target", ""), bleeds: true }] },
+  },
   subsist: { results: { failure: [condition("self", "fatigued")], criticalFailure: [effect("self", `${OTHER_EFFECTS}wHWWHkjDXmJl4Ia6`)] } },
 };
 
@@ -115,7 +121,7 @@ export function skillActionOf(options) {
   return found[0] ?? null;
 }
 
-const keyed = (part) => ({ ...part, key: [part.on, part.kind, part.slug.split(".").at(-1)].join(":") });
+export const keyed = (part) => ({ ...part, key: [part.on, part.kind, part.slug.split(".").at(-1)].join(":") });
 
 /** What a result does: [{ key, on, kind, slug, … }]. `who`: { str, level, scoundrel } of the one who rolled. */
 export function partsOf(action, outcome, who = {}) {

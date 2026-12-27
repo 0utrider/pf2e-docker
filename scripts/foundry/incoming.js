@@ -16,7 +16,7 @@ const MAX_AGE = 10 * 60 * 1000;
 // The system marks a chat card from actually casting with this, not one that only shows the spell.
 const CAST = "origin:action:slug:cast-a-spell";
 // Kept in the roll's options, so a Hero Point's reroll still belongs to its card.
-const FOR_CARD = "docker:save-for:";
+export const FOR_CARD = "docker:save-for:";
 export const FOR_DAMAGE = "docker:damage-from:";
 // The system's mark on a reroll that cost a point.
 export const REROLLED = "check:reroll:";

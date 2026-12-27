@@ -44,6 +44,12 @@ const SETTINGS = {
   incomingDamage: { scope: "world", type: Boolean, default: true },
   // What a skill action's result does, from a card above the dock: see ui/skill-results.js.
   skillResults: { scope: "world", type: Boolean, default: true },
+  // The same box for a monster's Grab, Knockdown and Push, for critical specialization, for spells that only put an effect
+  // on someone, and for help against persistent damage: see foundry/follow-ups.js, crit-spec.js, buffs.js, persistent-help.js.
+  monsterFollowUps: { scope: "world", type: Boolean, default: true },
+  critSpecialization: { scope: "world", type: Boolean, default: true },
+  buffSpells: { scope: "world", type: Boolean, default: true },
+  persistentHelp: { scope: "world", type: Boolean, default: true },
   // Rolling initiative from a card, with the skill that goes with what a character was doing: see ui/exploring.js.
   initiativeCards: { scope: "world", type: Boolean, default: true },
   // What happened to a character since its last turn, as its turn starts: see ui/since.js.

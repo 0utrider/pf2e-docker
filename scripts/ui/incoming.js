@@ -29,6 +29,7 @@ import { askEntries } from "./identify.js";
 import { refocusEntries, repairEntries } from "./repair.js";
 import { skillEntries } from "./skill-results.js";
 import { noteMelee, noteTarget } from "../foundry/skill-results.js";
+import { buffArea, noteBuff } from "../foundry/buffs.js";
 import { sinceEntries } from "./since.js";
 import { recoveryClick, recoveryEntries } from "./recovery.js";
 import { dismissLoot, lootClick, lootEntries } from "./loot.js";
@@ -613,7 +614,10 @@ export function registerIncoming() {
   for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage", "userConnected", "canvasReady"]) Hooks.on(hook, () => cards.scheduleRefresh());
   // Whoever places an area, or moves it, picks its targets.
   for (const hook of ["createRegion", "updateRegion"]) Hooks.on(hook, (region, ...rest) => {
-    if (setting("incomingEnabled") && rest.at(-1) === game.user.id) void targetArea(region);
+    if (setting("incomingEnabled") && rest.at(-1) === game.user.id) {
+      void targetArea(region);
+      void buffArea(region);
+    }
   });
   Hooks.on("createChatMessage", (message, _options, userId) => {
     if (setting("incomingEnabled") && userId === game.user.id) void noteSustained(message);
@@ -623,6 +627,9 @@ export function registerIncoming() {
   Hooks.on("createChatMessage", (message, _options, userId) => void noteRecoveryRoll(message, userId));
   Hooks.on("createChatMessage", (message, _options, userId) => void noteMelee(message, userId));
   Hooks.on("preCreateChatMessage", (message) => noteTarget(message));
+  Hooks.on("preCreateChatMessage", (message) => {
+    if (setting("incomingEnabled")) noteBuff(message);
+  });
   Hooks.on("createChatMessage", (message, _options, userId) => {
     if (!cards.on) return;
     void noteEscapeRoll(message, userId);

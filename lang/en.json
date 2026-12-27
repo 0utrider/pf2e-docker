@@ -453,6 +453,22 @@
         "Name": "Results of skill actions",
         "Hint": "After Demoralize, Trip, Grapple, Feint and the like, show a card above the dock with what the result does: a click for each condition, effect or damage, and Undo. Nothing is done by itself. The GM has everyone's, players their own characters'. Needs the saves, hits and turn reminders."
       },
+      "monsterFollowUps": {
+        "Name": "Grab, Knockdown and Push",
+        "Hint": "When a monster's Strike that lists Grab, Knockdown or Push hits, show the GM a card above the dock to roll the Grapple, Trip or Shove, without the multiple attack penalty. On its turn, the card also offers to keep hold of whoever it holds. Needs the saves, hits and turn reminders."
+      },
+      "critSpecialization": {
+        "Name": "Critical specialization",
+        "Hint": "After a critical hit's damage by someone with the weapon's critical specialization, show a card above the dock with what it does: the saving throw where there is one, the condition, or an axe's second creature. Groups that only move the target have none. Needs the saves, hits and turn reminders."
+      },
+      "buffSpells": {
+        "Name": "Effects of spells",
+        "Hint": "When a spell that only puts an effect on someone is cast, such as Haste, Guidance or Bless, show a card above the dock to give it to whoever was targeted, at the rank it was cast. Needs the saves, hits and turn reminders."
+      },
+      "persistentHelp": {
+        "Name": "Help with persistent damage",
+        "Hint": "After First Aid to stop bleeding, show a card above the dock with the easier flat check. A creature's card also offers to help it against other persistent damage, for 2 actions: the GM decides how well it helps. With PF2e Combater, that part is Combater's. Needs the saves, hits and turn reminders."
+      },
       "initiativeCards": {
         "Name": "Roll initiative from a card",
         "Hint": "When a fight starts, each player gets a card above the dock to roll initiative, with Stealth picked for a character who was avoiding notice. The GM sees who still has to roll. Needs the saves, hits and turn reminders."
@@ -1567,6 +1583,8 @@
       "Intel": "Known intel",
       "Treat": "Treat Wounds",
       "FirstAid": "First Aid",
+      "StopBleed": "Stop bleeding",
+      "HelpOut": "Help with persistent damage",
       "Recover": "Recovery check",
       "DiesAt": "Dies at {value}",
       "RecoveryDC": "Recovery DC {dc}",
@@ -1935,7 +1953,8 @@
         "hero-points": "Rerolled with a Hero Point",
         "mythic-points": "Rerolled with a Mythic Point",
         "other": "Rerolled"
-      }
+      },
+      "Ac": "AC {ac}"
     },
     "Loot": {
       "Title": "Loot",
@@ -2337,6 +2356,37 @@
       "Dc": "DC {dc}",
       "Someone": "Someone",
       "Creature": "a creature"
+    },
+    "Help": {
+      "Title": "Help with persistent damage",
+      "Message": "Helps {name} against persistent damage: {what}.",
+      "Cost": "2 actions",
+      "Hit": "Hit",
+      "CriticalHit": "Critical hit",
+      "HitOn": "{who} · {what} hit {target}",
+      "Holding": "Holding",
+      "Holds": "{who} holds {target} until this turn ends",
+      "Keep": "Keep hold",
+      "KeepHint": "Uses Grab to hold on until the end of its next turn, without a check.",
+      "Kept": "Holds on",
+      "Specialization": "critical specialization",
+      "Surface": "Beside a wall or other surface?",
+      "PersistentHint": "Persistent damage, until a flat check ends it.",
+      "Second": "Another creature…",
+      "SecondHint": "One creature beside the target and within reach takes what the weapon's own dice rolled, if the attack beats its AC.",
+      "SecondTitle": "Who else does it hit?",
+      "NobodyNear": "Nobody else is beside the target and within reach.",
+      "TooHigh": "The attack roll doesn't beat its AC.",
+      "Missed": "The attack doesn't get through to {name}.",
+      "Rank": "rank {n}",
+      "Cast": "Cast",
+      "Flat": "Flat check DC {dc}",
+      "Dc": "DC {dc}",
+      "DcHint": "The help fits: an extra flat check.",
+      "EasyHint": "The help fits especially well: an extra flat check against DC 10.",
+      "Ends": "Ends",
+      "EndsHint": "The help ends it by itself, such as a dive into a lake for fire.",
+      "Ended": "{what} ended"
     }
   }
 }
