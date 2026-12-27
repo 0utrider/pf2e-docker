@@ -17,9 +17,9 @@ const MAX_AGE = 10 * 60 * 1000;
 const CAST = "origin:action:slug:cast-a-spell";
 // Kept in the roll's options, so a Hero Point's reroll still belongs to its card.
 const FOR_CARD = "docker:save-for:";
-const FOR_DAMAGE = "docker:damage-from:";
+export const FOR_DAMAGE = "docker:damage-from:";
 // The system's mark on a reroll that cost a point.
-const REROLLED = "check:reroll:";
+export const REROLLED = "check:reroll:";
 const ASKS = /spell-save|@Check\[|inline-check/;
 // Class features by which a legendary save takes half damage on a failure.
 const SPARING = new Set(["TuL0UfqH14MtqYVh", "XFcCeBYqeXgfiA84", "rpLPCkTXCZlQ51SR", "BTpL6XvMk4jvVYYJ", "syEkISIi0F9946zo", "Kj59CmXnMJDKXKWx", "mRobjNNsABQdUUZq", "Hw6Ji7Fgx0XkVkac", "5LOARurr4qWkfS9K", "i3qjbhL7uukg9I80"]
@@ -29,7 +29,7 @@ const PHYSICAL = new Set(["bludgeoning", "piercing", "slashing"]);
 const BLOCK = "shield-block";
 
 const flagsOf = (message) => message.flags?.[game.system.id] ?? {};
-const after = (options, prefix) => [...(options ?? [])].find((option) => option.startsWith(prefix))?.slice(prefix.length) ?? null;
+export const after = (options, prefix) => [...(options ?? [])].find((option) => option.startsWith(prefix))?.slice(prefix.length) ?? null;
 const tokenAt = (uuid) => (typeof uuid === "string" ? fromUuidSync(uuid, { strict: false }) : null);
 
 /** Whether a message is a spell being cast, not only shown. */
@@ -318,13 +318,18 @@ export async function takeDamage(card, row, share, { block = false, index = 0 } 
     CONFIG.PF2E.chatDamageButtonShieldToggle = false;
     return;
   }
-  const { actor } = row.token;
+  await takeShare(message, row.token, share, { block, index });
+}
+
+/** The same without Toolbelt's own button. */
+export async function takeShare(message, token, share, { block = false, index = 0 } = {}) {
+  const { actor } = token;
   const roll = message.rolls[index];
   if (!actor?.isOwner || typeof roll?.alter !== "function") return;
-  const { clone, rollOptions } = applyOptions(message, row.token);
+  const { clone, rollOptions } = applyOptions(message, token);
   await clone.applyDamage({
     damage: roll.alter(share, 0),
-    token: row.token,
+    token,
     item: message.item,
     rollOptions,
     shieldBlockRequest: block,

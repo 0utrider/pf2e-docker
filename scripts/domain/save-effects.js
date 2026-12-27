@@ -14,6 +14,9 @@ const UNSURE = /\b(?:if|unless|already|immune|immunity|except|when|whenever|whil
 const BETWEEN = /^\s*(?:,?\s*(?:and|then|also|is|are|becomes?|falls?|knocked|gains?|but|both|it|they)\b|,|\s)*\s*$/i;
 const LASTS = new RegExp(`^\\s*(?:(?:with|by) [\\w'’ ]{1,25}?)?,?\\s*(?:for (?:the next )?(\\d+|one|a|an) (${UNITS})s?\\b|until the (start|end) of (?:your|the (?!target|creature|victim)[\\w' -]{2,30}['’]s) next turn\\b)`, "i");
 
+/** Whether a text asks for a save before its list of results: then the list is about the save. */
+export const asksForSave = (html) => ASKS_FIRST.test(String(html ?? ""));
+
 /** The text under each degree of success: { failure: "…" }. Null when there is no list of them, or more than one. `words`: name in lower case → degree. */
 export function resultsOf(html, words) {
   const marks = [...String(html ?? "").matchAll(/<strong>([^<]+)<\/strong>/gi)].map((mark) => ({ at: mark.index, from: mark.index + mark[0].length, degree: words[mark[1].replace(/[\s:.]+$/, "").trim().toLowerCase()] })).filter(({ degree }) => degree);

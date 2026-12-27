@@ -106,7 +106,7 @@ export function mayReroll(actor, record) {
 }
 
 /** Lets a creature go: takes away what holds it, or the effect that brought it. Returns what to bring back. */
-async function release(actor) {
+export async function release(actor) {
   const gone = [];
   for (let hold = holdOn(actor); hold && gone.length < HOLDS.length; hold = holdOn(actor)) {
     const { condition, slug } = hold;
@@ -123,6 +123,14 @@ async function release(actor) {
     if (holdOn(actor)?.condition.id === condition.id) break;
   }
   return gone;
+}
+
+/** Brings back what release() took away. */
+export async function holdAgain(actor, gone) {
+  for (const { slug, source } of [...gone].reverse()) {
+    if (slug) await actor.increaseCondition(slug);
+    else await actor.createEmbeddedDocuments("Item", [source]);
+  }
 }
 
 /** Does what a roll says, and notes it for the cards. */
@@ -175,10 +183,7 @@ export function rerollEscape(actor) {
 export async function undoEscape(actor) {
   const record = recordOf(actor, turnNow());
   if (!record?.gone.length) return;
-  for (const { slug, source } of [...record.gone].reverse()) {
-    if (slug) await actor.increaseCondition(slug);
-    else await actor.createEmbeddedDocuments("Item", [source]);
-  }
+  await holdAgain(actor, record.gone);
   await actor.unsetFlag(MODULE_ID, FLAG);
 }
 

@@ -10,7 +10,7 @@ const ENGLISH = { "critical success": "criticalSuccess", success: "success", fai
 
 let system = null;
 /** The system's conditions and its words for the degrees, for the reader. */
-function vocabulary() {
+export function vocabulary() {
   if (system) return system;
   const all = [...(game.pf2e?.ConditionManager?.conditions?.values?.() ?? [])];
   if (!all.length) return { known: [], words: ENGLISH };
@@ -29,8 +29,8 @@ function effectsOf(card) {
 }
 
 const recordsOf = (actor) => (Array.isArray(actor?.flags?.[MODULE_ID]?.[FLAG]) ? actor.flags[MODULE_ID][FLAG] : []);
-const onIt = (actor, slug) => (actor?.itemTypes?.condition ?? []).filter((condition) => condition.slug === slug);
-const valueOf = (condition) => condition?.system?.value?.value ?? null;
+export const onIt = (actor, slug) => (actor?.itemTypes?.condition ?? []).filter((condition) => condition.slug === slug);
+export const valueOf = (condition) => condition?.system?.value?.value ?? null;
 
 /** Those it already had: once seen, the card doesn't ask again when they run out. */
 const had = new Set();

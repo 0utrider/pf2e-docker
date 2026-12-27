@@ -449,6 +449,10 @@
         "Name": "Damage card for the GM",
         "Hint": "When an attack's damage is rolled against a target, show the GM a card above the dock to apply it: full, half or double, with the hit points before and after, and Undo. Needs the saves, hits and turn reminders."
       },
+      "skillResults": {
+        "Name": "Results of skill actions",
+        "Hint": "After Demoralize, Trip, Grapple, Feint and the like, show a card above the dock with what the result does: a click for each condition, effect or damage, and Undo. Nothing is done by itself. The GM has everyone's, players their own characters'. Needs the saves, hits and turn reminders."
+      },
       "initiativeCards": {
         "Name": "Roll initiative from a card",
         "Hint": "When a fight starts, each player gets a card above the dock to roll initiative, with Stealth picked for a character who was avoiding notice. The GM sees who still has to roll. Needs the saves, hits and turn reminders."
@@ -2293,6 +2297,46 @@
       "JumpInHint": "Take your turn when the one under way ends. That is your new place in the order. If your old place comes first, the delayed turn is lost.",
       "NoGm": "A GM has to be online for you to jump in.",
       "Failed": "Jumping in didn't work. The GM can move you in the turn order."
+    },
+    "SkillResult": {
+      "From": "{action}: {who}",
+      "Immune": "Immune",
+      "ImmuneTo": "Immune to {action}",
+      "ImmuneHint": "Whatever the result, {name} can't do this to it again for 10 minutes.",
+      "UntilEnd": "Until the end of {name}'s next turn",
+      "UntilStart": "Until the start of {name}'s next turn",
+      "UntilNow": "Until the end of this turn",
+      "ToNext": "{condition} · {name}'s next melee attack",
+      "ToMelee": "{condition} · {name}'s melee attacks",
+      "Guard": "{action}: {who} is Off-Guard",
+      "GuardBack": "{who} is Off-Guard ({action})",
+      "Drops": "Drops {item}",
+      "Dropped": "Dropped {item}",
+      "Release": "Let go",
+      "ReleaseDone": "Let go",
+      "Stable": "No longer dying",
+      "StableDone": "No longer dying",
+      "Worse": "Dying 1 higher",
+      "WorseDone": "Dying 1 higher",
+      "BonMot": "Perception and Will {n} · 1 minute",
+      "BonMotHint": "Ends early with a retort.",
+      "WeakGrip": "Weakened grasp",
+      "WeakGripHint": "-2 to attacks with the item, and +2 to Disarm it, until its holder changes grip.",
+      "Subsist": "-2 to Subsist · 1 week",
+      "SubsistHint": "A penalty to checks to Subsist.",
+      "NextPoison": "{n} to the next save against poison",
+      "NextPoisonHint": "Ends with that save.",
+      "NextDisease": "{n} to the next save against disease",
+      "NextDiseaseHint": "Ends with that save.",
+      "Armor": "Armor",
+      "ArmorHint": "Off-Guard and 10 feet slower, until it Interacts to end it. On a success, only until the start of your next turn.",
+      "Weapon": "Weapon",
+      "WeaponHint": "-2 to attack and damage with the weapon, until its holder Interacts to end it. On a success, only until the start of your next turn.",
+      "RollDamage": "Roll {formula}",
+      "DoAll": "Do everything the result says",
+      "Dc": "DC {dc}",
+      "Someone": "Someone",
+      "Creature": "a creature"
     }
   }
 }

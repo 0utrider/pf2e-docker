@@ -27,6 +27,8 @@ import { hazardClick, hazardEntries, withdraw } from "./hazard.js";
 import { aidEntries, readyEntries } from "./held-actions.js";
 import { askEntries } from "./identify.js";
 import { refocusEntries, repairEntries } from "./repair.js";
+import { skillEntries } from "./skill-results.js";
+import { noteMelee, noteTarget } from "../foundry/skill-results.js";
 import { sinceEntries } from "./since.js";
 import { recoveryClick, recoveryEntries } from "./recovery.js";
 import { dismissLoot, lootClick, lootEntries } from "./loot.js";
@@ -261,7 +263,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, UNDO_FOR), ...escapeEntries(shows, answersFor, UNDO_FOR), ...aidEntries(shows, answersFor), ...readyEntries(shows, answersFor), ...breakEntries(shows, answersFor, UNDO_FOR), ...repairEntries(shows, UNDO_FOR), ...refocusEntries(shows, UNDO_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, UNDO_FOR), ...sinceEntries(shows, answersFor)].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, UNDO_FOR), ...escapeEntries(shows, answersFor, UNDO_FOR), ...aidEntries(shows, answersFor), ...readyEntries(shows, answersFor), ...breakEntries(shows, answersFor, UNDO_FOR), ...repairEntries(shows, UNDO_FOR), ...refocusEntries(shows, UNDO_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, UNDO_FOR), ...sinceEntries(shows, answersFor), ...skillEntries(shows, answersFor, UNDO_FOR, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -619,6 +621,8 @@ export function registerIncoming() {
   // The system says a turn starts on one computer.
   Hooks.on("pf2e.startTurn", (combatant, combat) => void noteRecovery(combatant, combat));
   Hooks.on("createChatMessage", (message, _options, userId) => void noteRecoveryRoll(message, userId));
+  Hooks.on("createChatMessage", (message, _options, userId) => void noteMelee(message, userId));
+  Hooks.on("preCreateChatMessage", (message) => noteTarget(message));
   Hooks.on("createChatMessage", (message, _options, userId) => {
     if (!cards.on) return;
     void noteEscapeRoll(message, userId);

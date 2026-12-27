@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Results of skill actions.** After Demoralize, Trip, Grapple, Shove, Disarm, Feint, Bon Mot and other skill actions, a card above the dock shows what the result does, a click for each: Frightened and the 10 minutes of immunity, Prone and the damage, Grabbed until the end of the next turn, a dropped weapon. What goes wrong is there too, on whoever rolled. One button does it all, and Undo takes it back. Nothing is done by itself.
+  - Also Climb, High Jump, Long Jump, Tamper, Arcane Slam, Whirling Throw, First Aid to stabilize, Treat Poison, Treat Disease and Subsist, and feats whose own text says what each result does, such as Dirty Trick or Evangelize.
+  - Off-Guard from a Feint counts only for the one who feinted. On a success it is over after their next melee attack.
+  - Players get the cards of their own characters, and can reroll their own failure with a Hero Point there. They see no DC.
+  - What another module, such as PF2e Automations, has already applied shows as done. A creature that is immune shows as immune.
+  - First Aid, Treat Poison and Treat Disease need their target targeted when they are rolled.
+  - The setting Results of skill actions, under rolls, turns it off.
+
 ## 1.22.0
 
 - The encounter difficulty and XP count every character as part of the party, also one no player owns, such as an iconic just added. They were left out or counted as enemies, so the fight showed as harder than it was. A character set to the opposing side still counts as an enemy.

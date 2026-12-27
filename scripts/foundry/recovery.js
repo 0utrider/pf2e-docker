@@ -69,7 +69,7 @@ export function canReroll(actor, record) {
 }
 
 /** Sets a valued condition: the system only goes up and down. */
-async function become(actor, slug, to) {
+export async function become(actor, slug, to) {
   const now = value(actor, slug);
   if (to === now) return;
   if (to <= 0) return void (await actor.decreaseCondition(slug, { forceRemove: true }));
@@ -78,7 +78,7 @@ async function become(actor, slug, to) {
 }
 
 /** Dying ends at 0 hit points: unconscious still, and more wounded unless `spared`. */
-async function settleStable(actor, { spared = false } = {}) {
+export async function settleStable(actor, { spared = false } = {}) {
   const before = value(actor, "wounded");
   const workbench = moduleDoes(WORKBENCH, "giveWoundedWhenDyingRemoved");
   await become(actor, "dying", 0);
