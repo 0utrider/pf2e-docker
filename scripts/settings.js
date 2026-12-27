@@ -40,8 +40,10 @@ const SETTINGS = {
   // Saves asked of targeted creatures, above the dock: see ui/incoming.js.
   incomingEnabled: { scope: "world", type: Boolean, default: true },
   incomingShow: { scope: "client", type: Boolean, default: true },
-  // An attack's damage, for the GM to apply from a card above the dock: see ui/dealt.js.
+  // An attack's damage, to apply from a card above the dock: see ui/dealt.js.
   incomingDamage: { scope: "world", type: Boolean, default: true },
+  // When the GM's cards with nothing left to do leave: in a few seconds, as the turn ends, or when closed.
+  handledCards: { scope: "world", type: String, default: "soon", choices: ["soon", "turn", "closed"] },
   // What a skill action's result does, from a card above the dock: see ui/skill-results.js.
   skillResults: { scope: "world", type: Boolean, default: true },
   // The same box for a monster's Grab, Knockdown and Push, for critical specialization, for spells that only put an effect

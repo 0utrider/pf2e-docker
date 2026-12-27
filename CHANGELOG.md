@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **The damage card goes to the player.** When an attack's damage is rolled against the character of a player who is logged in, the card to apply it shows on that player's screen, and no longer on the GM's. The GM still has it for NPCs and for characters whose player isn't there.
+- **Handled cards leave after 5 seconds.** That goes for saves, damage, skill actions and the others, for the GM and the players. Damage could be undone from its card for 20 seconds, and the GM's skill action cards stayed until closed. A new setting, **When the GM's handled cards leave**, can keep the GM's until the turn ends or until they are closed. Cards with something left to do stay. A repair, a refocus, an identified item and a character's death still show for 20 seconds.
+
 ## 1.28.0
 
 - **Special resources on the dock.** Counters that rule elements add to a character or an NPC show on a line under the shield: small ones as dots, bigger ones as a number. Click one to use it, right-click to get it back. An alchemist's versatile vials stay on their own tab. ([#10](https://github.com/roileaf/pf2e-docker/issues/10))

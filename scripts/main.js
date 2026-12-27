@@ -66,7 +66,7 @@ Hooks.once("init", () => {
       return;
     }
     if (key === "lightSidebar") return void light?.set(setting("lightSidebar"));
-    if (key === "incomingEnabled" || key === "incomingShow" || key === "incomingDamage" || key === "skillResults" || key === "monsterFollowUps" || key === "critSpecialization" || key === "buffSpells" || key === "persistentHelp" || key === "initiativeCards" || key === "sinceTurnShow" || key === "loot" || key === "break") return void saves.scheduleRefresh();
+    if (key === "incomingEnabled" || key === "incomingShow" || key === "handledCards" || key === "incomingDamage" || key === "skillResults" || key === "monsterFollowUps" || key === "critSpecialization" || key === "buffSpells" || key === "persistentHelp" || key === "initiativeCards" || key === "sinceTurnShow" || key === "loot" || key === "break") return void saves.scheduleRefresh();
     if (key === "healthStates") {
       for (const overlay of [...Object.values(overlays), Dock.instance]) overlay?.scheduleRefresh();
       card?.refresh();

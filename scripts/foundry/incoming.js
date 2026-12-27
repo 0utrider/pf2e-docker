@@ -137,10 +137,10 @@ function hitOf(message) {
   return { actor: token.actor.uuid, token, message, damage: { message }, total: roll.total, name: message.item?.name ?? "", img: message.item?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null };
 }
 
-/** An attack's damage and the creatures it is about, for the GM. Null for anything else. */
+/** An attack's damage and the creatures it is about. Null for anything else. */
 function dealtFact(message, helper) {
   const { context } = flagsOf(message);
-  if (!game.user.isGM || context?.sourceType !== "attack" || typeof message.rolls[0]?.alter !== "function") return null;
+  if (context?.sourceType !== "attack" || typeof message.rolls[0]?.alter !== "function") return null;
   const tokens = (uuids) => (uuids ?? []).map(tokenAt).filter(Boolean);
   const rows = struck(message, { target: tokenAt(context.target?.token), targets: tokens(helper?.targets), splashed: tokens(helper?.splashTargets), applied: helper?.applied });
   if (!rows.length) return null;
@@ -178,7 +178,7 @@ function factOf(message) {
   return message.rolls?.length || !item && !savesOf(message).length ? null : cardFact(message);
 }
 
-/** What lately came at creatures, oldest first: { cards, hits, dealt, ends }: saves asked for, attacks to block, attacks' damage for the GM, turns' ends. */
+/** What lately came at creatures, oldest first: { cards, hits, dealt, ends }: saves asked for, attacks to block, attacks' damage, turns' ends. */
 export function incoming(now = Date.now()) {
   const recent = game.messages.contents.slice(-LOOK_BACK).filter((message) => now - message.timestamp < MAX_AGE);
   const facts = recent.map(factOf).filter(Boolean);

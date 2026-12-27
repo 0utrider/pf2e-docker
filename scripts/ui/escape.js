@@ -53,7 +53,7 @@ export function escapeCard(card, held, view) {
 }
 
 /** For the cards above the dock (ui/incoming.js). */
-export function escapeEntries(shows, answers, undoFor) {
+export function escapeEntries(shows, answers) {
   const held = heldNow();
   if (!held) return [];
   const { actor, token, turn, record, holder, free, left } = held;
@@ -66,7 +66,7 @@ export function escapeEntries(shows, answers, undoFor) {
   const card = { id: `escape-${turn}`, actor: actor.uuid, time: record?.at ?? since(`escape-${turn}`), name: say("Title") };
   const key = `${card.id}:${actor.uuid}`;
   const over = free || (Boolean(record) && !ask && !reroll && (!own || record.blocked || !left));
-  if (!shows(key, over, `${record?.total}${record?.outcome}`, free ? undoFor : undefined)) return [];
+  if (!shows(key, over, `${record?.total}${record?.outcome}`)) return [];
   const view = { own, gm: isGM, name: token.name, img: actor.img, need: seesNeed(), reroll, ask: ask ? candidates(actor) : null };
   const does = (action, event, button) => {
     if (action === "escape") return escapeWith(actor, button.dataset.way, event);

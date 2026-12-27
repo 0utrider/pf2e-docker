@@ -240,7 +240,7 @@ function stateOf(card, wanted, actor) {
   return { ...part, state: had.has(key) ? "has" : immune ? "immune" : waits, can: own };
 }
 
-/** The GM's cards since the page loaded: theirs until they close them. */
+/** The GM's cards since the page loaded: one nobody used waits until they do, or close it. */
 const kept = new Set();
 
 /** Every card there is: rolls and spells of late that do something, oldest first, and what the creature that acts holds. */

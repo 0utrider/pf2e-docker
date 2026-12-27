@@ -445,9 +445,16 @@
         "Name": "Move knocked-out characters in the initiative order",
         "Hint": "When a character is reduced to 0 Hit Points, move them to directly before the creature whose turn it is, as the rules say. An NPC moves when it gains the dying condition; one that just dies stays where it is. Undoing the damage moves them back. Leaves it to PF2e Workbench when that does it."
       },
+      "handledCards": {
+        "Name": "When the GM's handled cards leave",
+        "Hint": "A card above the dock is handled when nothing is left to do on it. When the turn ends: Undo stays at hand during the turn; outside encounters it is 5 seconds. When closed: they stay until you close them, though most leave once they are 10 minutes old. Cards with something left to do stay, and players' cards leave after 5 seconds.",
+        "soon": "After 5 seconds",
+        "turn": "When the turn ends",
+        "closed": "When I close them"
+      },
       "incomingDamage": {
-        "Name": "Damage card for the GM",
-        "Hint": "When an attack's damage is rolled against a target, show the GM a card above the dock to apply it: full, half or double, with the hit points before and after, and Undo. Needs the saves, hits and turn reminders."
+        "Name": "Damage card",
+        "Hint": "When an attack's damage is rolled against a target, show a card above the dock to apply it: full, half or double, with the hit points before and after, and Undo. A player who is logged in gets it for their own character, the GM for everyone else. Needs the saves, hits and turn reminders."
       },
       "skillResults": {
         "Name": "Results of skill actions",
@@ -883,7 +890,6 @@
       },
       "MapHint": "Multiple attack penalty",
       "ConditionHint": "Click to raise, Shift-click or right-click to lower",
-
       "ResourceHint": "Click: use one · Right-click: get one back",
       "Damage": "Damage",
       "Critical": "Crit",
@@ -1876,7 +1882,6 @@
       "TookNone": "No damage",
       "HitCount": "{n} hit",
       "SplashCount": "{n} splashed",
-      "MayBlock": "May Shield Block",
       "Down": "Already dead",
       "NotSure": "As rolled: resistances may change it",
       "Why": {

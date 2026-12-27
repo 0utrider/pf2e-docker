@@ -1,8 +1,8 @@
-// The GM's card for an attack's damage, above the dock: what it does to whom, full, half or double, and back again.
+// The card for an attack's damage, above the dock, for whoever answers for the creature: what it does to whom, full, half or double, and back again.
 import { I18N } from "../constants.js";
 import { dealtDone } from "../domain/incoming.js";
-import { canUndo, lost, outcomeOf, rolledText } from "../foundry/dealt.js";
-import { applyOptions, blockingShield, casterName, rollersOf } from "../foundry/incoming.js";
+import { lost, mayUndo, outcomeOf, rolledText } from "../foundry/dealt.js";
+import { applyOptions, casterName } from "../foundry/incoming.js";
 import { namesakeNumbers, tokensSetNames } from "../foundry/creature.js";
 import { encounterEntry } from "../foundry/moment.js";
 import { esc, stillImage } from "./dock-view.js";
@@ -17,7 +17,7 @@ const SHORT = 28;
 
 const about = (what) => (what.sure ? what.why.map(({ kind, label }) => say(`Why.${kind}`, { what: label })).join(", ") : say("NotSure"));
 const down = () => `<small>${esc(say("Down"))}</small>`;
-const notes = (row) => [about(row.shares[0]), row.mayBlock ? say("MayBlock") : ""].filter(Boolean).map((text) => `<em>${esc(text)}</em>`).join("");
+const notes = (row) => [about(row.shares[0])].filter(Boolean).map((text) => `<em>${esc(text)}</em>`).join("");
 const apply = (row, [share, key], at) => button("apply", `${share === 1 ? icon("droplet") : ""}${esc(say(key, { n: row.shares[at].total }))}`, { cls: share === 1 ? "docker-in-go" : "", attrs: `data-share="${share}" data-row="${esc(row.actor)}"` });
 const undo = (row, text) => (row.undo ? button("undo", `${icon("rotate-left")}${text ? esc(text) : ""}`, { attrs: `data-row="${esc(row.actor)}" ${text ? "" : `aria-label="${esc(say("Undo"))}" data-tooltip="${esc(say("Undo"))}"`}` }) : "");
 const took = (row) => `<b class="${row.lost > 0 ? "docker-in-bad" : ""}">${esc(row.lost > 0 ? say("TookOf", { n: row.lost }) : say("TookNone"))}</b>`;
@@ -36,13 +36,13 @@ function one(row) {
 }
 
 function line(row) {
-  const under = row.taken || row.down ? (row.hp ? say("HpLeft", { hp: row.hp.now, max: row.hp.max }) : "") : [row.shares[0].hp ? `${row.shares[0].hp.now} → ${row.shares[0].hp.then} ${say("Hp")}` : "", about(row.shares[0]), row.mayBlock ? say("MayBlock") : ""].filter(Boolean).join(" · ");
+  const under = row.taken || row.down ? (row.hp ? say("HpLeft", { hp: row.hp.now, max: row.hp.max }) : "") : [row.shares[0].hp ? `${row.shares[0].hp.now} → ${row.shares[0].hp.then} ${say("Hp")}` : "", about(row.shares[0])].filter(Boolean).join(" · ");
   const does = row.taken ? `${took(row)}${undo(row)}` : row.down ? down()
     : `${button("apply", esc(row.shares[0].total), { cls: "docker-in-go", attrs: `data-share="1" data-row="${esc(row.actor)}" aria-label="${esc(say("Apply", { n: row.shares[0].total }))}"` })}${button("apply", esc(say("HalfOnly")), { attrs: `data-share="0.5" data-row="${esc(row.actor)}" data-tooltip="${esc(say("HalfOf", { n: row.shares[1].total }))}"` })}`;
   return `<div class="docker-in-row docker-in-who">${row.img ? `<img src="${esc(row.img)}" alt="">` : icon("burst")}<span>${esc(row.name)}<small>${esc(under)}</small></span>${does}</div>`;
 }
 
-/** `view`: { caster, rolled, rows: [{ actor, name, img, shares: [full, half, double], hp, taken, lost, undo, down, mayBlock, splash }] }. */
+/** `view`: { mine, caster, rolled, rows: [{ actor, name, img, shares: [full, half, double], hp, taken, lost, undo, down, splash }] }. */
 export function dealtCard(card, view) {
   const { rows } = view;
   const single = rows.length === 1;
@@ -53,7 +53,7 @@ export function dealtCard(card, view) {
   const left = rows.filter((row) => !row.taken && !row.down).length;
   const all = !single && left > 1 ? `<div class="docker-in-row">${button("applyAll", `${icon("droplet")}${esc(say("ApplyAll"))}`, { cls: "docker-in-go" })}</div>` : "";
   const close = button("dismiss", icon("xmark"), { cls: "docker-in-x", attrs: `aria-label="${esc(say("Dismiss"))}" data-tooltip="${esc(say("DismissHint"))}"` });
-  return `<article class="docker-in-card" data-kind="dealt" data-card="${esc(card.id)}"><div class="docker-in-row">${card.img ? `<img src="${esc(card.img)}" alt="">` : icon("burst")}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(whom)}</small></div>${chip}${close}</div>${single ? one(rows[0]) : rows.map(line).join("")}${all}</article>`;
+  return `<article class="docker-in-card${view.mine ? " docker-in-mine" : ""}" data-kind="dealt" data-card="${esc(card.id)}"><div class="docker-in-row">${card.img ? `<img src="${esc(card.img)}" alt="">` : icon("burst")}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(whom)}</small></div>${chip}${close}</div>${single ? one(rows[0]) : rows.map(line).join("")}${all}</article>`;
 }
 
 function rowView(card, row) {
@@ -61,13 +61,13 @@ function rowView(card, row) {
   const hp = actor.hitPoints?.max ? { now: actor.hitPoints.value, max: actor.hitPoints.max } : null;
   const number = namesakeNumbers(game.combat, game.user, { tokenNames: tokensSetNames() }).get(encounterEntry(actor)?.id);
   const own = { actor: row.actor, name: number ? `${name} ${number}` : name, down: Boolean(actor.isDead), img: stillImage(texture?.src), hp, taken: Boolean(row.taken), splash: !row.rolls.includes(0) };
-  if (row.taken) return { ...own, lost: lost(row.taken), undo: canUndo(row.taken) };
+  if (row.taken) return { ...own, lost: lost(row.taken), undo: mayUndo(card.message, row) };
   if (own.down) return own;
   const { rollOptions } = applyOptions(card.message, row.token);
-  return { ...own, shares: SHARES.map(([share]) => outcomeOf(card.message, row, share, rollOptions)), mayBlock: Boolean(blockingShield(actor) && rollersOf(actor).length) };
+  return { ...own, shares: SHARES.map(([share]) => outcomeOf(card.message, row, share, rollOptions)) };
 }
 
-export const dealtView = (card) => ({ caster: casterName(card), rolled: rolledText(card.message, [0], typeName), rows: card.rows.map((row) => rowView(card, row)) });
+export const dealtView = (card) => ({ mine: !game.user.isGM, caster: casterName(card), rolled: rolledText(card.message, [0], typeName), rows: card.rows.map((row) => rowView(card, row)) });
 
 /** Settled, and what to show anew after an undo or more damage. */
 export const dealtState = (card) => ({ done: dealtDone(card), mark: card.rows.map((row) => row.taken?.map(({ id }) => id).join() ?? "").join("|") });

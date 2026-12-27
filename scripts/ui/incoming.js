@@ -3,7 +3,7 @@
 // character's recovery check, Escape, a prepared Aid, a readied action, and what the end of a turn leaves to do. What
 // has to do with rolls follows from the chat (foundry/incoming.js).
 import { I18N, MODULE_ID } from "../constants.js";
-import { basicShare, blockedDamage, cardDone, dieNeeded, saveOf, stepOf, undecided } from "../domain/incoming.js";
+import { basicShare, blockedDamage, cardDone, dieNeeded, keeps, saveOf, stepOf, stillUp, undecided } from "../domain/incoming.js";
 import { leftToDo, lineStep } from "../domain/end-turn.js";
 import { mainButton, onlyWaits, openCard } from "../domain/fold.js";
 import { signed } from "../foundry/actor-data.js";
@@ -39,9 +39,11 @@ const say = (key, data) => (data ? game.i18n.format(`${I18N}.Incoming.${key}`, d
 const saveName = (type) => game.i18n.localize(CONFIG.PF2E.saves[type]);
 const QUERY = `${MODULE_ID}.remind`;
 const DISMISSED = `${MODULE_ID}.incomingDismissed`;
-const LINGER = 6000;
-// Damage applied stays longer: that is how long it can be taken back from here.
-const UNDO_FOR = 20000;
+const LINGER = 5000;
+// What came of a repair, a refocus, an identified item or a death is news to read, with something to go on with.
+const NEWS_FOR = 20000;
+/** Whose turn of which round it is, or null. Not by its place in the order: that changes when someone is moved. */
+const turnNow = () => (game.combat?.started ? `${game.combat.id}:${game.combat.round}:${game.combat.combatant?.id}` : null);
 const FOLLOW = 200;
 const MAX_CARDS = 3;
 const REMINDERS = ["Recovery", "Aid", "Ready", "Break", "Initiative"];
@@ -272,7 +274,7 @@ class Incoming {
     }
   }
 
-  /** Whether a card is still to be shown: until dismissed, and a moment after it is done. A new `mark` brings it back. */
+  /** Whether a card is still to be shown: until dismissed, and a moment after it is done, or as long as the GM keeps theirs. A new `mark` brings it back. */
   shows(key, isDone, mark = "", linger = LINGER) {
     if (this.dismissed.has(key)) return false;
     if (!isDone) {
@@ -280,10 +282,11 @@ class Incoming {
       return true;
     }
     if (this.done.get(key)?.mark !== mark) {
-      this.done.set(key, { at: this.started ? Date.now() : 0, mark });
+      this.done.set(key, { at: this.started ? Date.now() : 0, mark, turn: turnNow() });
       if (this.started) setTimeout(() => this.draw(), linger + 50);
     }
-    return Date.now() - this.done.get(key).at < linger;
+    const { at, turn } = this.done.get(key);
+    return stillUp({ at, now: Date.now(), linger, keep: game.user.isGM ? keeps(setting("handledCards"), turn, turnNow()) : null });
   }
 
   /** [{ key, card, rows, html }], the newest last. */
@@ -293,7 +296,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, UNDO_FOR), ...escapeEntries(shows, answersFor, UNDO_FOR), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, answersFor, UNDO_FOR), ...repairEntries(shows, UNDO_FOR), ...refocusEntries(shows, UNDO_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, UNDO_FOR), ...sinceEntries(shows, answersFor), ...skillEntries(shows, answersFor, UNDO_FOR, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, answersFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -329,17 +332,22 @@ class Incoming {
     });
   }
 
-  /** Attacks' damage, for the GM. After `hits`: one with a shield to raise has its card there. */
+  /** Attacks' damage, for whoever answers for the creature. After `hits`: one with a shield to raise has its card there. */
   dealt(cards) {
-    if (!game.user.isGM || !setting("incomingDamage")) return [];
+    if (!setting("incomingDamage")) return [];
     return cards.flatMap((card) => {
-      const rows = card.rows.filter((row) => !(this.blockable.has(`${card.id}:${row.actor}`) && answersFor(row.token.actor)));
-      if (!rows.length) return [];
-      const shown = { ...card, rows };
+      const rows = card.rows.filter((row) => answersFor(row.token.actor) && !this.blockable.has(`${card.id}:${row.actor}`));
       const key = `dealt:${card.id}`;
+      if (!rows.length) {
+        // Another's, and over: not news here either, should they leave.
+        const { done, mark } = dealtState(card);
+        if (done) this.done.set(key, { at: 0, mark });
+        return [];
+      }
+      const shown = { ...card, rows };
       const { done, mark } = dealtState(shown);
       // Nobody took it, and those it was about are dead: there is nothing to undo.
-      return this.shows(key, done, mark, rows.some((row) => row.taken) ? UNDO_FOR : 0) ? [{ key, card: shown, rows, settled: done, html: dealtCard(shown, dealtView(shown)) }] : [];
+      return this.shows(key, done, mark, rows.some((row) => row.taken) ? LINGER : 0) ? [{ key, card: shown, rows, settled: done, html: dealtCard(shown, dealtView(shown)) }] : [];
     });
   }
 
@@ -348,8 +356,7 @@ class Incoming {
       return cards.flatMap((card) => {
         const view = gmView(card);
         const settled = cardDone(card) && card.rows.every((row) => !view.about[row.actor].conditions.some(({ state }) => state === "open"));
-        const undoable = card.rows.some((row) => view.about[row.actor].undoable);
-        return this.shows(card.id, settled, rolls(card), undoable ? UNDO_FOR : LINGER) ? [{ key: card.id, card, rows: card.rows, settled, html: gmCard(card, view) }] : [];
+        return this.shows(card.id, settled, rolls(card)) ? [{ key: card.id, card, rows: card.rows, settled, html: gmCard(card, view) }] : [];
       });
     }
     return cards.flatMap((card) => card.rows.filter((row) => isMine(row.token.actor)).map((row) => ({ key: `${card.id}:${row.actor}`, card, rows: [row] })))
@@ -357,7 +364,7 @@ class Incoming {
         const { key, card, rows: [row] } = entry;
         const view = playerView(card, row);
         const open = view.conditions.length ? view.conditions.some(({ state }) => state === "open") : undecided(card, row, { rerolls: view.rerolls.length > 0, known: view.known });
-        return this.shows(key, cardDone(card, [row]) && !open, rolls({ rows: [row] }), view.undoable ? UNDO_FOR : LINGER) ? [{ ...entry, html: playerCard(card, row, view) }] : [];
+        return this.shows(key, cardDone(card, [row]) && !open, rolls({ rows: [row] })) ? [{ ...entry, html: playerCard(card, row, view) }] : [];
       });
   }
 

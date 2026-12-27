@@ -1,4 +1,4 @@
-// An attack's damage on its way to creatures, for the GM's card: whom it is about, what it would do to them, and taking
+// An attack's damage on its way to creatures, for its card: whom it is about, what it would do to them, and taking
 // it back. The card is in ui/dealt.js; the damage itself is applied as every other card does it, in foundry/incoming.js.
 import { expectedLoss, hpAfter } from "./iwr.js";
 
@@ -51,6 +51,13 @@ export const lost = (taken) => taken.reduce((sum, message) => sum + (appliedOf(m
 
 export const canUndo = (taken) => taken.some((message) => appliedOf(message) && !appliedOf(message).isReverted);
 
+/** Toolbelt's own marks for a creature's damage. */
+const marksOf = (message, token) => message.flags?.[TOOLBELT]?.targetHelper?.applied?.[token.id] ?? null;
+
+/** Whether this user can take a row's damage back: a player can't change what the GM applied, or a mark on another's roll. */
+export const mayUndo = (damageMessage, { token, taken }) => canUndo(taken) && taken.every((message) => message.canUserModify(game.user, "update"))
+  && (!marksOf(damageMessage, token) || damageMessage.canUserModify(game.user, "update"));
+
 /** Takes the damage back, as the chat's own button does. The system stands a creature it felled up again. */
 export async function undoDamage(damageMessage, row) {
   const { token } = row;
@@ -65,6 +72,6 @@ export async function undoDamage(damageMessage, row) {
     await message.update({ [`flags.${game.system.id}.appliedDamage.isReverted`]: true, content: box.innerHTML });
   }
   // Toolbelt marks its own rows as done.
-  const done = damageMessage.flags?.[TOOLBELT]?.targetHelper?.applied?.[token.id];
+  const done = marksOf(damageMessage, token);
   if (done) await damageMessage.update({ [`flags.${TOOLBELT}.targetHelper.applied.${token.id}`]: Object.fromEntries(Object.keys(done).map((index) => [index, false])) });
 }

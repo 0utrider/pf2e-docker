@@ -141,7 +141,7 @@ function dcText({ dc }) {
 }
 
 /** `answers`: whether this user answers for an actor. `known`: they may see results. */
-export function skillEntries(shows, answers, undoFor, known) {
+export function skillEntries(shows, answers, known) {
   const gm = game.user.isGM;
   return skillCards().flatMap((card) => {
     if (!known && card.kind === "skill") return [];
@@ -156,9 +156,7 @@ export function skillEntries(shows, answers, undoFor, known) {
     if (!rows.length && !rerolls.length) return [];
     const parts = rows.flatMap((row) => row.parts);
     const open = parts.some(doable) || rerolls.length > 0;
-    const undoable = parts.some(({ state, can }) => state === "given" && can);
-    // The GM's stays until it is closed.
-    if (!shows(`skill:${card.id}`, !open && !gm, parts.map(({ key, state, rolled }) => `${key}${state}${rolled?.total ?? ""}`).join(), undoable ? undoFor : undefined)) return [];
+    if (!shows(`skill:${card.id}`, !open, parts.map(({ key, state, rolled }) => `${key}${state}${rolled?.total ?? ""}`).join())) return [];
     if (card.kind === "hold") who.held = rows.map(({ name }) => name).join(", ");
     const { about, chip } = headOf(card, who, gm);
     // A player learns the DC of their own creatures' saves only against another player's.

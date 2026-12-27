@@ -120,6 +120,15 @@ export function dealtOf(facts) {
   return cards;
 }
 
+/**
+ * Whether a card that is done is still up: `linger` ms from `at`, or as `keep` says when it isn't null. One done before we
+ * looked (`at` 0), or with nothing to look back on (`linger` 0), is gone either way.
+ */
+export const stillUp = ({ at, now, linger, keep = null }) => at > 0 && linger > 0 && (keep ?? now - at < linger);
+
+/** The `keep` of a card done in `turn`, now that it is `current` (null outside encounters): "soon", "turn" or "closed". */
+export const keeps = (when, turn, current) => (when === "closed" ? true : when === "turn" && turn ? turn === current : null);
+
 /** Nobody is left to take it: everyone has, or is past being hurt. */
 export const dealtDone = (card) => card.rows.every((row) => row.taken || row.token?.actor?.isDead);
 

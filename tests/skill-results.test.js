@@ -199,28 +199,28 @@ test("only the last roll that missed can be rolled again", () => {
 test("a player sees their own creatures, no hidden name and no DC", () => {
   const hero = creature("Seoni"), goblin = creature("Goblin", { own: false, named: false });
   Object.assign(user, { id: "p", isGM: false });
-  const entries = () => skillEntries(() => true, (actor) => actor === hero.actor, 20000, true);
+  const entries = () => skillEntries(() => true, (actor) => actor === hero.actor, true);
   roll("p1", goblin, hero, "trip", "success");
   const [{ html }] = entries();
   assert.match(html, /Seoni/); assert.doesNotMatch(html, /Goblin|DC/); assert.match(html, /data-in="give"/);
   messages = []; roll("p2", hero, goblin, "demoralize", "success");
   assert.equal(entries().length, 0);
-  assert.equal(skillEntries(() => true, () => true, 20000, false).length, 0);
+  assert.equal(skillEntries(() => true, () => true, false).length, 0);
 });
 
-test("the GM's card stays until it is closed, a player's goes when it is done or old", async () => {
+test("a card goes when it is done; one nobody used stays with the GM, not with a player", async () => {
   const hero = creature("Seoni"), goblin = creature("Goblin");
   const asked = [], shows = (_key, done) => { asked.push(done); return true; };
   const message = roll("k1", hero, goblin, "trip", "criticalFailure");
   message.isAuthor = false;
   await press("k1", "self:condition:prone");
-  const [entry] = skillEntries(shows, () => true, 20000, true);
-  // Finished, so it makes way for an open one, but it isn't timed.
-  assert.deepEqual([asked, entry.settled], [[false], true]);
+  const [entry] = skillEntries(shows, () => true, true);
+  // Finished: it makes way for an open one, and leaves in a moment.
+  assert.deepEqual([asked, entry.settled], [[true], true]);
   message.timestamp -= 60 * 60 * 1000;
   assert.equal(skillCards().length, 1);
   user.isGM = false; message.timestamp = Date.now(); asked.length = 0;
-  skillEntries(shows, () => true, 20000, true);
+  skillEntries(shows, () => true, true);
   assert.deepEqual(asked, [true]);
   roll("k2", hero, goblin, "trip", "success").timestamp -= 60 * 60 * 1000;
   assert.equal(cardOf("k2"), undefined);
@@ -245,7 +245,7 @@ test("every part has its words", () => {
 
 /* After a monster's Strike */
 
-const entries = (known = true, answers = () => true) => skillEntries(() => true, answers, 20000, known);
+const entries = (known = true, answers = () => true) => skillEntries(() => true, answers, known);
 /** An attack, damage or save, as the system posts them. */
 function post(id, by, at, type, outcome, { options = [], item = null, ...more } = {}, extra = {}) {
   const message = { id, timestamp: Date.now(), actor: by.actor, token: by.token, item, isAuthor: true, rolls: [{ total: 20 }], flags: { pf2e: { context: { type, outcome, options, target: at && { token: at.token.uuid, actor: at.actor.uuid }, ...more } } }, ...extra };

@@ -5,8 +5,8 @@ globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, dat
 globalThis.CONFIG ??= {};
 CONFIG.PF2E = { ...CONFIG.PF2E, saves: { fortitude: "Fortitude", reflex: "Reflex", will: "Will" } };
 globalThis.game = { ...globalThis.game, system: { id: "pf2e" }, pf2e: { settings: { iwr: true } }, i18n: { localize: (key) => key.split(".").slice(2).join(".") || key, format: (key, data) => `${key.split(".").slice(2).join(".")}(${Object.values(data).join("|")})` } };
-const { dealtDone, dealtOf } = await import("../scripts/domain/incoming.js");
-const { canUndo, lost, struck } = await import("../scripts/foundry/dealt.js");
+const { dealtDone, dealtOf, keeps, stillUp } = await import("../scripts/domain/incoming.js");
+const { canUndo, lost, mayUndo, struck } = await import("../scripts/foundry/dealt.js");
 const { expectedLoss, hpAfter } = await import("../scripts/foundry/iwr.js");
 const { dealtCard } = await import("../scripts/ui/dealt.js");
 const { foremost } = await import("../scripts/ui/incoming.js");
@@ -82,10 +82,10 @@ const gob = (extra = {}) => ({ actor: "gob", name: "Goblin", img: "g.webp", hp: 
 const card = { id: "d1", name: "Longbow", img: "b.webp", total: 14 };
 
 test("the card says what each button will do, then what was lost, with a way back", () => {
-  const html = dealtCard(card, { caster: "Flint", rolled: "14 piercing", rows: [gob({ mayBlock: true })] });
+  const html = dealtCard(card, { caster: "Flint", rolled: "14 piercing", rows: [gob()] });
   assert.match(html, /At\(Flint\|Goblin\)/);
   assert.match(html, /18 <s>→<\/s> <b>9<\/b>/);
-  assert.match(html, /<em>[^<]*Why\.Resists\(piercing 5\)<\/em><em>[^<]*MayBlock<\/em>/);
+  assert.match(html, /<em>[^<]*Why\.Resists\(piercing 5\)<\/em>/);
   for (const [share, text] of [[1, "Apply\\(9\\)"], [0.5, "HalfOf\\(2\\)"], [2, "DoubleOf\\(23\\)"]]) assert.match(html, new RegExp(`data-share="${share}"[^>]*>(<i[^>]*></i>)?[^<]*${text}`));
   const after = dealtCard(card, { caster: "Flint", rolled: "14 piercing", rows: [gob({ taken: true, lost: 9, undo: true, hp: { now: 9, max: 18 } })] });
   assert.match(after, /TookOf\(9\)/);
@@ -134,4 +134,20 @@ test("whom to give to: their Bulk, the stash without a portrait, and those away 
 
 test("a long word gets smaller letters; one too long for them is still hyphenated", () => {
   assert.deepEqual(["Hunt Prey", "Evanescent Wings", "Counterspelling Aura", ""].map(longName), ["", "docker-hb-long", "", ""]);
+});
+
+test("a card that is done leaves after its time, or stays until closed", () => {
+  const up = (extra) => stillUp({ at: 1000, now: 5999, linger: 5000, ...extra });
+  assert.deepEqual([up(), up({ now: 6000 }), up({ now: 9e9, keep: true }), up({ keep: false })], [true, false, true, false]);
+  assert.deepEqual([up({ at: 0, keep: true }), up({ linger: 0, keep: true })], [false, false], "over before we looked, or nothing to look back on");
+  assert.deepEqual([keeps("soon", "a", "a"), keeps("closed", null, null), keeps("turn", "a", "a"), keeps("turn", "a", "b"), keeps("turn", "a", null), keeps("turn", null, "a")], [null, true, true, false, false, null]);
+});
+
+test("a player's damage card is marked as theirs, and Undo is there only when they may", () => {
+  assert.match(dealtCard(card, { mine: true, caster: "Rat", rolled: "8 piercing", rows: [gob()] }), /class="docker-in-card docker-in-mine"/);
+  assert.match(dealtCard(card, { mine: false, caster: "Rat", rolled: "8 piercing", rows: [gob()] }), /class="docker-in-card"/);
+  const said = (mine) => ({ canUserModify: () => mine, flags: { pf2e: { appliedDamage: { updates: [], isReverted: false } } } });
+  const marked = (mine) => ({ canUserModify: () => mine, flags: { "pf2e-toolbelt": { targetHelper: { applied: { t: { 0: true } } } } } });
+  const may = (message, ...taken) => mayUndo(message, { token: { id: "t" }, taken });
+  assert.deepEqual([may({}, said(true)), may({}, said(false)), may({}), may(marked(false), said(true)), may(marked(true), said(true))], [true, false, false, false, true]);
 });
