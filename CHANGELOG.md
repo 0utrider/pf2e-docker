@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.29.1
 
 - The damage card no longer fills the console with "Failed to parse damage formula" errors. The numbers on it were right.
 
