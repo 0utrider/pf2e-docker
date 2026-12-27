@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The damage card no longer fills the console with "Failed to parse damage formula" errors. The numbers on it were right.
+
 ## 1.29.0
 
 - **The damage card goes to the player.** When an attack's damage is rolled against the character of a player who is logged in, the card to apply it shows on that player's screen, and no longer on the GM's. The GM still has it for NPCs and for characters whose player isn't there.

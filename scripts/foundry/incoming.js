@@ -5,6 +5,7 @@ import { SAVE_TYPES, dealtOf, hitsOf, incomingCards } from "../domain/incoming.j
 import { pressPrompt, promptFact } from "./afflictions.js";
 import { endCards } from "../domain/end-turn.js";
 import { struck } from "./dealt.js";
+import { scaled } from "./scaled.js";
 import { endedTurns, flatFact, persistentFact } from "./end-turn.js";
 import { isTracking, readRecord } from "./economy-store.js";
 import { runUntracked } from "./untracked.js";
@@ -293,7 +294,7 @@ export async function rollSave(card, row, save, { event = null, quick = false } 
 /** What `share` of the damage comes to, before resistances and weaknesses. Null when this user can't see the roll. */
 export function damageOf(card, share) {
   const roll = card.damage?.message.rolls[0];
-  return typeof roll?.alter === "function" ? roll.alter(share, 0).total : null;
+  return typeof roll?.alter === "function" ? scaled(roll, share).total : null;
 }
 
 /** What an attack's damage is applied with, as the chat's damage buttons do: { clone, rollOptions }. */
@@ -328,7 +329,7 @@ export async function takeShare(message, token, share, { block = false, index = 
   if (!actor?.isOwner || typeof roll?.alter !== "function") return;
   const { clone, rollOptions } = applyOptions(message, token);
   await clone.applyDamage({
-    damage: roll.alter(share, 0),
+    damage: scaled(roll, share),
     token,
     item: message.item,
     rollOptions,

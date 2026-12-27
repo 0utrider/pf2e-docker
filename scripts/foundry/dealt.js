@@ -1,6 +1,7 @@
 // An attack's damage on its way to creatures, for its card: whom it is about, what it would do to them, and taking
 // it back. The card is in ui/dealt.js; the damage itself is applied as every other card does it, in foundry/incoming.js.
 import { expectedLoss, hpAfter } from "./iwr.js";
+import { scaled } from "./scaled.js";
 
 const TOOLBELT = "pf2e-toolbelt";
 // Splash reaches the creatures next to the target.
@@ -33,7 +34,7 @@ const damageRolls = (message, row) => row.rolls.map((index) => message.rolls[ind
 
 /** What `share` of the damage would do to a row's creature: { total, why: [{ kind, label }], sure, hp }. `options`: what it is applied with. */
 export function outcomeOf(message, row, share, options) {
-  const parts = damageRolls(message, row).map((roll) => expectedLoss(row.token.actor, roll.alter(share, 0), options));
+  const parts = damageRolls(message, row).map((roll) => expectedLoss(row.token.actor, scaled(roll, share), options));
   const total = parts.reduce((sum, part) => sum + part.total, 0);
   return { total, why: parts.flatMap((part) => part.why).filter((entry, at, all) => all.findIndex(({ kind, label }) => kind === entry.kind && label === entry.label) === at), sure: parts.every((part) => part.sure), hp: hpAfter(row.token.actor, total) };
 }
