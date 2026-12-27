@@ -638,6 +638,7 @@
       "NotHere": "{name} has no token on this scene",
       "PageFull": "That page is full.",
       "NoShortcut": "That can't be a shortcut.",
+      "OnlyEffects": "Only effects and conditions can be dropped here. Drop other things on a slot, or on the sheet.",
       "ShortcutOther": "That belongs to another creature. Drag it from this one's sheet or dock.",
       "ShortcutNoSource": "{name} was made on this creature and has no original to put on again. Drag it from the Items sidebar instead."
     },

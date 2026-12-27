@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Drop effects and conditions on the dock.** Drag one from a journal, a compendium, the chat or the sidebar onto the dock, and it goes on the creature the dock shows, as if you dropped it on its token. With several creatures selected, all of them get it; on the GM's empty dock, drop it on a party member. On a numbered slot it still becomes a shortcut.
+
 ## 1.26.2
 
 - **The party on the GM's empty dock is easier to read.** Someone who isn't on the scene has a faded portrait, but their name and numbers stay bright. With nobody on the scene, nobody is faded.

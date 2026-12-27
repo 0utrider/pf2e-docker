@@ -72,6 +72,7 @@ import { cardOn, hasCard, targetView } from "./target-card.js";
 import { halfTyped, refocus, typedField } from "./typing.js";
 import { crowdData, crowdTokens } from "../foundry/crowd.js";
 import { attachCrowd, crowdActions, crowdDockHtml } from "./crowd.js";
+import { attachApplyDrop } from "./apply-drop.js";
 import { hazardData, showsHazard } from "../foundry/hazard.js";
 import { isHazarderChange } from "../foundry/hazarder.js";
 import { hazardActions, hazardDockHtml } from "./hazard.js";
@@ -907,6 +908,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     attachSkills(this);
     attachShown(this);
     attachCrowd(this, toggleCreatureCard);
+    attachApplyDrop(this);
     this.element.addEventListener("focusout", () => {
       if (this.waiting) this.scheduleRefresh();
     });

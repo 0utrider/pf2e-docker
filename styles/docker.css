@@ -430,6 +430,8 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-wrap { width: var(--docker-w); transform: scale(var(--docker-scale, 1)); transform-origin: bottom center; font-size: 14px; line-height: 1.35; container: docker / inline-size; }
 .docker-wrap.docker-folded { width: max-content; max-width: var(--docker-w); container-type: normal; margin: 0 auto; }
 .docker-dock { pointer-events: auto; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 10px; box-shadow: 0 14px 34px -12px #000c; }
+/* something dragged over it, to put on the creature it shows */
+.docker-applying .docker-dock { border-color: var(--docker-aura); box-shadow: 0 0 0 1px var(--docker-aura), 0 14px 34px -12px #000c; }
 .docker-wrap button { width: auto; height: auto; min-height: 0; margin: 0; font: inherit; line-height: 1.2; color: inherit; background: none; border: 0; box-shadow: none; text-shadow: none; cursor: pointer; }
 .docker-wrap img { border: 0; }
 .docker-wrap i { margin: 0; }
