@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.26.1
 
 - **No dark box behind the party buttons on the dock.** With frosted glass on, the GM's checks on the empty dock had a second background.
 
