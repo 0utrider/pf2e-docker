@@ -3,7 +3,7 @@ import { battleMarker, treatMarker } from "./medicine.js";
 
 // A marker that fails to work out stays off; it never takes the dock down with it.
 const safely = (fn) => { try { return fn(); } catch (error) { console.warn("pf2e-docker |", error); return null; } };
-import { VALUED_CONDITIONS } from "../constants.js";
+import { I18N, VALUED_CONDITIONS } from "../constants.js";
 import { actionGlyph, consumableGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
 import { abilityArt, isStockArt, strikeArt } from "../domain/strike-art.js";
@@ -14,6 +14,7 @@ import { resourceList } from "./resources.js";
 import { blastList, readBlasts } from "./blasts.js";
 import { ownConditions } from "./creature.js";
 import { gearData } from "./gear.js";
+import { aidPrepares } from "./held-actions.js";
 import { heroActionData } from "./hero-actions.js";
 import { turnEntry } from "./moment.js";
 
@@ -311,6 +312,9 @@ export function movesWith(actions, actor) {
   const speeds = actor.system?.movement?.speeds ?? {};
   return actions.filter(({ slug }) => !NEEDS_SPEED[slug] || speedValue(speeds[NEEDS_SPEED[slug]]) > 0);
 }
+
+/** Aid by what a click on it does now: on one's own turn it gets ready to Aid, for an action; else it is the reaction. */
+export const aidNow = (actions, prepares, name) => (prepares ? actions.map((a) => (a.slug === "aid" ? { ...a, name, glyph: "1" } : a)) : actions);
 
 /** The speed for the token's current movement action, and the actions this creature can switch to. */
 function movementInfo(actor) {
@@ -667,7 +671,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     treatWounds: safely(() => treatMarker(actor)),
     passives: passiveList(actor),
     heroActions: heroActionData(actor, storyPoints(actor)?.value ?? null),
-    basicActions: movesWith(basicActionList(), actor),
+    basicActions: aidNow(movesWith(basicActionList(), actor), safely(() => aidPrepares(actor)), loc(`${I18N}.Held.Prepare`)),
     exploration: explorationList(actor),
     endTurn: isOwnTurn(actor),
     skills: skillList(actor),

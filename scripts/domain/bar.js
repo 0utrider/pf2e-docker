@@ -166,6 +166,8 @@ export function actionFace({ slug, statistic, lost }, data, tr = (key) => key) {
     ?? [data.perceptionActions ?? [], ...(data.skills ?? []).map((s) => s.actions ?? [])].flat().find((a) => a.slug === slug)
     ?? (data.basicActions ?? []).find((a) => a.slug === slug) ?? {};
   const face = { label: entry.name, img: entry.img };
+  // An action to get ready on the turn, a reaction after.
+  if (slug === "aid") face.glyph = entry.glyph;
   if (slug === "stride") return { ...face, text: `${data.speed} ${tr("Range.Unit")}` };
   if (slug === "step") return { ...face, text: `5 ${tr("Range.Unit")}` };
   if (!Number.isFinite(skill?.mod)) return face;

@@ -44,6 +44,12 @@ export function allies(combatant) {
     .map(({ actor, token, id }) => ({ actor, token, next: id === order[0]?.id }));
 }
 
+/** Whether using Aid now asks whom to get ready for: on its own turn, with an ally in the fight. */
+export function aidPrepares(actor) {
+  const combatant = preparing(actor);
+  return Boolean(combatant && allies(combatant).length);
+}
+
 /** Prepares to Aid someone, for an action. */
 export async function prepareAid(combatant, ally) {
   const { actor } = combatant;
