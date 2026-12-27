@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.26.0
+
+- **Smoother in worlds with big sidebar lists.** Foundry keeps the list of every sidebar tab on the page, also those you aren't looking at, and thousands of sounds and actors can slow the whole game down. The dock now takes the hidden ones off the page and puts each back when you open its tab. In one big world the game went from about 35 to 120 frames a second. It's on by default, and each user can turn it off: the setting is Faster with big sidebar lists.
+
 ## 1.25.0
 
 - **Fewer full-size cards above the dock.** With several cards, only one is open: the newest that needs something. The others fold to a line that keeps the button to press next, such as Apply. Click a line to open that card. A card that only waits for someone else stays folded with its reminder.
