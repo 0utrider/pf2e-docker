@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.24.0
 
 - **After a monster hits.** When a Strike that lists Grab, Knockdown or Push hits, the GM gets a card above the dock with the Grapple, Trip or Shove, rolled without the multiple attack penalty. It costs 1 action, or none for the improved ones. On the monster's next turn, a card offers to keep hold of whoever it still holds. The setting is Grab, Knockdown and Push.
 - **Critical specialization.** After a critical hit's damage, a card shows what the weapon group does: Off-Guard for a sword, Immobilized for a bow, the saving throw and then Prone for a hammer, an axe's damage to a second creature. Groups that only move the target have no card. The setting is Critical specialization.
