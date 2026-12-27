@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A spell cast from the dock is counted once. With PF2e Combater, and PF2e Toolbelt's Actionable turned on for spells, a 2-action spell took 4 actions.
+
 ## 1.24.0
 
 - **After a monster hits.** When a Strike that lists Grab, Knockdown or Push hits, the GM gets a card above the dock with the Grapple, Trip or Shove, rolled without the multiple attack penalty. It costs 1 action, or none for the improved ones. On the monster's next turn, a card offers to keep hold of whoever it still holds. The setting is Grab, Knockdown and Push.

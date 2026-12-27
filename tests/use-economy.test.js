@@ -5,11 +5,14 @@ import { castSpell, rollStrike, useBasicAction, useConsumable, useItemAction } f
 import { changeReaction, isTracking, readRecord } from "../scripts/foundry/economy-store.js";
 import { reactionBlock } from "../scripts/foundry/combater.js";
 
+/** A spell's card arrives in the chat. */
+const postCard = (actor) => { for (const listen of [...Hooks.listeners.values()]) listen({ actor, flags: { pf2e: { origin: { type: "spell" } } } }); };
+
 function setup({ started = true, round = 1, turn = 0, others = 1 } = {}) {
   const warnings = [];
   const rolls = [];
   const items = new Map();
-  const entry = { slots: 1, casts: [], consume: async function () { return this.slots > 0 ? (this.slots--, true) : false; }, cast: async function (spell, options) { this.casts.push(options); } };
+  const entry = { slots: 1, casts: [], consume: async function () { return this.slots > 0 ? (this.slots--, true) : false; }, cast: async function (spell, options) { this.casts.push(options); postCard(actor); } };
   const actor = {
     id: "hero", uuid: "Actor.hero", isOwner: true, conditions: { active: [] }, items,
     system: { actions: [{ label: "Sword", variants: [0, 1, 2].map((v) => ({ roll: async () => { rolls.push(v); return {}; } })) }] },
@@ -19,9 +22,10 @@ function setup({ started = true, round = 1, turn = 0, others = 1 } = {}) {
   const combatant = { id: "c-hero", actorId: "hero", actor, isOwner: true, getFlag: (_s, key) => flags[key], setFlag: async (_s, key, value) => { flags[key] = value; } };
   const turns = [combatant, ...Array.from({ length: others }, (_, i) => ({ id: `c${i}`, actorId: `foe${i}`, actor: { uuid: `Actor.foe${i}` } }))];
   const combat = { started, round, turn, turns, combatants: turns, get combatant() { return this.turns[this.turn]; } };
-  globalThis.Hooks = { callAll: () => {} };
+  const listeners = new Map();
+  globalThis.Hooks = { callAll: () => {}, on: (_hook, listen) => { listeners.set(listeners.size + 1, listen); return listeners.size; }, off: (_hook, id) => listeners.delete(id), listeners };
   globalThis.ui = { notifications: { warn: (message) => warnings.push(message) } };
-  globalThis.game = { combat, i18n: { format: (key) => key, localize: (key) => key }, pf2e: {} };
+  globalThis.game = { system: { id: "pf2e" }, combat, i18n: { format: (key) => key, localize: (key) => key }, pf2e: {} };
   return { actor, combat, combatant, entry, items, rolls, warnings };
 }
 
@@ -82,6 +86,20 @@ test("a cantrip takes no slot", async () => {
   await castSpell(actor, "e", "light", "1", "0");
   assert.equal(entry.casts.length, 1);
   assert.equal(readRecord(actor).spent, 2);
+});
+
+test("with Combater counting, a spell whose card comes late is charged once", async () => {
+  const { actor, entry, items } = setup();
+  const state = { ownTurn: true, turnKey: "t1", total: 3, spent: 0, attacks: 0, reaction: { used: false } };
+  const module = { active: true, api: { turn: { state: () => ({ ...state }), spend: async (_id, amount) => { state.spent += amount; } } } };
+  Object.assign(globalThis.game, { modules: new Map([["pf2e-combater", module]]), user: { isGM: true }, settings: { get: () => true } });
+  items.set("frostbite", { name: "Frostbite", rank: 1, atWill: true, system: { time: { value: "2" }, traits: { value: ["cantrip"] } } });
+  // PF2e Toolbelt's Actionable: done before the card is there. Combater counts the card.
+  entry.cast = async () => { setTimeout(() => { state.spent += 2; postCard(actor); }, 20); };
+  await castSpell(actor, "e", "frostbite", "1", "0");
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(state.spent, 2);
+  assert.equal(Hooks.listeners.size, 0);
 });
 
 test("a scroll that can't be cast costs nothing; a potion that is drunk costs an action", async () => {
@@ -163,7 +181,7 @@ test("points are set where the character has them; a ritual is cast without a sl
   await setHeroPoints(actor, 5);
   assert.deepEqual(changes, [{ "system.resources.mythicPoints.value": 3 }]);
   const casts = [];
-  actor.spellcasting = { get: () => undefined, ritual: { cast: async (spell) => casts.push(spell.name) } };
+  actor.spellcasting = { get: () => undefined, ritual: { cast: async (spell) => { casts.push(spell.name); postCard(actor); } } };
   items.set("r", { name: "Commune", rank: 6, atWill: true, system: { time: { value: "1 day" }, ritual: {} } });
   await castSpell(actor, "rituals", "r", "6", "0");
   assert.deepEqual([casts, readRecord(actor).spent, entry.slots], [["Commune"], 0, 1]);

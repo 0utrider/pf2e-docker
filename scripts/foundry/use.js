@@ -19,6 +19,7 @@ import { COUNTER_SLUGS } from "./counter.js";
 import { isUntracked } from "./untracked.js";
 import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
 import { scoutModifiers } from "./exploring.js";
+import { untilPosted } from "./posted.js";
 
 const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, data) ?? key;
 
@@ -453,6 +454,8 @@ export async function recallInCombater(actor) {
   return true;
 }
 
+const isCastBy = (message, actor) => message.actor?.uuid === actor.uuid && message.flags?.[game.system.id]?.origin?.type === "spell";
+
 export async function castSpell(actor, entryId, spellId, rank, slot, event) {
   const entry = actor.spellcasting?.get?.(entryId) ?? (entryId === "rituals" ? actor.spellcasting?.ritual : null);
   const spell = actor.items.get(spellId);
@@ -464,7 +467,9 @@ export async function castSpell(actor, entryId, spellId, rank, slot, event) {
     // cast() doesn't say whether a slot or focus point was left, so take it here, the way cast() does.
     const consumes = typeof entry.consume === "function";
     if (consumes && !spell.atWill && !(await entry.consume(spell, castRank, slotId))) return null;
-    return entry.cast(spell, { rank: castRank, slotId, message: true, event, ...(consumes ? { consume: false } : {}) });
+    // PF2e Combater counts the card, so its count is only right once that is there.
+    const { result } = await untilPosted(() => entry.cast(spell, { rank: castRank, slotId, message: true, event, ...(consumes ? { consume: false } : {}) }), (message) => isCastBy(message, actor));
+    return result;
   });
   // Dispel Magic, Clear Mind and the like ask what they are for first, and are cast once that is settled.
   return counteractWithSpell(actor, spell, { rank: castRank, entry, cast }) ? undefined : cast();

@@ -4,14 +4,13 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { HELPED_DC } from "../domain/skill-results.js";
 import { setting } from "../settings.js";
+import { untilPosted } from "./posted.js";
 import { contextOf, rollerOf, targetOf } from "./roll-facts.js";
 import { pay } from "./use.js";
 
 /** On the message that says someone helps: { target, type }. */
 const FLAG = "helps";
 const COST = 2;
-// The system doesn't wait for its message to be in the chat.
-const POSTED = 3000;
 const GOOD = new Set(["success", "criticalSuccess"]);
 const say = (key, data) => game.i18n.format(`${I18N}.Help.${key}`, data ?? {});
 
@@ -44,23 +43,6 @@ export function readHelp(message) {
   return { kind: "help", id: message.id, message, action: null, sides: { target, self }, parts, outcome: null, name: say("Title"), img: game.pf2e.ConditionManager.getCondition("persistent-damage")?.img ?? self.actor.img, what: `${typeName(helps.type)} ${helps.formula}` };
 }
 
-/** The flat check a creature rolls while `roll` runs, once it is in the chat; null when none comes. */
-async function flatCheck(actor, roll) {
-  let hook, found;
-  const posted = new Promise((resolve) => {
-    hook = Hooks.on("createChatMessage", (message) => {
-      if (message.actor === actor && contextOf(message)?.type === "flat-check") resolve(message);
-    });
-  });
-  try {
-    await roll();
-    found = await Promise.race([posted, new Promise((resolve) => setTimeout(resolve, POSTED, null))]);
-  } finally {
-    Hooks.off("createChatMessage", hook);
-  }
-  return found;
-}
-
 /** Rolls to end it, or `way` "end": it just ends. What came of it, for the actor's record; null when there is nothing to end. */
 export async function endBurn(actor, type, way) {
   const condition = burnOf(actor, type);
@@ -70,7 +52,7 @@ export async function endBurn(actor, type, way) {
     await actor.deleteEmbeddedDocuments("Item", [condition.id]);
     return { ended: true, burn: source };
   }
-  const rolled = await flatCheck(actor, () => condition.clone({ "system.persistent.dc": Number(way) }, { keepId: true }).rollRecovery());
+  const { message: rolled } = await untilPosted(() => condition.clone({ "system.persistent.dc": Number(way) }, { keepId: true }).rollRecovery(), (message) => message.actor === actor && contextOf(message)?.type === "flat-check");
   // Rolled where this user can't read it: what became of the damage still says how it went.
   if (!rolled) return burnOf(actor, type) ? null : { ended: true, burn: source };
   const { outcome } = contextOf(rolled);
