@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.25.0
 
 - **Fewer full-size cards above the dock.** With several cards, only one is open: the newest that needs something. The others fold to a line that keeps the button to press next, such as Apply. Click a line to open that card. A card that only waits for someone else stays folded with its reminder.
 - **Readied actions have a button on the dock.** They no longer take a card each. A button beside the dock's handle shows how many are readied, and opens a list: use yours or let it go, and the GM can remind the others. Without a dock on screen, the cards are still there.
