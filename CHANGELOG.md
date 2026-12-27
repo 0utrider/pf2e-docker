@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.23.1
 
 - The GM's card for a skill action stays until you close it, also once everything on it is done, so Undo stays within reach. It left after 20 seconds, or 3 minutes unused. When there are more than three cards, the finished ones wait out of sight and come back when there is room.
 
