@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.28.0
 
 - **Special resources on the dock.** Counters that rule elements add to a character or an NPC show on a line under the shield: small ones as dots, bigger ones as a number. Click one to use it, right-click to get it back. An alchemist's versatile vials stay on their own tab. ([#10](https://github.com/roileaf/pf2e-docker/issues/10))
 
