@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.24.1
 
 - A spell cast from the dock is counted once. With PF2e Combater, and PF2e Toolbelt's Actionable turned on for spells, a 2-action spell took 4 actions.
 
