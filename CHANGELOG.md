@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.24.3
 
 - **A dying NPC moves in the initiative order too.** When an NPC gains the dying condition, it moves to directly before the creature whose turn it is, as a knocked-out character does. One that just dies stays where it is. If PF2e Workbench is set to move characters only, the dock moves the NPCs.
 
