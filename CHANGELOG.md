@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The party on the GM's empty dock is easier to read.** Someone who isn't on the scene has a faded portrait, but their name and numbers stay bright. With nobody on the scene, nobody is faded.
+
 ## 1.26.1
 
 - **No dark box behind the party buttons on the dock.** With frosted glass on, the GM's checks on the empty dock had a second background.

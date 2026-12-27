@@ -400,7 +400,7 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-pick-tone-warn { box-shadow: 0 0 0 2px var(--docker-warn); }
 .docker-pick-tone-bad { box-shadow: 0 0 0 2px var(--docker-bad); }
 .docker-pick-pm small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-.docker-pick-away { opacity: 0.5; }
+.docker-pick-away .docker-pick-portrait { opacity: 0.5; }
 /* AC, Perception and conditions under the portrait; wrapping where six share the row */
 .docker-pick-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; font-size: 12px; line-height: 1.25; color: var(--docker-fg); font-variant-numeric: tabular-nums; }
 .docker-pick-stats > span { white-space: nowrap; }

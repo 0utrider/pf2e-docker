@@ -1217,15 +1217,16 @@ export function pickFacts({ name = "", stats = null, conditions = [], activity =
 
 export function emptyDockHtml(data, ui, t = (key) => key) {
   // The GM's party, to fill the dock with a click: each one's portrait, the first word of the name and the hit points;
-  // dimmed when not on the scene. Without numbers to read, the portrait's edge takes the colour of their health.
+  // a dimmed portrait when only some are on the scene and they aren't. Without numbers to read, the portrait's edge takes the colour of their health.
   const portrait = (img, ring, hp) => `<span class="docker-pick-portrait${hp ? "" : ` docker-pick-tone-${esc(ring?.tone ?? "good")}`}"><img src="${esc(img)}" alt=""></span>`;
   const look = ["cards", "portraits"].includes(data.partyLook) ? data.partyLook : "lines";
+  const someHere = (data.party ?? []).some((member) => !member.away);
   const members = (data.party ?? []).map((member) => {
     const { id, name, img, ring, away, hp } = member;
     const { html, card } = pickFacts(member, look, t);
     const who = `<small>${esc(String(name).split(/\s+/)[0])}</small>${hp ? `<b class="docker-pick-hp docker-tone-text-${esc(hp.tone)}">${hp.value}/${hp.max}</b>` : ""}`;
     const text = look === "cards" ? `<span class="docker-pick-info"><span class="docker-pick-who">${who}</span>${html}</span>` : `${who}${html}`;
-    return `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${card ? `data-tooltip="${esc(card)}" data-tooltip-class="docker-info" data-tooltip-direction="UP"` : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}${text}</button>`;
+    return `<button type="button" class="docker-pick-pm${away && someHere ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${card ? `data-tooltip="${esc(card)}" data-tooltip-class="docker-info" data-tooltip-direction="UP"` : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}${text}</button>`;
   }).join("");
   const pick = members ? `<span class="docker-pick${look === "cards" ? " docker-pick-cards" : ""}">${members}</span>` : "";
   return shellHtml(data, ui, `<div class="docker-dock docker-m-explore"><div class="docker-status"><span class="docker-empty-left"><span class="docker-empty-note"><i class="fa-solid fa-arrow-pointer"></i>${esc(t(pick ? "NoCreaturePick" : "NoCreature"))}</span>${data.partyStrip ?? ""}</span>${pick}</div></div>`, t);
