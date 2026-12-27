@@ -883,6 +883,8 @@
       },
       "MapHint": "Multiple attack penalty",
       "ConditionHint": "Click to raise, Shift-click or right-click to lower",
+
+      "ResourceHint": "Click: use one · Right-click: get one back",
       "Damage": "Damage",
       "Critical": "Crit",
       "YourActions": "Your actions",

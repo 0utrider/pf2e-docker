@@ -71,6 +71,7 @@ import { imageMenu } from "./show-image.js";
 import { cardOn, hasCard, targetView } from "./target-card.js";
 import { halfTyped, refocus, typedField } from "./typing.js";
 import { crowdData, crowdTokens } from "../foundry/crowd.js";
+import { changeResource } from "../foundry/resources.js";
 import { attachCrowd, crowdActions, crowdDockHtml } from "./crowd.js";
 import { attachApplyDrop } from "./apply-drop.js";
 import { hazardData, showsHazard } from "../foundry/hazard.js";
@@ -473,6 +474,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         return slug === DEAD ? setDead(actor, raise === "1") : changeCondition(actor, slug, raise === "1");
       },
       effect: (_event, target) => changeEffect(Dock.instance?.actor, target.dataset.id, 1),
+      resource: (_event, target) => changeResource(Dock.instance?.actor, target.dataset.slug, -1),
       // Clicking the third point means "three"; clicking the last filled one takes it away.
       heroPoint: (_event, target) => {
         const actor = Dock.instance?.actor;
@@ -983,6 +985,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
           entryId: target.dataset.entry, rank: Number(target.dataset.group), slot: Number(target.dataset.slot), expended: !target.dataset.expended,
         });
       } else if (kind === "spellSlot") void setSpellUses(this.actor, { ...slotTarget(target), value: Number(target.dataset.value) - 1 });
+      else if (kind === "resource") void changeResource(this.actor, target.dataset.slug, 1);
       else if (kind === "heroPoint") void setHeroPoints(this.actor, (storyPoints(this.actor)?.value ?? 0) - 1);
       else return;
       event.preventDefault();

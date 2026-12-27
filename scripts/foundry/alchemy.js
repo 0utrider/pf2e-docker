@@ -11,7 +11,7 @@ import { pay } from "./use.js";
 
 const FLAG = "potent";
 const QUICK_ALCHEMY = "quick-alchemy";
-const VIALS = "versatile-vials";
+export const VIALS = "versatile-vials";
 const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.Dock.Alchemy.${key}`, data) ?? key;
 const has = (item, trait) => (item.system?.traits?.value ?? []).includes(trait);
 const owns = (actor, slug) => [...(actor.itemTypes?.feat ?? [])].some((feat) => feat.slug === slug);

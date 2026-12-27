@@ -10,6 +10,7 @@ import { abilityArt, isStockArt, strikeArt } from "../domain/strike-art.js";
 import { barFor } from "../ui/hotbar.js";
 import { activationList } from "./activations.js";
 import { alchemyData, hasExpired } from "./alchemy.js";
+import { resourceList } from "./resources.js";
 import { blastList, readBlasts } from "./blasts.js";
 import { ownConditions } from "./creature.js";
 import { gearData } from "./gear.js";
@@ -679,6 +680,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     alchemy: await alchemyData(actor, { open: brewing }),
     economy: trackActions ? { budget, spent: record?.spent ?? 0, reactionUsed: Boolean(record?.reactionUsed), attacks: record?.attacks ?? 0 } : null,
   };
+  data.resources = safely(() => resourceList(actor, { brews: Boolean(data.alchemy) })) ?? [];
   data.hotbar = hotbar ? barFor(actor, data) : null;
   return data;
 }

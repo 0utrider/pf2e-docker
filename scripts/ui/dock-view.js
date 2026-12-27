@@ -462,6 +462,20 @@ function heroPoints(data, t) {
   return data.heroPoints ? `<span class="docker-hero-points">${esc(t(mythic ? "Mythic" : "Hero"))} ${Array.from({ length: data.heroPoints.max }, (_, i) => `<a class="docker-hero-pip ${i < data.heroPoints.value ? "" : "docker-empty"}" data-action="heroPoint" data-index="${i}"></a>`).join("")}</span>` : "";
 }
 
+// As many as fit as dots; more are a number.
+const RESOURCE_DOTS = 5;
+
+/** Counters from rule elements: dots like the hero points, or how many are left. A click takes one. */
+export function resourceRow(list = [], t) {
+  const one = ({ slug, label, value, max }) => {
+    const left = max <= RESOURCE_DOTS
+      ? `<span class="docker-resource-dots">${Array.from({ length: max }, (_, i) => `<i class="docker-hero-pip ${i < value ? "" : "docker-empty"}"></i>`).join("")}</span>`
+      : `<span><b>${value}</b> / ${max}</span>`;
+    return `<button type="button" class="docker-resource" data-action="resource" data-slug="${esc(slug)}" ${tipName(`${label}: ${value} / ${max}\n${t("ResourceHint")}`)}><span class="docker-resource-name">${esc(label)}</span>${left}</button>`;
+  };
+  return list.length ? `<div class="docker-resources">${list.map(one).join("")}</div>` : "";
+}
+
 /** Everything on the creature: conditions, then effects with the time they have left. */
 function stateChips(data, t) {
   const fighting = (data.moment ?? "explore") !== "explore";
@@ -515,7 +529,7 @@ function hero(data, t) {
       ${stat("perception", "", t("Perception"), t("PerceptionShort"), signed(data.perception), s?.perception)}
       ${speedBox(data, t)}
     </div>
-    ${shieldPanel(data.shield, t, data.moment === "explore")}${afflictionRow(data.afflictions, t)}${weaknessRow(data, t)}
+    ${shieldPanel(data.shield, t, data.moment === "explore")}${resourceRow(data.resources, t)}${afflictionRow(data.afflictions, t)}${weaknessRow(data, t)}
   </div>`;
 }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Special resources on the dock.** Counters that rule elements add to a character or an NPC show on a line under the shield: small ones as dots, bigger ones as a number. Click one to use it, right-click to get it back. An alchemist's versatile vials stay on their own tab. ([#10](https://github.com/roileaf/pf2e-docker/issues/10))
+
 ## 1.27.0
 
 - **Drop effects and conditions on the dock.** Drag one from a journal, a compendium, the chat or the sidebar onto the dock, and it goes on the creature the dock shows, as if you dropped it on its token. With several creatures selected, all of them get it; on the GM's empty dock, drop it on a party member. On a numbered slot it still becomes a shortcut.
