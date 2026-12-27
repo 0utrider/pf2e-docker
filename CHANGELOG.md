@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.26.2
 
 - **The party on the GM's empty dock is easier to read.** Someone who isn't on the scene has a faded portrait, but their name and numbers stay bright. With nobody on the scene, nobody is faded.
 
