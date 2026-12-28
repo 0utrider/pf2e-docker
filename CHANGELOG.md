@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.31.0
 
 - **Docker for the GM only.** New world setting **Who uses Docker**: Everyone, or Only the GM. With Only the GM, players see nothing of Docker, so they can keep Foundry's own screen or use another HUD such as PF2e HUD. Damage to their characters comes to the GM's damage card, and the GM can choose for them in a 10-minute break and roll their initiative. Rolls and requests in the chat still work for players. Loot cards need Docker on the player's side, so hand loot out from the sheets in this mode.
 - The dice tray no longer blurs the map behind it, which cost performance for nothing.
