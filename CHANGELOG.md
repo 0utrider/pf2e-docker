@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.32.1
 
 - **Actions that contain other actions no longer cost extra.** After Doctor's Visitation, its Battle Medicine is part of the action, and so are the Trip in Slam Down, the reload in Running Reload and the spell in Spellstrike. Before, Docker only did this for Strikes, Strides and Steps. It reads what an action includes from its text, and also works for free actions. Feats that give a second or additional Strike, such as Quick Reversal, count both.
 - A contained action that takes more actions than its activity costs only the difference: Administer First Aid in Doctor's Visitation makes it 2 actions.
