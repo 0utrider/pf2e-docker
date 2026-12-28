@@ -144,7 +144,7 @@ export async function setCarry(actor, itemId, to) {
     carry: { carryType: "worn", handsHeld: 0, inSlot: false },
   }[kind] ?? { carryType: kind, handsHeld: 0, inSlot: false };
   // Sorting your pack while others act isn't a reaction.
-  await pay(actor, isActing(actor) ? option.cost : null, { label: item.name }, () => (box ? actor.stowOrUnstow(item, box) : actor.changeCarryType(item, carry)));
+  await pay(actor, isActing(actor) ? option.cost : null, { label: item.name, kind: "interact" }, () => (box ? actor.stowOrUnstow(item, box) : actor.changeCarryType(item, carry)));
 }
 
 /** Invest an item, or stop: the system's own toggle, which also puts it on. */

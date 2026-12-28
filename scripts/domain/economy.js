@@ -72,32 +72,28 @@ export function mapIndex(record) {
   return Math.min(2, Math.max(0, record?.attacks ?? 0));
 }
 
-const COUNTS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, 1: 1, 2: 2, 3: 3, 4: 4 };
+// An action's Strides may be flown, swum, climbed or burrowed by a creature that can.
+const AS_STRIDE = new Set(["fly", "swim", "climb", "burrow"]);
 
-/** Times a capitalised action word is done: "Stride twice" 2, "Stride" 1, none 0. Plurals ("Strides") are triggers, not uses. */
-const moves = (text, word) => (new RegExp(`\\b${word} twice\\b`).test(text) ? 2 : new RegExp(`\\b${word}\\b`).test(text) ? 1 : 0);
-
-/**
- * The Strikes, Strides and Steps an action's own text says it makes: "Make two Strikes" (Twin Takedown, Double
- * Slice), "make a melee Strike" (Power Attack), "Stride twice ... make a melee Strike" (Sudden Charge), "Strike
- * twice", "Step". Returns only the kinds it makes, e.g. { stride: 2, strike: 1 }.
- */
-export function includedActions(html) {
-  const text = String(html ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-  const twice = /\bStrikes? twice\b/i.test(text) ? 2 : 0;
-  const made = /\bmake (a|an|one|two|three|four|[1-4]) (?:[\w-]+ ){0,2}?Strikes?\b/i.exec(text);
-  const found = { strike: Math.max(twice, made ? COUNTS[made[1].toLowerCase()] : 0), stride: moves(text, "Stride"), step: moves(text, "Step") };
-  return Object.fromEntries(Object.entries(found).filter(([, n]) => n > 0));
+/** Which of the uses still paid for (`covered`, by kind) a use of `kind` takes, or null. */
+export function coverOf(covered, kind) {
+  if (covered?.[kind] > 0) return kind;
+  return AS_STRIDE.has(kind) && covered?.stride > 0 ? "stride" : null;
 }
 
+/** What a use inside an action worth `worth` still costs: nothing, or what it takes more than the action itself. */
+export const costInside = (actions, worth = 1) => Math.max(0, actions - Math.max(1, worth));
+
 /**
- * A use of `kind` ("strike", "stride", "step", or null for anything else) after an action that paid for it:
- * `record.covered` says how many of each are left. One that is paid for takes no action (a Strike still counts as
- * an attack); anything else ends what was left. Returns the charge to spend and the record after it.
+ * A use of `kind` ("strike", "trip", "battle-medicine"…, or null) after an action that paid for it: `record.covered`
+ * says how many of each are left, `record.worth` what that action cost. One that is paid for takes no action (a Strike
+ * still counts as an attack); another action ends what was left, a free one doesn't. Returns the charge to spend and
+ * the record after it.
  */
 export function coverUse(record, kind, charge) {
   const covered = record?.covered ?? {};
-  const left = kind ? covered[kind] ?? 0 : 0;
-  if (left <= 0) return { charge, record: { ...record, covered: {} } };
-  return { charge: { ...charge, actions: 0 }, record: { ...record, covered: { ...covered, [kind]: left - 1 } } };
+  const use = coverOf(covered, kind);
+  if (use) return { charge: { ...charge, actions: costInside(charge.actions, record.worth) }, record: { ...record, covered: { ...covered, [use]: covered[use] - 1 } }, inside: true };
+  if (!charge.actions && !charge.attack) return { charge, record: { ...record, covered }, inside: true };
+  return { charge, record: { ...record, covered: {} }, inside: false };
 }

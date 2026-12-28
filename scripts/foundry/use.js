@@ -2,7 +2,8 @@
 import { I18N } from "../constants.js";
 import { AID_DC } from "../domain/aid.js";
 import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs.js";
-import { coverUse, includedActions, mapIndex, spend, turnCharge } from "../domain/economy.js";
+import { costInside, coverOf, coverUse, mapIndex, spend, turnCharge } from "../domain/economy.js";
+import { includedActions } from "../domain/included.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
 import { openCounter } from "../ui/counter-window.js";
@@ -12,7 +13,7 @@ import { openTreatCondition } from "../ui/treat-condition-window.js";
 import { postRecallCard, recallTracks } from "../ui/recall-card.js";
 import { areaOf, storyPoints } from "./actor-data.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
-import { combaterIncludes, combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
+import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
 import { hasLinkedMacro, useActionable } from "./actionable.js";
 import { COUNTER_SLUGS } from "./counter.js";
@@ -27,7 +28,7 @@ const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, dat
  * Run a use, then take its cost from the turn. A run that returns exactly null didn't happen (the roll dialog
  * was closed, no spell slot was left), so nothing is spent. Going past what the turn has only warns: free
  * actions inside activities, extra reactions and GM rulings are beyond what the dock can know.
- * Out of combat, or with the tracker or auto-spend off, it just runs. `includes`: the Strikes, Strides and Steps the
+ * Out of combat, or with the tracker or auto-spend off, it just runs. `includes`: what the
  * use pays for (Sudden Charge's { stride: 2, strike: 1 }), so the uses of that `kind` after it take no more actions.
  */
 export async function pay(actor, cost, { attack = false, label = "", kind = null, includes = null } = {}, run = async () => undefined) {
@@ -44,17 +45,20 @@ export async function pay(actor, cost, { attack = false, label = "", kind = null
   const result = await run();
   if (result === null) return result;
   if (before) {
-    await reportToCombater(actor, turn, before, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record: readRecord(actor, turn) }), label);
+    await reportToCombater(actor, turn, before, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record: readRecord(actor, turn) }), label, kind);
     return result;
   }
   const budget = budgetFor(actor, turn);
   const read = readRecord(actor, turn);
   const asked = turnCharge({ ...costSpend(cost), attack }, { ownTurn, record: read });
-  // A Strike or Stride the action before it already paid for; anything else ends what that action had left.
-  const { charge, record } = ownTurn ? coverUse(read, kind, asked) : { charge: asked, record: read };
+  // What the action before it already paid for; another action ends what that one had left.
+  const { charge, record, inside } = ownTurn ? coverUse(read, kind, asked) : { charge: asked, record: read, inside: false };
   // A minion has no reactions.
   const after = spend(record, turn.kind === "minion" ? { ...charge, reaction: false } : charge, budget);
-  if (includes && Object.keys(includes).length && ownTurn) after.record.covered = includes;
+  if (includes && Object.keys(includes).length && ownTurn) {
+    after.record.covered = inside ? { ...record.covered, ...includes } : includes;
+    after.record.worth = Math.max(costSpend(cost).actions, inside ? record.worth ?? 1 : 1);
+  }
   await writeRecord(actor, after.record, turn);
   if (after.over === "reaction") ui.notifications.warn(say("Warn.OverReaction", { name: label }));
   else if (after.over) ui.notifications.warn(say("Warn.OverActions", { name: label, spent: after.record.spent, budget }));
@@ -62,16 +66,28 @@ export async function pay(actor, cost, { attack = false, label = "", kind = null
 }
 
 /** PF2e Combater keeps the count: add only what it didn't see for itself, and warn past the budget. */
-async function reportToCombater(actor, turn, before, charge, label) {
+async function reportToCombater(actor, turn, before, charge, label, kind) {
   const { combatant } = turn;
   const missing = unreported(charge, before, liveTurn(actor, turn));
+  // Part of the action before it, but nothing in the chat that Combater knows (drawing a weapon): noted here, once each.
+  const { covers } = before;
+  if (missing.actions && covers) {
+    const own = ownRecord(actor, turn);
+    const used = own.inside?.id === covers.id ? own.inside.used : {};
+    const use = coverOf(Object.fromEntries(Object.entries(covers.left).map(([key, n]) => [key, n - (used[key] ?? 0)])), kind);
+    if (use) {
+      missing.actions = costInside(missing.actions, covers.worth);
+      charge = { ...charge, actions: missing.actions };
+      await writeRecord(actor, { ...own, inside: { id: covers.id, used: { ...used, [use]: (used[use] ?? 0) + 1 } } }, turn);
+    }
+  }
   if (missing.actions) await spendInCombater(combatant, missing.actions);
   if (missing.attack) {
     const own = ownRecord(actor, turn);
     await writeRecord(actor, { ...own, turnKey: before.turnKey, attacks: ownAttacks(own, before.turnKey) + 1 }, turn);
   }
   if (missing.reaction) await setCombaterReaction(combatant, true);
-  const spent = before.spent + charge.actions;
+  const spent = Math.max(liveTurn(actor, turn)?.spent ?? 0, before.spent + missing.actions);
   if (charge.reaction && before.reaction?.used) ui.notifications.warn(say("Warn.OverReaction", { name: label }));
   else if (charge.actions > 0 && spent > before.total) ui.notifications.warn(say("Warn.OverActions", { name: label, spent, budget: before.total }));
 }
@@ -102,7 +118,7 @@ export async function useAuxiliary(actor, index, auxIndex, selection = null) {
   const aux = strike?.auxiliaryActions?.[auxIndex];
   if (!aux) return;
   const cost = aux.actions ? { type: "action", value: Number(aux.actions) } : null;
-  await pay(actor, cost, { label: aux.label }, () => aux.execute({ selection }));
+  await pay(actor, cost, { label: aux.label, kind: aux.action === "raise-a-shield" ? aux.action : "interact" }, () => aux.execute({ selection }));
 }
 
 /** Which of a strike's buttons gets the weapon in hand, when it isn't ready; -1 when it is, or nothing does. */
@@ -123,7 +139,7 @@ export async function reloadWeapon(actor, index, ammoId) {
   const reload = weapon.system?.traits?.value?.includes("repeating") ? 3 : Number(weapon.reload);
   const cost = reload > 0 ? { type: "action", value: reload } : null;
   // Running Reload pays for its reload.
-  await pay(actor, cost, { label: game.i18n.localize("PF2E.Actions.Interact.Reload.Title"), kind: "reload" }, async () => {
+  await pay(actor, cost, { label: game.i18n.localize("PF2E.Actions.Interact.Reload.Title"), kind: "interact" }, async () => {
     await weapon.attach(ammo, { quantity: 1, stack: true });
     if (game.combat) {
       await ChatMessage.implementation.create({
@@ -179,7 +195,7 @@ async function raiseShield(actor, { free = false } = {}) {
     await actor.createEmbeddedDocuments("Item", [{ ...effect.toObject(), _id: null }]);
     return true;
   };
-  return free ? apply() : pay(actor, { type: "action", value: 1 }, { label: game.i18n.localize("PF2E.Actions.RaiseAShield.Title") }, apply);
+  return free ? apply() : pay(actor, { type: "action", value: 1 }, { label: game.i18n.localize("PF2E.Actions.RaiseAShield.Title"), kind: "raise-a-shield" }, apply);
 }
 
 /**
@@ -250,7 +266,7 @@ export const MEDICINE_SLUGS = new Set(["treat-wounds", "battle-medicine"]);
 async function useMedicine(actor, _cost, _label, _event, slug) {
   const battle = slug === "battle-medicine";
   const label = (on) => game.i18n.localize(`${I18N}.Medicine.${on ? "Battle" : "Treat"}`);
-  return openMedicine(actor, { battle, run: (fn, on) => pay(actor, on ? { type: "action", value: 1 } : null, { label: label(on) }, fn) }) || true;
+  return openMedicine(actor, { battle, run: (fn, on) => pay(actor, on ? { type: "action", value: 1 } : null, { label: label(on), kind: on ? "battle-medicine" : null }, fn) }) || true;
 }
 
 export async function useItemAction(actor, itemId, event) {
@@ -259,7 +275,7 @@ export async function useItemAction(actor, itemId, event) {
   const cost = itemCost(item);
   if (MEDICINE_SLUGS.has(item.slug) && (await useMedicine(actor, cost, item.name, event, item.slug))) return;
   // Treat Condition (the Medic archetype) opens its own window; its 2 actions are paid when it is done.
-  if (item.slug === "treat-condition" && openTreatCondition(actor, { run: (fn) => pay(actor, { type: "action", value: 2 }, { label: item.name }, fn) })) return;
+  if (item.slug === "treat-condition" && openTreatCondition(actor, { run: (fn) => pay(actor, { type: "action", value: 2 }, { label: item.name, kind: item.slug }, fn) })) return;
   // Counterspell asks the GM and the player in turn; its reaction is spent when it rolls. A macro of the table's own goes first.
   if (COUNTER_SLUGS.has(item.slug) && !(await hasLinkedMacro(item)) && openCounter(actor, item, {
     run: (fn) => pay(actor, { type: "reaction" }, { label: item.name }, fn),
@@ -272,10 +288,11 @@ export async function useItemAction(actor, itemId, event) {
   // Always on: shown in chat, no action spent.
   if (!cost) return use();
   // The system's own "use", as from the sheet or a macro: counts down the frequency, crafts, applies effects.
-  // Twin Takedown, Flurry of Blows, Sudden Charge: the Strikes and Strides made for it are paid for. Combater's
-  // catalog knows them; without it, or for one it doesn't know, the item's own text says.
-  const includes = cost.type === "action" ? combaterIncludes(item.slug) ?? includedActions(item.system?.description?.value) : null;
-  const result = await pay(actor, cost, { attack, label: item.name, includes }, use);
+  // Twin Takedown, Sudden Charge, Doctor's Visitation: the Strikes, Strides and Battle Medicine made for it are paid for.
+  // A stance only says what it allows from then on.
+  const includes = (item.system?.traits?.value ?? []).includes("stance") ? {} : includedActions(item.system?.description?.value);
+  delete includes[item.slug];
+  const result = await pay(actor, cost, { attack, label: item.name, kind: item.slug, includes }, use);
   return item.slug === EXPLOIT_VULNERABILITY ? afterExploit(actor, result) : result;
 }
 
@@ -388,9 +405,7 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
   // An override comes from the right-click menu; a negative number is the penalty itself.
   const map = Number.isFinite(mapOverride) ? mapOverride : attack && isTracking(actor) ? mapIndex(readRecord(actor)) : 0;
   const options = { actors: [actor], ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}), ...more };
-  // Stride and Step: an action like Sudden Charge may already have paid for them.
-  const kind = slug === "stride" || slug === "step" ? slug : null;
-  const result = await pay(actor, cost, { attack, label: game.i18n.localize(action.name), kind }, async () => {
+  const result = await pay(actor, cost, { attack, label: game.i18n.localize(action.name), kind: slug }, async () => {
     const cover = slug === "take-cover" ? await takeCoverInVisioner(actor) : "unavailable";
     if (cover === "unavailable") {
       const rolledWith = statistic ?? action.variants?.get?.(variant)?.statistic ?? [action.statistic].flat()[0];
@@ -409,12 +424,12 @@ const recallLabel = () => game.i18n.localize(game.pf2e?.actions?.get?.("recall-k
 /** Recall Knowledge: through Combater when offered, otherwise Docker's one roll. */
 export async function recallKnowledge(actor) {
   if (!actor || (await recallInCombater(actor))) return;
-  await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, () => rollEverySkill(actor));
+  await pay(actor, { type: "action", value: 1 }, { label: recallLabel(), kind: "recall-knowledge" }, () => rollEverySkill(actor));
 }
 
 /** Recall Knowledge about no creature, such as a symbol or a place: always the one roll. */
 export async function recallSomethingElse(actor) {
-  if (actor) await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, () => rollEverySkill(actor, []));
+  if (actor) await pay(actor, { type: "action", value: 1 }, { label: recallLabel(), kind: "recall-knowledge" }, () => rollEverySkill(actor, []));
 }
 
 /** One d20 for every knowledge skill and lore. One eligible NPC enables creature DCs. */
@@ -450,7 +465,7 @@ export async function recallInCombater(actor) {
     ui.notifications.warn(offer.hint);
     return true;
   }
-  await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, async () => (await recallWithCombater(actor, targets[0])) || null);
+  await pay(actor, { type: "action", value: 1 }, { label: recallLabel(), kind: "recall-knowledge" }, async () => (await recallWithCombater(actor, targets[0])) || null);
   return true;
 }
 
@@ -463,7 +478,7 @@ export async function castSpell(actor, entryId, spellId, rank, slot, event) {
   const castRank = Number(rank) || spell.rank;
   const slotId = Number(slot);
   const attack = Boolean(spell.isAttack);
-  const cast = () => pay(actor, spellCost(spell), { attack, label: spell.name }, async () => {
+  const cast = () => pay(actor, spellCost(spell), { attack, label: spell.name, kind: "spell" }, async () => {
     // cast() doesn't say whether a slot or focus point was left, so take it here, the way cast() does.
     const consumes = typeof entry.consume === "function";
     if (consumes && !spell.atWill && !(await entry.consume(spell, castRank, slotId))) return null;

@@ -144,17 +144,27 @@ test("Sudden Charge pays for its two Strides and its Strike", async () => {
   assert.equal(readRecord(summoner).spent, 3, "a third Stride is an action of its own");
 });
 
-test("Combater's catalog says what an action includes, ahead of the dock's reading of its text", async () => {
-  const { useItemAction } = await import("../scripts/foundry/use.js");
+test("Slam Down pays for its Strike and its Trip, not for a second Trip", async () => {
+  const { useItemAction, useBasicAction } = await import("../scripts/foundry/use.js");
   const { summoner } = setup();
   game.pf2e.rollItemMacro = async () => ({});
-  const asked = [];
-  game.modules = new Map([["pf2e-combater", { active: true, api: { turn: { includes: (slug) => { asked.push(slug); return slug === "hunted-shot" ? { strike: 2 } : null; } } } }]]);
-  summoner.items.set("hs", { id: "hs", uuid: "Item.hs", slug: "hunted-shot", name: "Hunted Shot", system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: [] }, description: { value: "<p>You take two quick shots against your hunted prey.</p>" } } });
-  await useItemAction(summoner, "hs");
+  game.pf2e.actions = new Map([["trip", { name: "Trip", cost: 1, traits: ["attack"], use: async () => [{}] }]]);
+  summoner.items.set("sd", { id: "sd", uuid: "Item.sd", slug: "slam-down", name: "Slam Down", system: { actionType: { value: "action" }, actions: { value: 2 }, traits: { value: [] }, description: { value: "<p>Make a melee Strike. If it hits and deals damage, you can attempt an Athletics check to @UUID[Compendium.pf2e.actionspf2e.Item.x]{Trip} the creature you hit.</p>" } } });
+  await useItemAction(summoner, "sd");
   await rollStrike(summoner, 0, 0);
-  await rollStrike(summoner, 0, 1);
-  assert.deepEqual(asked, ["hunted-shot"]);
-  assert.deepEqual([readRecord(summoner).spent, readRecord(summoner).attacks], [1, 2], "its text names no Strikes; the catalog does");
-  delete game.modules;
+  await useBasicAction(summoner, "trip");
+  assert.equal(readRecord(summoner).spent, 2);
+  await useBasicAction(summoner, "trip");
+  assert.equal(readRecord(summoner).spent, 3);
+});
+
+test("with Combater, actions it saw as part of another aren't added by the dock", async () => {
+  const { unreported } = await import("../scripts/foundry/combater.js");
+  const state = { ownTurn: true, turnKey: "t", spent: 2, attacks: 0, included: 0 };
+  const charge = { actions: 1, attack: false, reaction: false };
+  assert.equal(unreported(charge, state, { ...state, included: 1 }).actions, 0);
+  assert.equal(unreported(charge, state, state).actions, 1, "one it didn't see still is");
+  assert.equal(unreported({ ...charge, actions: 2 }, state, { ...state, spent: 3, included: 1 }).actions, 0, "one that cost the difference");
+  const { included, ...older } = state;
+  assert.equal(unreported(charge, older, { ...older, spent: 3 }).actions, 0, "an older Combater");
 });

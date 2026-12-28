@@ -22,20 +22,6 @@ export function combaterState(combatant) {
   }
 }
 
-/**
- * What an action makes as part of itself, from Combater's action catalog (Sudden Charge: { stride: 2, strike: 1 }),
- * or null when Combater isn't active or doesn't know the action.
- */
-export function combaterIncludes(slug) {
-  if (!slug) return null;
-  try {
-    return turnApi()?.includes?.(slug) ?? null;
-  } catch (error) {
-    console.warn("pf2e-docker | Combater includes failed", error);
-    return null;
-  }
-}
-
 /** Whether the dock can stand in for Combater's window: it has the count, the plan and the turn menu. */
 export const sharesWithCombater = () => setting("combaterEnabled") && Boolean(turnApi()?.planTools);
 
@@ -74,8 +60,10 @@ export const ownAttacks = (record, turnKey) => (record?.turnKey === turnKey ? re
 export function unreported(charge, before, after) {
   if (!after) return { actions: 0, attack: false, reaction: false };
   const sameTurn = before.ownTurn && after.ownTurn && before.turnKey === after.turnKey;
+  // Actions it saw but didn't count, as part of the action before (Combater 3.18), are reported too.
+  const seen = Math.max(0, after.spent - before.spent) + Math.max(0, (after.included ?? 0) - (before.included ?? 0));
   return {
-    actions: sameTurn ? Math.max(0, charge.actions - Math.max(0, after.spent - before.spent)) : 0,
+    actions: sameTurn ? Math.max(0, charge.actions - seen) : 0,
     attack: sameTurn && charge.attack && after.attacks <= before.attacks,
     // PF2e Guarder counts a guardian's several reactions itself; taking one here could take two.
     reaction: charge.reaction && Boolean(after.reaction) && !after.reaction.used && !after.reaction.guardian,
