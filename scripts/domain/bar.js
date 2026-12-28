@@ -128,9 +128,10 @@ function blastFace({ element, melee }, data, tr) {
   const blast = data.blasts?.find((b) => b.element === element);
   const way = blast?.ways.find((w) => w.ranged === !melee);
   if (!way) return null;
-  const face = { label: melee ? `${blast.label} (${way.label})` : blast.label, img: blast.img };
+  const face = { label: blast.label, img: blast.img, kind: way.ranged ? "ranged" : "melee", way: way.label };
   if (!blast.ready) return { ...face, dim: true, text: tr("Slot.ChannelFirst") };
-  return { ...face, glyph: blast.glyph, ...attackFace(way, data, nextAttack(way.variants, data.economy?.attacks)) };
+  const far = way.reach ? `, ${way.reach} ${tr("Range.Unit")}` : "";
+  return { ...face, way: way.label + far, does: way.formulas?.damage ?? "", glyph: blast.glyph, ...attackFace(way, data, nextAttack(way.variants, data.economy?.attacks)) };
 }
 
 /**

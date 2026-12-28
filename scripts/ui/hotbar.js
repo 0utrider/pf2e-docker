@@ -332,6 +332,11 @@ export function slotMenu(dock, slot) {
   const now = slot.action === "strikeAny" ? resolveSlot(actor, slot) : null;
   const alt = now?.alt === undefined ? undefined : Number(now.alt);
   const blast = slot.action === "blastAny" ? slot.dataset : null;
+  const useBlast = (value, event) => {
+    if (value === "choices") return dock.openBlast(blast.element);
+    const [melee, variant] = value.split("|");
+    return rollBlast(actor, { ...blast, melee }, Number(variant), event);
+  };
   const condition = slot.action === "conditionSlot" ? slot.dataset.slug : null;
   // A skill action: each skill it can be rolled with (one the character gave it too), once, without changing the slot.
   const skilled = slot.action === "basicAction" && dock.data ? rollChoices(slot.dataset?.slug, dock.data, (key) => game.i18n.localize(`${I18N}.Dock.${key}`)) : [];
@@ -342,7 +347,7 @@ export function slotMenu(dock, slot) {
   };
   return {
     // For this creature, even if the dock shows another one by then.
-    pick: (variant, event) => (skilled.length ? rollWith(variant, event) : condition ? stepCondition(actor, condition, true) : blast ? rollBlast(actor, blast, Number(variant), event) : rollStrike(actor, Number(now.index), Number(variant), event, alt)),
+    pick: (variant, event) => (skilled.length ? rollWith(variant, event) : condition ? stepCondition(actor, condition, true) : blast ? useBlast(variant, event) : rollStrike(actor, Number(now.index), Number(variant), event, alt)),
     title: slot.label,
     items: [
       ...skilled,

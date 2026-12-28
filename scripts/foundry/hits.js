@@ -65,7 +65,7 @@ function blastsOn(from, target, attacks) {
   const distance = from.distanceTo(target);
   return readBlasts(from.actor).filter((blast) => blast.ready).flatMap((blast) => blast.ways.flatMap((way) => {
     const { max, increment } = blast.reach ?? {};
-    if (way.ranged ? !(distance <= max) : !(distance <= reachOf(from.actor))) return [];
+    if (way.ranged ? !(distance <= max) : !(distance <= way.reach)) return [];
     const penalty = way.ranged && increment ? 2 * Math.max(0, Math.ceil(distance / increment) - 1) : 0;
     return [{ label: blast.label, mod: bonusIn(way.variants[Math.min(attacks, way.variants.length - 1)]?.label) - penalty, ranged: way.ranged }];
   }));

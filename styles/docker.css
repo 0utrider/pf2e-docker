@@ -1081,6 +1081,21 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-strike-tools > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .docker-strike-tools > div > span:first-child { flex: 0 0 92px; font-size: 12px; color: var(--docker-muted); }
 
+/* an elemental blast: from afar and from near, a line each */
+.docker-blast > .docker-strike-does:has(> .docker-blast-way) { display: grid; gap: 4px; }
+.docker-blast-way { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.docker-blast-way > .docker-damage { gap: 2px; margin-left: auto; }
+.docker-strike-does .docker-blast-way > .docker-variants { flex: none; margin-left: 0; }
+.docker-wrap .docker-blast-way > .docker-variants button { padding-inline: 5px; }
+.docker-wrap .docker-blast-way > .docker-variants button.docker-next { padding-inline: 7px; }
+.docker-blast-kind { display: flex; flex: 0 0 96px; align-items: center; gap: 4px; min-width: 0; font-size: 12px; white-space: nowrap; }
+.docker-blast-kind[draggable="true"] { cursor: grab; }
+.docker-blast-kind > i { width: 14px; font-size: 11px; text-align: center; color: var(--kind); }
+.docker-blast-kind > b { font-weight: 600; }
+.docker-blast-kind > small { font-size: 12px; color: var(--docker-muted); }
+.docker-menu-head { display: flex; align-items: center; gap: 6px; margin: 0; padding: 4px 8px 1px; font-size: 12px; color: var(--docker-muted); }
+.docker-menu-head > i { color: var(--kind); }
+
 /* skills: on one line, then what they are for; the groups' names to filter by are a row of their own, under the window */
 .docker-skill-strip { display: flex; align-items: flex-start; gap: 3px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--docker-line); }
 /* Cut off while it is measured, but not so close that a glow would be. */

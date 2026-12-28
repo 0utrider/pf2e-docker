@@ -81,11 +81,13 @@ test("blasts stand with the strikes, and the plain Elemental Blast action steps 
   const closed = dockHtml(data, { tab: "strikes" });
   assert.match(closed, /docker-next" data-action="blast" data-element="fire" data-melee="" data-variant="1"/);
   assert.match(closed, /data-action="blastDamage"[^>]*>2d6 fire</);
+  assert.match(closed, /data-action="blast" data-element="fire" data-melee="1"/, "from near without opening it");
+  assert.match(closed, /data-blast-drag="fire" data-melee="1"[^]*?fa-sword/);
   assert.doesNotMatch(closed, /blastType/);
   const open = dockHtml(data, { tab: "strikes", openStrike: "blast:fire" });
   assert.match(open, /data-action="blast" data-element="fire" data-melee="1"/);
   assert.match(open, /data-action="blastType"[^>]*data-value="cold"/);
-  assert.match(open, /class="docker-on" data-action="blastCost"[^>]*data-value="2"/);
+  assert.match(open, /class="docker-on" data-action="blastToggle"[^>]*data-value="2"/);
   const tab = dockHtml(data, { tab: "actions" });
   assert.match(tab, /Other/);
   assert.doesNotMatch(tab, /Elemental Blast/);
@@ -125,4 +127,51 @@ test("the system lists no elements without the aura, so they come from the gates
   const data = bare({ blasts, economy: { budget: 3, spent: 0, attacks: 0 } });
   assert.deepEqual(defaultBar(data).slice(0, 2).map((s) => s.dataset.element), ["fire", "air"], "the bar doesn't move when the aura comes up");
   assert.match(dockHtml(data, { tab: "strikes" }), /data-action="itemAction" data-id="ce"/);
+});
+
+test("Weapon Infusion: a button to use it, then its choices", async () => {
+  const { actor } = setup();
+  actor.itemTypes.feat = [{ id: "wi", slug: "weapon-infusion", name: "Weapon Infusion" }];
+  const html = async () => dockHtml(bare({ blasts: await blastList(actor) }), { tab: "strikes", openStrike: "blast:fire" });
+  assert.match(await html(), /data-action="infuse" data-id="wi">Weapon Infusion/);
+  actor.synthetics.toggles["elemental-blast"].melee = { label: "Melee Infusion", domain: "elemental-blast", option: "weapon-infusion:melee", itemId: "wi", checked: true, suboptions: [{ value: "agile", label: "Agile", selected: true }, { value: "reach", label: "Reach" }] };
+  const [blast] = await blastList(actor);
+  assert.equal(blast.infuser, null);
+  assert.deepEqual(blast.costs.map((c) => c.value), ["1", "2"], "the infusion isn't taken for the number of actions");
+  const open = await html();
+  assert.doesNotMatch(open, /data-id="wi">/);
+  assert.match(open, /Melee Infusion/);
+  assert.match(open, /class="docker-on" data-action="blastToggle" data-domain="elemental-blast" data-option="weapon-infusion:melee" data-item="wi" data-value="agile"/);
+});
+
+test("on the bar a blast is marked as ranged or melee, and its hover says so", async () => {
+  const data = bare({ blasts: await blastList(setup().actor) });
+  const face = (melee) => slotFace({ action: "blastAny", label: "x", now: { element: "fire", melee } }, data);
+  assert.deepEqual([face("").kind, face("1").kind, face("1").label], ["ranged", "melee", "Fire Blast"]);
+  assert.match(face("1").way, /^PF2E\.NPCAttackMelee, 5 /);
+  assert.equal(face("").does, "2d6 fire");
+});
+
+test("using Weapon Infusion puts its effect on once, without a click in chat", async () => {
+  const { infuse } = await import("../scripts/foundry/blasts.js");
+  const made = [];
+  const effect = { slug: "effect-weapon-infusion", constructor: { validTraits: { kineticist: "" } }, toObject: () => ({ _id: "x", system: { traits: { value: [] } } }) };
+  const feat = { id: "wi", uuid: "Actor.k.Item.wi", slug: "weapon-infusion", name: "Weapon Infusion", system: { selfEffect: { uuid: "E" }, traits: { value: ["kineticist", "infusion"] }, actionType: { value: "free" } }, getOriginData: () => ({ rollOptions: [] }) };
+  const actor = { uuid: "Actor.k", items: new Map([["wi", feat]]), itemTypes: { effect: [] }, createEmbeddedDocuments: async (_type, [source]) => made.push(source) };
+  const before = { game: globalThis.game, fromUuid: globalThis.fromUuid };
+  let used = 0;
+  globalThis.game = { ...before.game, pf2e: { rollItemMacro: async () => { used += 1; return {}; } }, messages: Object.assign([], { contents: [] }), modules: new Map(), settings: { get: () => undefined }, combats: [], user: { isGM: false } };
+  globalThis.fromUuid = async () => effect;
+  try {
+    await infuse(actor, "wi", null);
+    assert.equal(used, 1);
+    assert.equal(made.length, 1);
+    assert.equal(made[0].system.context.origin.item, feat.uuid);
+    assert.deepEqual(made[0].system.traits.value, ["kineticist"], "only the traits an effect can have");
+    actor.itemTypes.effect.push({ slug: effect.slug, isExpired: false });
+    await infuse(actor, "wi", null);
+    assert.equal(made.length, 1, "already on");
+  } finally {
+    Object.assign(globalThis, before);
+  }
 });

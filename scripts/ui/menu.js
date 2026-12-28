@@ -1,5 +1,5 @@
 // A small popup menu anchored to an element: the MAP picker, the condition picker, and the like.
-import { esc, glyph, tip } from "./dock-view.js";
+import { KIND_MARKS, esc, glyph, tip } from "./dock-view.js";
 import { focusKey, usingKeyboard } from "./keys.js";
 import { carryUntracked } from "../foundry/untracked.js";
 
@@ -41,8 +41,8 @@ export const pickRow = ({ value, img = "", icon = "", name, tag = "<i></i>", end
 /** The line between those who fit and the rest. */
 export const pickDivider = (text) => `<p class="docker-ask-needs">${esc(text)}</p>`;
 
-/** One item of a menu. `note`: a small line under its label. */
-export const itemHtml = (item) => `<button type="button" data-value="${esc(item.value)}"${item.cls ? ` class="${esc(item.cls)}"` : ""} ${item.hint ? `${tip(item.hint)}` : ""} ${item.disabled ? "disabled" : ""}>${item.img ? `<img src="${esc(item.img)}" alt="">` : ""}${item.icon ? `<i class="${esc(item.icon)}"></i>` : ""}${esc(item.label)}${glyph(item.glyph)}${item.note ? `<small>${esc(item.note)}</small>` : ""}</button>`;
+/** One item of a menu. `note`: a small line under its label. With `head` it is the name of the items after it, `kind` its mark. */
+export const itemHtml = (item) => (item.head ? `<p class="docker-menu-head docker-kind-${esc(item.kind)}"><i class="fa-solid fa-${KIND_MARKS[item.kind]}"></i>${esc(item.head)}</p>` : `<button type="button" data-value="${esc(item.value)}"${item.cls ? ` class="${esc(item.cls)}"` : ""} ${item.hint ? `${tip(item.hint)}` : ""} ${item.disabled ? "disabled" : ""}>${item.img ? `<img src="${esc(item.img)}" alt="">` : ""}${item.icon ? `<i class="${esc(item.icon)}"></i>` : ""}${esc(item.label)}${glyph(item.glyph)}${item.note ? `<small>${esc(item.note)}</small>` : ""}</button>`);
 
 /**
  * @param {HTMLElement} anchor   element the menu opens above

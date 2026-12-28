@@ -577,7 +577,7 @@ const barPicture = (action, d, f) => art({ img: f.img, icon: f.icon ?? ACTION_IC
 const ownPicture = (f) => Boolean(f.img && !DEFAULT_IMG.test(f.img) && !failed.has(f.img));
 
 // A strike's kind: a sword for melee, a bow for ranged.
-const KIND_MARKS = { melee: "sword", ranged: "bow-arrow", thrown: "reply" };
+export const KIND_MARKS = { melee: "sword", ranged: "bow-arrow", thrown: "reply" };
 
 /** A strike slot's picture: its art with a small mark in the corner, or the mark itself where it has none. */
 function strikePicture(f) {
@@ -588,7 +588,8 @@ function strikePicture(f) {
 
 /** What tells a slot's picture apart from the others; null for a stock picture or an icon many things share. */
 function pictureKey(action, d, f) {
-  if (ownPicture(f)) return f.img;
+  // A blast from near and one from afar have the same picture: their mark tells them apart.
+  if (ownPicture(f)) return f.way ? `${f.img}|${f.kind}` : f.img;
   if (KIND_MARKS[f.kind]) return `kind:${f.kind}`;
   return f.icon ?? ACTION_ICONS[d?.slug] ?? OWN_ICONS[action] ?? null;
 }
@@ -638,8 +639,9 @@ export function slotsHtml(data, t) {
     // Only why it can't be used: the clicks are on the wiki.
     const hint = why || "";
     const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? `docker-hb-named ${longName(f.label)}`.trim() : ""].filter(Boolean).join(" ");
-    const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : tip([f.label, roll, hint].filter(Boolean).join("\n"));
-    return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${from + i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${KIND_MARKS[f.kind] ? strikePicture(f) : barPicture(s.action, s.now ?? s.dataset, (s.macro || s.doc) && !f.img ? { ...f, icon: s.doc ? "book-open" : "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${f.count && !f.dim ? `<span class="docker-hb-count">${esc(f.count)}</span>` : ""}${line(f, t)}</a>`;
+    const name = f.way ? `${f.label} · ${f.way}` : f.label;
+    const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : tip([name, f.does, roll, hint].filter(Boolean).join("\n"));
+    return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${from + i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(name)}">${key}${KIND_MARKS[f.kind] ? strikePicture(f) : barPicture(s.action, s.now ?? s.dataset, (s.macro || s.doc) && !f.img ? { ...f, icon: s.doc ? "book-open" : "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${f.count && !f.dim ? `<span class="docker-hb-count">${esc(f.count)}</span>` : ""}${line(f, t)}</a>`;
   };
   return `<div class="docker-slots ${layout} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}${data.pages ? " docker-paged" : ""}">${data.hotbar.map(slot).join("")}${pagesHtml(data.pages, t)}</div>`;
 }
@@ -704,27 +706,34 @@ const rowSpan = (choices) => 1 + Math.ceil(choices.split("<div><span>").slice(1)
 
 const moreButton = (key, open, t) => `<button type="button" class="docker-more" data-action="strikeMore" data-index="${esc(key)}" aria-expanded="${open}" aria-label="${esc(t("Choices.Hint"))}"><i class="fa-solid fa-chevron-${open ? "up" : "down"}"></i></button>`;
 
-/** An elemental blast: from afar in its row; from near, its damage type and its actions behind the arrow. */
+/** An elemental blast: a line for each way to use it, and its damage type, actions and infusions behind the arrow. */
 function blastRow(b, next, t, ui) {
   const open = ui.openStrike === `blast:${b.element}`;
   const element = `data-element="${esc(b.element)}"`;
-  const rolls = (way) => {
-    const at = `${element} data-melee="${way.ranged ? "" : 1}"`;
+  const line = (way) => {
+    const melee = way.ranged ? "" : "1";
+    const at = `${element} data-melee="${melee}"`;
+    const kind = way.ranged ? "ranged" : "melee";
     const f = way.formulas ?? {};
-    return `<div class="docker-variants">${way.variants.map((v) => `<button type="button" class="${v.index === next ? "docker-next" : ""}" data-action="blast" ${at} data-variant="${v.index}" ${v.title ? tip(v.title) : ""}>${esc(v.label)}</button>`).join("")}</div><div class="docker-damage"><button type="button" data-action="blastDamage" ${at} aria-label="${esc(t("Damage"))}"${formulaTip(f.damage)}>${esc(f.damage ?? t("Damage"))}</button><button type="button" class="docker-crit" data-action="blastDamage" ${at} data-critical="1"${formulaTip(f.critical)}>${esc(t("Critical"))}</button></div>`;
+    const reach = way.reach ? `<small>${way.reach} ${esc(t("Range.Unit"))}</small>` : "";
+    const full = way.ranged && b.range ? tip(b.range) : "";
+    return `<div class="docker-blast-way"><span class="docker-blast-kind docker-kind-${kind}" data-blast-drag="${esc(b.element)}" data-melee="${melee}" ${full}><i class="fa-solid fa-${KIND_MARKS[kind]}"></i><b>${esc(way.label)}</b>${reach}</span>
+      <div class="docker-variants">${way.variants.map((v) => `<button type="button" class="${v.index === next ? "docker-next" : ""}" data-action="blast" ${at} data-variant="${v.index}" ${v.title ? tip(v.title) : ""}>${esc(v.label)}</button>`).join("")}</div><div class="docker-damage"><button type="button" data-action="blastDamage" ${at} aria-label="${esc(t("Damage"))}"${formulaTip(f.damage)}>${esc(f.damage ?? t("Damage"))}</button><button type="button" class="docker-crit" data-action="blastDamage" ${at} data-critical="1"${formulaTip(f.critical)}>${esc(t("Critical"))}</button></div></div>`;
   };
   const row = (label, html) => (html ? `<div><span>${esc(label)}</span>${html}</div>` : "");
   const pick = (buttons) => (buttons.length > 1 ? `<span class="docker-versatile">${buttons.join("")}</span>` : "");
-  const [afar, ...others] = b.ways;
-  const choices = b.ready ? others.map((way) => row(way.label, `<span class="docker-alt">${rolls(way)}</span>`)).join("")
-    + row(t("Choices.Type"), pick(b.types.map((x) => `<button type="button" class="${x.selected ? "docker-on" : ""}" data-action="blastType" ${element} data-value="${esc(x.value)}">${x.icon ? `<i class="fa-solid fa-${esc(x.icon)}"></i> ` : ""}${esc(x.label)}</button>`)))
-    + row(t("Choices.Actions"), pick(b.costs.map((c) => `<button type="button" class="${c.selected ? "docker-on" : ""}" data-action="blastCost" data-domain="${esc(c.domain)}" data-option="${esc(c.option)}" data-item="${esc(c.item)}" data-value="${esc(c.value)}" aria-label="${esc(c.value)}">${glyph(c.value)}</button>`))) : "";
+  // The sheet's own choices for a blast: how many actions, and what an infusion adds.
+  const toggle = (x, text, name = "") => `<button type="button" class="${x.selected ? "docker-on" : ""}" data-action="blastToggle" data-domain="${esc(x.domain)}" data-option="${esc(x.option)}" data-item="${esc(x.item)}" data-value="${esc(x.value)}"${name ? ` aria-label="${esc(name)}"` : ""}>${text}</button>`;
+  const choices = b.ready ? row(t("Choices.Type"), pick(b.types.map((x) => `<button type="button" class="${x.selected ? "docker-on" : ""}" data-action="blastType" ${element} data-value="${esc(x.value)}">${x.icon ? `<i class="fa-solid fa-${esc(x.icon)}"></i> ` : ""}${esc(x.label)}</button>`)))
+    + row(t("Choices.Actions"), pick(b.costs.map((c) => toggle(c, glyph(c.value), c.value))))
+    + (b.infusions ?? []).map((x) => row(x.label, pick(x.options.map((o) => toggle(o, esc(o.label)))))).join("")
+    + (b.infuser ? row(t("Choices.Infusion"), `<button type="button" class="docker-aux" data-action="infuse" data-id="${esc(b.infuser.id)}">${esc(b.infuser.label)}${glyph("F")}</button>`) : "") : "";
   const channel = b.channel ? `<button type="button" class="docker-go" data-action="itemAction" data-id="${esc(b.channel.id)}">${esc(b.channel.label)}${glyph("1")}</button>` : `<span class="docker-strike-dmg">${esc(t("Slot.ChannelFirst"))}</span>`;
-  return `<div class="docker-strike ${b.ready ? "" : "docker-unready"} ${open ? "docker-open" : ""}"${open && choices ? ` style="grid-row: span ${rowSpan(choices)}"` : ""}>
+  return `<div class="docker-strike docker-blast ${b.ready ? "" : "docker-unready"} ${open ? "docker-open" : ""}"${open && choices ? ` style="grid-row: span ${rowSpan(choices)}"` : ""}>
     ${picture(b.img, KIND_ICONS.blastAny)}
-    <div class="docker-strike-name" data-blast-drag="${esc(b.element)}"><b>${esc(b.label)}</b><small>${glyph(b.glyph)} ${b.range ? `<span>${esc(b.range)}</span>` : ""}</small></div>
+    <div class="docker-strike-name" data-blast-drag="${esc(b.element)}"><b>${esc(b.label)}</b><small>${glyph(b.glyph)}</small></div>
     ${choices ? moreButton(`blast:${b.element}`, open, t) : ""}
-    <div class="docker-strike-does">${b.ready ? rolls(afar) : channel}</div>
+    <div class="docker-strike-does">${b.ready ? b.ways.map(line).join("") : channel}</div>
     ${open && choices ? `<div class="docker-strike-tools">${choices}</div>` : ""}
   </div>`;
 }

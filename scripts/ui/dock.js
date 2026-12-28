@@ -4,7 +4,7 @@ import { actionGlyph } from "../domain/glyphs.js";
 import { encounterEntry, headsFor, momentOf, targetFacts, upNext } from "../foundry/moment.js";
 import { dockPinned, macrosInDock, setting } from "../settings.js";
 import { conditionList, dockData, storyPoints, toggleList, watchSpellEntries } from "../foundry/actor-data.js";
-import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/blasts.js";
+import { blastDamage, infuse, readBlasts, rollBlast, setBlastType } from "../foundry/blasts.js";
 import { bondOf } from "../foundry/bond.js";
 import { brewActions, brewFormula, brewVial, clearExpired, toggleSecond } from "../foundry/alchemy.js";
 import { hasLinkedMacro } from "../foundry/actionable.js";
@@ -304,7 +304,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       blast: (event, target) => rollBlast(Dock.instance?.actor, target.dataset, Number(target.dataset.variant), event),
       blastDamage: (event, target) => blastDamage(Dock.instance?.actor, target.dataset, Boolean(target.dataset.critical), event),
       blastType: (_event, target) => setBlastType(Dock.instance?.actor, target.dataset.element, target.dataset.value),
-      blastCost: (_event, target) => {
+      // Unlike other actions it leaves the tab open: what it adds is picked there next.
+      infuse: (event, target) => infuse(Dock.instance?.actor, target.dataset.id, event),
+      blastToggle: (_event, target) => {
         const d = target.dataset;
         return setRollToggle(Dock.instance?.actor, { domain: d.domain, option: d.option, itemId: d.item, value: true, suboption: d.value });
       },
@@ -1147,12 +1149,24 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     return rollBlast(actor, { element, melee }, nextAttack(variants, isTracking(actor) ? readRecord(actor)?.attacks : 0), event);
   }
 
-  /** The attacks of a blast, as menu items. */
+  /** The attacks of a blast from near and afar, as menu items: the slot's own way first, then where to pick the rest. */
   blastItems({ element, melee }) {
     const { actor } = this;
     const blast = readBlasts(actor).find((b) => b.element === element);
-    const way = blast?.ready ? blast.ways.find((w) => w.ranged === !melee) : null;
-    return way ? attackChoices(way.variants, { ac: acAgainst(targetOf(actor), way.ranged), attacks: isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null }, t) : [];
+    if (!blast?.ready) return [];
+    const attacks = isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null;
+    const ways = [...blast.ways].sort((a, b) => Number(b.ranged === !melee) - Number(a.ranged === !melee));
+    return [...ways.flatMap((way) => [
+      { head: `${way.label}${way.reach ? `, ${way.reach} ${t("Range.Unit")}` : ""}`, kind: way.ranged ? "ranged" : "melee" },
+      ...attackChoices(way.variants, { ac: acAgainst(targetOf(actor), way.ranged), attacks: way.ranged === !melee ? attacks : null }, t).map((item) => ({ ...item, value: `${way.ranged ? "" : 1}|${item.value}` })),
+    ]), { value: "choices", label: t("Slot.BlastChoices"), icon: "fa-solid fa-sliders" }];
+  }
+
+  /** The Strikes tab with this blast's choices unfolded. */
+  openBlast(element) {
+    this.ui.tab = "strikes";
+    this.ui.openStrike = `blast:${element}`;
+    void this.render();
   }
 
   /** The attacks of a strike in hand, as menu items, to roll another than the next one. */

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Clearer Elemental Blasts.** A kineticist's blast now has a line for ranged and one for melee in the Strikes tab, each with its range, attacks and damage. Drag either line to the bar.
+- **Weapon Infusion from the dock.** The arrow on a blast has the melee and ranged infusions beside the damage type and the number of actions. Until Weapon Infusion is on, a button there uses it.
+- A blast on the bar shows a bow or a sword, like a weapon, and its hover says which it is, how far it reaches and its damage. Right-click it for both ranged and melee attacks, or to pick the damage type and infusions.
+
 ## 1.31.0
 
 - **Docker for the GM only.** New world setting **Who uses Docker**: Everyone, or Only the GM. With Only the GM, players see nothing of Docker, so they can keep Foundry's own screen or use another HUD such as PF2e HUD. Damage to their characters comes to the GM's damage card, and the GM can choose for them in a 10-minute break and roll their initiative. Rolls and requests in the chat still work for players. Loot cards need Docker on the player's side, so hand loot out from the sheets in this mode.

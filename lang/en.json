@@ -755,6 +755,7 @@
         "TouchWords": "touch"
       },
       "Slot": {
+        "BlastChoices": "Damage type and more…",
         "DrawFirst": "Draw first",
         "PickUpFirst": "Pick up first",
         "TakeOutFirst": "Take out first",
@@ -798,6 +799,7 @@
         "Hint": "Grip, damage type, ammunition and throws",
         "Ammo": "Ammunition",
         "Type": "Damage type",
+        "Infusion": "Infusion",
         "Actions": "Actions",
         "Hands": "Hands"
       },
