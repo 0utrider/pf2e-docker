@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.32.0
 
 - **Clearer Elemental Blasts.** A kineticist's blast now has a line for ranged and one for melee in the Strikes tab, each with its range, attacks and damage. Drag either line to the bar.
 - **Weapon Infusion from the dock.** The arrow on a blast has the melee and ranged infusions beside the damage type and the number of actions. Until Weapon Infusion is on, a button there uses it.
