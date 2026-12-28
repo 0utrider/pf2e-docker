@@ -1,10 +1,11 @@
 // This module's settings, sorted into folding groups on Foundry's settings page. Foundry lists them flat, in the order
 // they were registered; the rows themselves stay Foundry's own.
 import { I18N, MODULE_ID } from "../constants.js";
+import { usesDocker } from "../settings.js";
 
 /** Every setting and menu on the page, each in one group: a part's switches first, then how it looks and behaves. */
 export const SETTING_GROUPS = [
-  { id: "dock", icon: "fa-table-columns", keys: ["dockEnabled", "dockShow", "dockTheme", "dockGlass", "dockGlassSolid", "dockScale", "dockCorner", "dockPinned", "dockParty", "dockGroupView", "hazardEnabled", "dockAutoFold", "dockCloseDrawer", "dockCardPlace", "dockSkillOrder", "quickHpEnabled", "quickHpShow", "statScaleEnabled", "statScaleShow", "rpFrameEnabled", "rpFrameShow", "gmGlowShow"] },
+  { id: "dock", icon: "fa-table-columns", keys: ["dockerFor", "dockEnabled", "dockShow", "dockTheme", "dockGlass", "dockGlassSolid", "dockScale", "dockCorner", "dockPinned", "dockParty", "dockGroupView", "hazardEnabled", "dockAutoFold", "dockCloseDrawer", "dockCardPlace", "dockSkillOrder", "quickHpEnabled", "quickHpShow", "statScaleEnabled", "statScaleShow", "rpFrameEnabled", "rpFrameShow", "gmGlowShow"] },
   { id: "bar", icon: "fa-grip", keys: ["dockHotbar", "dockBarFollowsMode", "dockSlotNames", "dockIconsOnly", "dockMacros", "hideMacroBar", "dockHotbarYield"] },
   { id: "turns", icon: "fa-bolt", keys: ["actionTracker", "actionAutoSpend", "hideDuplicates", "combatMoveLock", "initiativeCards", "sinceTurnShow", "dropMoves", "rangesEnabled", "rangesShow", "rangePreviewEnabled", "rangePreviewShow"] },
   { id: "combater", icon: "fa-chess-knight", keys: ["combaterEnabled", "combaterWindowAside", "verdictsEnabled", "verdictsShow", "planStripEnabled", "planStripShow", "planAddEnabled", "planAddShow", "autoFillEnabled", "autoFillShow", "turnMenuEnabled", "turnMenuShow", "targetIntelEnabled", "targetIntelShow"] },
@@ -21,7 +22,15 @@ const open = new Set();
 export function groupSettings(app, html) {
   const root = html?.querySelector ? html : html?.[0] ?? app?.element;
   const section = root?.querySelector(`[data-category="${MODULE_ID}"]`);
-  if (!section || section.querySelector(".docker-settings-group")) return;
+  if (!section || section.querySelector(".docker-settings-group, .docker-settings-none")) return;
+  // Nothing here does anything for a player without Docker.
+  if (!usesDocker()) {
+    const note = document.createElement("p");
+    note.className = "hint docker-settings-none";
+    note.textContent = game.i18n.localize(`${I18N}.SettingsGmOnly`);
+    section.replaceChildren(note);
+    return;
+  }
   const rowFor = (key) => section.querySelector(`[name="${MODULE_ID}.${key}"], [data-key="${MODULE_ID}.${key}"]`)?.closest(".form-group");
   const groups = [];
   for (const { id, icon, keys } of SETTING_GROUPS) {

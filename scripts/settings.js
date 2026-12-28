@@ -6,6 +6,8 @@ export const DOCK_SCALE = Object.freeze({ min: 0.7, max: 1.4, step: 0.05 });
 // Each part has a world switch (the GM turns it off for everyone) and, where it makes sense,
 // a client switch (a player hides it for themselves). Everything is on by default.
 const SETTINGS = {
+  // The GM can keep all of Docker to themselves, for players who use another HUD.
+  dockerFor: { scope: "world", type: String, default: "everyone", choices: ["everyone", "gm"], requiresReload: true },
   dockEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   dockShow: { scope: "client", type: Boolean, default: true },
   dockPinned: { scope: "client", type: Boolean, default: false },
@@ -140,6 +142,14 @@ const SETTINGS = {
   combatMoveLock: { scope: "world", type: String, default: "off", choices: ["off", "warn", "block"] },
 };
 
+/** What a user without Docker has switched off, whatever they chose. Notes other computers' cards need are still written. */
+const PARTS = new Set(["dockEnabled", "dockShow", "ribbonEnabled", "ribbonShow", "partyEnabled", "partyShow", "clockEnabled", "clockShow", "diceEnabled", "diceShow", "targetCardEnabled", "targetCardShow",
+  "creatureCardEnabled", "creatureCardShow", "clickTargets", "incomingShow", "sinceTurnShow", "hideMacroBar", "openSidebarOnLoad", "lightSidebar"]);
+
+/** Whether players have Docker on their screens, or only the GM. */
+export const playersUseDocker = () => setting("dockerFor") !== "gm";
+export const usesDocker = () => playersUseDocker() || Boolean(game.user?.isGM);
+
 export function registerSettings(onChange) {
   for (const [key, config] of Object.entries(SETTINGS)) {
     game.settings.register(MODULE_ID, key, {
@@ -160,6 +170,7 @@ export const macrosInDock = () => Boolean(setting("dockMacros") || setting("hide
 export const dockPinned = () => Boolean(setting("dockShow") && setting("dockPinned"));
 
 export function setting(key) {
+  if (PARTS.has(key) && !usesDocker()) return false;
   try {
     return game.settings.get(MODULE_ID, key);
   } catch {

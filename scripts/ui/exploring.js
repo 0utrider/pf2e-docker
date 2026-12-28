@@ -5,6 +5,7 @@ import { signed } from "../foundry/actor-data.js";
 import { activitiesOf, activityChoices, explorers, initiativeSlug, raisesShields, scoutedBy, setActivity } from "../foundry/exploring.js";
 import { statisticFor } from "../foundry/gm.js";
 import { rollersOf } from "../foundry/incoming.js";
+import { playersUseDocker } from "../settings.js";
 import { encounterEntry } from "../foundry/moment.js";
 import { initiativeChoices, rollInitiativeWith } from "../foundry/use.js";
 import { setting } from "../settings.js";
@@ -76,7 +77,7 @@ function initiativeEntries(shows, answers, combat) {
   const card = { ...base, actor: "", time: since(id) };
   const rows = party.map(({ actor, entry }) => {
     const activity = activitiesOf(actor)[0];
-    return { actor: actor.uuid, name: actor.name, img: actor.img, about: [activity?.name, rolled(entry) ? "" : skillFor(actor).label].filter(Boolean).join(" · "), total: rolled(entry) ? entry.initiative : null, answers: !rollersOf(actor).length };
+    return { actor: actor.uuid, name: actor.name, img: actor.img, about: [activity?.name, rolled(entry) ? "" : skillFor(actor).label].filter(Boolean).join(" · "), total: rolled(entry) ? entry.initiative : null, answers: !playersUseDocker() || !rollersOf(actor).length };
   });
   return [{ key: id, card, rows: party.map(({ actor }) => ({ actor: actor.uuid, token: { actor, name: actor.name } })), does: does((uuid) => party.find(({ actor }) => actor.uuid === uuid)), html: initiativeGmCard(card, { rows, img: party[0].actor.img }) }];
 }

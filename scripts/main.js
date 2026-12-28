@@ -1,5 +1,5 @@
 import { MODULE_ID } from "./constants.js";
-import { registerSettings, setting } from "./settings.js";
+import { registerSettings, setting, usesDocker } from "./settings.js";
 import { Dock, dockActor, registerDock } from "./ui/dock.js";
 import { registerHotbarKeys } from "./ui/hotbar.js";
 import { registerGroupKeys } from "./ui/groups.js";
@@ -160,7 +160,7 @@ Hooks.once("ready", () => {
   if (game.tooltip) quickTips(document.body, game.tooltip);
   watchPictures();
   registerPartyInlineChecks();
-  watchHeroHands();
+  if (usesDocker()) watchHeroHands();
   void loadHeroDeckPages();
   watchOpenedJournals();
   listenForMedicine();

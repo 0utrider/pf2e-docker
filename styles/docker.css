@@ -1793,7 +1793,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 
 /* dice tray */
 #pf2e-docker-dice { bottom: calc(8px + var(--docker-dice-lift, 0px)); right: var(--docker-right, 320px); }
-.docker-dice { display: grid; gap: 4px; padding: 6px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 10px; backdrop-filter: blur(6px); }
+.docker-dice { display: grid; gap: 4px; padding: 6px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 10px; }
 .docker-dice-row { display: flex; gap: 3px; }
 .docker-dice-row button { width: 32px; height: 26px; padding: 0; background: var(--docker-panel-2); border: 1px solid var(--docker-line); border-radius: 6px; color: var(--docker-fg); font-size: 12px; font-weight: 700; cursor: pointer; line-height: 1; }
 .docker-dice-row button:hover { border-color: var(--docker-brass); color: var(--docker-brass-hi); }

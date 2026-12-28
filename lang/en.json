@@ -139,6 +139,12 @@
       "extra": "Give extra information or context beyond the normal critical success."
     },
     "Settings": {
+      "dockerFor": {
+        "Name": "Who uses Docker",
+        "Hint": "Only the GM: players see nothing of Docker and keep Foundry's own screen or another HUD, such as PF2e HUD. Their characters' damage cards come to the GM then. Rolls and requests in the chat still work for everyone.",
+        "everyone": "Everyone",
+        "gm": "Only the GM"
+      },
       "dockEnabled": {
         "Name": "Dock",
         "Hint": "Show the dock at the bottom of the screen for everyone. Players can still hide it for themselves."
@@ -593,6 +599,7 @@
         "Hint": "The eye on the party strip: secret checks only the GM sees, or a prompt in the chat for the players to roll."
       }
     },
+    "SettingsGmOnly": "Your GM uses PF2e Docker only for themselves, so there is nothing to set here.",
     "SettingsGroup": {
       "dock": "Dock and colours",
       "bar": "Bar and macros",

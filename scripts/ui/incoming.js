@@ -18,7 +18,7 @@ import { noteEscapeRoll } from "../foundry/escape.js";
 import { registerSince } from "../foundry/since.js";
 import { registerAid } from "../foundry/held-actions.js";
 import { noteRepairRoll, registerRepair } from "../foundry/repair.js";
-import { setting } from "../settings.js";
+import { setting, playersUseDocker, usesDocker } from "../settings.js";
 import { breakEntries } from "./break.js";
 import { dealtCard, dealtState, dealtView } from "./dealt.js";
 import { esc } from "./dock-view.js";
@@ -296,7 +296,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, answersFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -336,7 +336,7 @@ class Incoming {
   dealt(cards) {
     if (!setting("incomingDamage")) return [];
     return cards.flatMap((card) => {
-      const rows = card.rows.filter((row) => answersFor(row.token.actor) && !this.blockable.has(`${card.id}:${row.actor}`));
+      const rows = card.rows.filter((row) => actsFor(row.token.actor) && !this.blockable.has(`${card.id}:${row.actor}`));
       const key = `dealt:${card.id}`;
       if (!rows.length) {
         // Another's, and over: not news here either, should they leave.
@@ -575,6 +575,8 @@ const isNpc = (actor) => !actor?.hasPlayerOwner;
 const gmRolls = (card, row) => card.blind || isNpc(row.token.actor);
 /** Whose hits this user answers for: a player's their own; the GM's all those without a player here. */
 const answersFor = (actor) => (game.user.isGM ? !rollersOf(actor).length : isMine(actor));
+/** The same for what has to be done on a card: the GM's for everyone while players don't have these cards. */
+const actsFor = (actor) => (game.user.isGM && !playersUseDocker()) || answersFor(actor);
 const isMine = (actor) => Boolean(actor?.isOwner) && rollersOf(actor).includes(game.user);
 
 function playerView(card, row) {
@@ -664,7 +666,8 @@ export function registerIncoming() {
   registerRepair();
   registerSince(answersFor);
   CONFIG.queries[QUERY] = ({ key, name, what, reminder }) => {
-    if (!cards.on) return false;
+    // Without Docker there is no card to point at, but the GM's word still comes.
+    if (!cards.on && usesDocker()) return false;
     ui.notifications.info(say(`${REMINDERS.includes(reminder) ? reminder : ""}Reminder`, { name, what }));
     cards.remind(key);
     return true;
