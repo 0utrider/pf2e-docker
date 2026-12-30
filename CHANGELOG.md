@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.33.0
 
 - **Reaction cards above the dock.** When something happens that your reaction can answer, a card offers it: Use, or a button for each weapon, and Skip. The GM sees which players are still deciding and can remind them.
   - With PF2e Combater 3.20.0 these are its own reaction prompts, for every reaction it knows, and they follow its settings. Its chat card stays, and both always agree.
