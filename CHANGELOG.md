@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.39.0
 
 - **Stances, Rage and more as a fight starts.** After rolling initiative, a player gets a card with what their character can do for free right then: enter a stance (Reflexive Stance, Opening Stance), Rage (Quick-Tempered), Attune, Shift Immanence, and other feats and actions with that trigger.
   - Last fight's choice stands out. Tick **Every fight** after choosing, and it happens by itself from then on. **Undo** takes it back.
