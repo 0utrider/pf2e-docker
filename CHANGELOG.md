@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.36.0
 
 - **Dying and waking up.** When damage applied from Docker reduces a character to 0 Hit Points, it gains Dying as well: 1, or 2 from a critical hit or a critically failed save, plus its Wounded value. Nonlethal damage knocks it unconscious instead.
   - Damage while dying raises Dying. Healing wakes the character up, and raises Wounded if it was dying.
