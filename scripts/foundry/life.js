@@ -6,11 +6,14 @@ import { MODULE_ID } from "../constants.js";
 import { lifeAfter } from "../domain/life.js";
 import { setting } from "../settings.js";
 import { WORKBENCH } from "./end-turn.js";
+import { dropHeld, dropsOf, takeBack } from "./held-items.js";
 import { become } from "./recovery.js";
 
 const FLAG = "life";
 const HP = "system.attributes.hp.value";
 const SLUGS = ["dying", "wounded", "unconscious"];
+/** Not a condition: what falls from its hands. */
+const DROPS = "drops";
 // Applying takes a moment, more so through another module's button.
 const SOON = 10 * 1000;
 // How long Workbench gets to give Wounded as Dying goes.
@@ -56,7 +59,7 @@ export function howOf(message, { save = null, index = 0 } = {}) {
   };
 }
 
-/** What `loss` does to a character: { kind, dead, why, marks: [{ slug, from, to }] }, or null. `hp`: { now, then, max }. */
+/** What `loss` does to a character: { kind, dead, why, marks: [{ slug, from, to }] }, or null. `hp`: { now, then, max }. What it drops is a mark too, with its `items`. */
 export function foreseeLife(actor, { hp, loss, crit = false, nonlethal = false, deadly = false, deathEffect = false }) {
   if (actor?.type !== "character" || !hp?.max || !setting("damageDying")) return null;
   const { dying = {}, wounded = {} } = actor.system.attributes;
@@ -70,6 +73,8 @@ export function foreseeLife(actor, { hp, loss, crit = false, nonlethal = false, 
   const marks = SLUGS.filter((slug) => doing.includes(slug)).map((slug) => ({ slug, from: now[slug], to: Number(next[slug]) })).filter(({ from, to }) => from !== to)
     // Dying brings Unconscious along, and takes it away.
     .filter(({ slug }) => slug !== "unconscious" || now.dying === next.dying);
+  const items = next.kind === "down" ? dropsOf(actor) : [];
+  if (items.length) marks.push({ slug: DROPS, from: 0, to: 1, items });
   if (!marks.length) return null;
   const why = next.dead && kills ? "Death" : next.dead && loss >= life.max * 2 ? "Massive" : next.kind === "up" ? null : !next.dying ? "Nonlethal" : crit ? "Critical" : null;
   return { kind: next.kind, dead: next.dead, why, marks };
@@ -78,6 +83,15 @@ export function foreseeLife(actor, { hp, loss, crit = false, nonlethal = false, 
 const placeOf = (message, actor) => `${message}|${actor}`;
 /** What the user left out of what a message's damage does to a creature. */
 export const leftOut = (message, actor) => left.get(placeOf(message, actor)) ?? new Set();
+/** What damage does to a creature, with what the user left out marked `out`. Whoever stays up drops nothing. */
+export function chosen(life, message, actor) {
+  if (!life) return life;
+  const out = leftOut(message, actor);
+  const marks = life.marks.map((mark) => ({ ...mark, out: out.has(mark.slug) }));
+  const falls = marks.filter(({ slug }) => slug !== DROPS);
+  const staysUp = falls.length > 0 && falls.every((mark) => mark.out);
+  return { ...life, marks: marks.filter(({ slug }) => slug !== DROPS || !staysUp) };
+}
 /** Leaves a condition out, or puts it back in. */
 export function leaveOut(message, actor, slug) {
   const out = new Set(leftOut(message, actor));
@@ -111,11 +125,13 @@ export async function noteLife(message, userId) {
   const { value: then, max } = actor.hitPoints;
   // At 0 hit points there is nothing to lose: whether it hurt is what was foreseen.
   const loss = applied.shield ? applied.updates.reduce((sum, { value: n }) => sum + n, 0) : plan.loss;
-  const life = foreseeLife(actor, { ...plan, hp: { now: then + lost, then, max }, loss });
-  const marks = life?.marks.filter(({ slug }) => !leftOut(plan.message, uuid).has(slug)) ?? [];
+  const life = chosen(foreseeLife(actor, { ...plan, hp: { now: then + lost, then, max }, loss }), plan.message, uuid);
+  const marks = life?.marks.filter(({ out }) => !out).map(({ out: _out, ...mark }) => mark) ?? [];
   if (!marks.length) return;
   const was = Object.fromEntries(SLUGS.map((slug) => [slug, value(actor, slug)]));
-  for (const { slug, to } of marks) await turn(actor, slug, to);
+  for (const { slug, to } of marks.filter(({ slug }) => slug !== DROPS)) await turn(actor, slug, to);
+  const drops = marks.find(({ slug }) => slug === DROPS);
+  if (drops) was.held = await dropHeld(actor, drops.items);
   // Knocked out before it was dying, or in some other way than by it.
   if (life.kind === "up" && marks.some(({ slug }) => slug === "dying") && ours("up").includes("unconscious")) await turn(actor, "unconscious", 0);
   await message.update({ [`flags.${MODULE_ID}.${FLAG}`]: { was, marks, dead: life.dead, loss } });
@@ -130,7 +146,7 @@ async function turn(actor, slug, to) {
 /** What came with damage or healing that was applied, and wasn't undone: { marks, dead, loss }, `loss` being what the damage came to where there were no hit points left. `taken`: the messages that say so. */
 export function becameOf(taken) {
   const notes = taken.filter((message) => !flagsOf(message).appliedDamage?.isReverted).map((message) => message.flags?.[MODULE_ID]?.[FLAG]).filter(Boolean);
-  return { marks: notes.flatMap(({ marks }) => marks), dead: notes.some(({ dead }) => dead), loss: notes.reduce((sum, { loss = 0 }) => sum + loss, 0) };
+  return { done: true, marks: notes.flatMap(({ marks }) => marks), dead: notes.some(({ dead }) => dead), loss: notes.reduce((sum, { loss = 0 }) => sum + loss, 0) };
 }
 
 /** Undone: the conditions are what they were before. */
@@ -147,6 +163,7 @@ export async function restoreLife(message) {
     }
     await become(actor, "wounded", kept.was.wounded);
     await turn(actor, "unconscious", kept.was.unconscious);
+    await takeBack(actor, kept.was.held ?? []);
     await message.update({ [`flags.${MODULE_ID}.${FLAG}.back`]: true });
   } finally {
     undoing.delete(message);

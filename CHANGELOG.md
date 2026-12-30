@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Stunned goes down by itself.** As a turn starts, Stunned is lowered by the actions it takes, for characters and NPCs, and those actions stay lost for the turn. Stunned that lasts for a time, or comes from an effect, is left alone. The setting **Lower Stunned as a turn starts** turns it off.
+- **Put things away after a fight.** When an encounter ends, each player gets a card to put away what their character still holds, all at once or one at a time. The setting **Ask to put things away after a fight** turns it off.
+- **Drop held items when knocked out**, a new setting, off by default. The damage card says what falls along with Dying. Click it to keep it in hand, and Undo puts it back. Shields and free-hand weapons stay. It needs **Dying and waking up**.
+- Each of these is left to PF2e Workbench while its own setting for it is on.
+
 ## 1.36.0
 
 - **Dying and waking up.** When damage applied from Docker reduces a character to 0 Hit Points, it gains Dying as well: 1, or 2 from a critical hit or a critically failed save, plus its Wounded value. Nonlethal damage knocks it unconscious instead.

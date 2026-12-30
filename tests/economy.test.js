@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { freshRecord, lastTurnRound, mapIndex, resolveRecord, setSpent, spend, turnBudget, turnCharge, lostActions } from "../scripts/domain/economy.js";
+import { freshRecord, lastTurnRound, mapIndex, resolveRecord, setSpent, spend, turnBudget, turnCharge, lostActions, stunnedFor, stunnedToll } from "../scripts/domain/economy.js";
 
 test("turn budget follows slowed, stunned and quickened", () => {
   assert.equal(turnBudget(), 3);
@@ -103,4 +103,20 @@ test("what takes actions from a turn: the larger of stunned and slowed", () => {
   assert.equal(lostActions([{ slug: "prone", value: null }]), null);
   assert.deepEqual(lostActions([{ slug: "slowed", label: "Slowed", value: 1 }, { slug: "stunned", label: "Stunned", value: 2 }]), { slug: "stunned", label: "Stunned", value: 2 });
   assert.deepEqual(lostActions([{ slug: "slowed", label: "Slowed", value: 2 }, { slug: "stunned", label: "Stunned", value: 1 }]), { slug: "slowed", label: "Slowed", value: 2 });
+});
+
+test("Stunned goes down by the actions it took, no more than the turn had", () => {
+  assert.deepEqual(stunnedToll(2), { lost: 2, left: 0, most: 1 });
+  assert.deepEqual(stunnedToll(4), { lost: 3, left: 1, most: 0 });
+  assert.deepEqual(stunnedToll(4, { quickened: true }), { lost: 4, left: 0, most: 0 });
+});
+
+test("actions Stunned took stay lost once it is lowered", () => {
+  const toll = stunnedToll(4);
+  assert.equal(turnBudget({ stunned: stunnedFor(1, toll) }), 0, "what is left is for the next turn");
+  assert.equal(turnBudget({ stunned: stunnedFor(0, stunnedToll(2)) }), 1);
+  assert.equal(turnBudget({ stunned: stunnedFor(1, stunnedToll(2)) }), 0, "stunned again on this turn");
+  assert.equal(stunnedFor(2, null), 2, "nothing kept: the condition counts");
+  assert.deepEqual(lostActions([], { label: "Stunned", lost: 2 }), { slug: "stunned", label: "Stunned", value: 2, paid: true });
+  assert.equal(lostActions([{ slug: "slowed", value: 2, label: "Slowed" }], { label: "Stunned", lost: 1 }).slug, "slowed", "the larger one is the reason");
 });

@@ -2745,6 +2745,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-incoming .docker-in-card .docker-in-life.docker-in-grave { border-color: var(--docker-bad); }
 .docker-incoming .docker-in-card button.docker-in-life[aria-pressed="false"] { border-color: var(--docker-line, var(--docker-track)); color: var(--docker-muted); text-decoration: line-through; }
 .docker-in-card .docker-in-life[aria-pressed="false"] img { opacity: 0.4; }
+.docker-in-card .docker-in-item { min-width: 0; }
+.docker-in-card .docker-in-item > span { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docker-in-card .docker-in-did { display: inline-flex; flex: none; align-items: center; gap: 5px; font-size: 13px; white-space: nowrap; color: var(--docker-muted); }
 .docker-in-card .docker-in-did > i { font-size: 11px; color: var(--docker-good); }
 .docker-incoming .docker-in-card button.docker-in-identify { border-color: color-mix(in srgb, var(--docker-brass) 60%, var(--docker-panel)); color: var(--docker-brass-hi); }

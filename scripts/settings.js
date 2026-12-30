@@ -46,6 +46,12 @@ const SETTINGS = {
   incomingDamage: { scope: "world", type: Boolean, default: true },
   // Dying and the like, along with damage and healing applied from Docker: see foundry/life.js.
   damageDying: { scope: "world", type: Boolean, default: true },
+  // What a knocked out character holds falls with it: see foundry/held-items.js.
+  dropHeld: { scope: "world", type: Boolean, default: false },
+  // Once an encounter is over, players are asked about what is still in hand: see ui/put-away.js.
+  putAway: { scope: "world", type: Boolean, default: true },
+  // Stunned goes down by the actions it takes, as a turn starts: see foundry/stunned.js.
+  lowerStunned: { scope: "world", type: Boolean, default: true },
   // When the GM's cards with nothing left to do leave: in a few seconds, as the turn ends, or when closed.
   handledCards: { scope: "world", type: String, default: "soon", choices: ["soon", "turn", "closed"] },
   // What a skill action's result does, from a card above the dock: see ui/skill-results.js.

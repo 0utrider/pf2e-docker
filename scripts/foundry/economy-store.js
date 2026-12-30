@@ -2,10 +2,11 @@
 // (players own their own combatants). For a combatant this user can't write to: memory on this client, keyed by actor.
 // Out of combat nothing is tracked: there are no turns to reset it.
 import { FLAG_SCOPE } from "../constants.js";
-import { lastTurnRound, resolveRecord, turnBudget } from "../domain/economy.js";
+import { lastTurnRound, resolveRecord, stunnedFor, turnBudget } from "../domain/economy.js";
 import { setting } from "../settings.js";
 import { bondOf } from "./bond.js";
 import { conditionValue } from "./actor-data.js";
+import { stunnedNow } from "./stunned.js";
 import { combaterState, mayChangeReaction, setCombaterReaction, withCombater } from "./combater.js";
 
 const FLAG = "turn";
@@ -44,15 +45,19 @@ export function liveTurn(actor, turn = turnFor(actor)) {
 
 export function budgetFor(actor, turn = turnFor(actor)) {
   const live = liveTurn(actor, turn);
-  if (live) return live.total;
+  // Going back to a turn, Combater counts it anew, with Stunned lowered by then.
+  if (live) return Math.min(live.total, paidStunned(actor, turn)?.most ?? Infinity);
   const keeper = turn?.keeper ?? actor;
   return turnBudget({
     base: turn?.kind === "minion" ? MINION_ACTIONS : 3,
     slowed: conditionValue(keeper, "slowed"),
-    stunned: conditionValue(keeper, "stunned"),
+    stunned: stunnedFor(conditionValue(keeper, "stunned"), paidStunned(actor, turn)),
     quickened: conditionValue(keeper, "quickened") > 0,
   });
 }
+
+/** What Stunned took from this creature's running turn, as stunnedToll() has it, or null. A minion's turn has its own conditions. */
+export const paidStunned = (actor, turn = turnFor(actor)) => (turn && turn.kind !== "minion" ? stunnedNow(turn.combatant) : null);
 
 /** Whether uses are counted for this creature: the tracker is on and it has a part in a running encounter. */
 export function isTracking(actor) {

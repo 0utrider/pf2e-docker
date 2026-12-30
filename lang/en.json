@@ -466,6 +466,18 @@
         "Name": "Damage card",
         "Hint": "When an attack's damage is rolled against a target, show a card above the dock to apply it: full, half or double, with the hit points before and after, and Undo. Healing from a spell, and fast healing and regeneration as a turn starts, get a card too. A player who is logged in gets it for their own character, the GM for everyone else. Needs the saves, hits and turn reminders."
       },
+      "dropHeld": {
+        "Name": "Drop held items when knocked out",
+        "Hint": "When damage knocks a character out, what it holds falls to the ground. The card says what, and a click there leaves it in hand. Shields and free-hand weapons stay. Needs \"Dying and waking up\". Left to PF2e Workbench if its setting for this is on."
+      },
+      "putAway": {
+        "Name": "Ask to put things away after a fight",
+        "Hint": "When an encounter ends, each player gets a card to put away what their character still holds. Left to PF2e Workbench if its setting for this is on."
+      },
+      "lowerStunned": {
+        "Name": "Lower Stunned as a turn starts",
+        "Hint": "Stunned goes down by the actions it takes, and those stay lost for the turn. Stunned that lasts for a time is left alone. Left to PF2e Workbench if its setting for this is on."
+      },
       "damageDying": {
         "Name": "Dying and waking up",
         "Hint": "When damage applied from Docker reduces a character to 0 Hit Points, give it Dying as well: 1, or 2 from a critical hit or a critical failure, plus its Wounded value. Nonlethal damage knocks it out instead. Damage while dying raises Dying, and healing wakes it up and raises Wounded. The cards say so before you click, let you leave it out, and Undo takes it all back. Damage applied from the chat is not included. Leaves each part to PF2e Workbench when that does it."
@@ -1271,6 +1283,7 @@
       "LostSome": "{name}: {n} actions lost",
       "LostAll": "{name}: no actions this turn",
       "LostStunned": "Stunned ends once it has taken its actions. Lower it when your turn is over: lowered now, the actions come back.",
+      "LostPaid": "Stunned has already gone down by the actions it took.",
       "LostSlowed": "Slowed takes its actions at the start of every turn while it lasts.",
       "Scale": {
         "Terrible": "Terrible",
@@ -1945,6 +1958,10 @@
       "Down": "Already dead",
       "WakesUp": "Wakes up",
       "Dies": "{what}: dies",
+      "Drops": "Drops {what}",
+      "DropsMany": "Drops {n} items",
+      "Dropped": "Dropped {what}",
+      "DroppedMany": "Dropped {n} items",
       "LeaveOut": "Click to leave this out, when something prevents it",
       "PutIn": "Left out. Click to put it back in.",
       "LeftOut": "left out",
@@ -2547,6 +2564,13 @@
       "Show": "Show to players",
       "Hide": "Hide from players",
       "Post": "Post in chat"
+    },
+    "PutAway": {
+      "Title": "Put your things away?",
+      "About": "{name} · the fight is over",
+      "One": "Put away {name}",
+      "Both": "Put both away",
+      "All": "Put all away"
     },
     "FightOver": {
       "Title": "The fight is won",

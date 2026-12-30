@@ -3,7 +3,7 @@ import { I18N } from "../constants.js";
 import { dealtDone } from "../domain/incoming.js";
 import { healedOf, lost, mayUndo, outcomeOf, rolledText } from "../foundry/dealt.js";
 import { applyOptions, casterName } from "../foundry/incoming.js";
-import { becameOf, foreseeLife, howOf, leftOut } from "../foundry/life.js";
+import { becameOf, chosen, foreseeLife, howOf } from "../foundry/life.js";
 import { namesakeNumbers, tokensSetNames } from "../foundry/creature.js";
 import { encounterEntry } from "../foundry/moment.js";
 import { esc, stillImage } from "./dock-view.js";
@@ -19,20 +19,24 @@ const SHORT = 28;
 
 const conditionName = (slug) => game.i18n.localize(`PF2E.ConditionType${slug.charAt(0).toUpperCase()}${slug.slice(1)}`);
 const face16 = (slug) => `<img src="systems/${game.system.id}/icons/conditions/${esc(slug)}.webp" alt="">`;
-/** "Dying 2", "Dying 2 → 3", "Dying 4: dies" or "Wakes up". */
-function markText({ slug, from, to }, dead) {
+const faceOf = ({ slug, items }) => (!items ? face16(slug) : items.length === 1 ? `<img src="${esc(stillImage(items[0].img))}" alt="">` : icon("hand"));
+/** "Dying 2", "Dying 2 → 3", "Dying 4: dies", "Wakes up" or "Drops Longsword"; `done`: it has happened. */
+function markText({ slug, from, to, items }, { dead, done } = {}) {
+  if (items) return items.length === 1 ? say(done ? "Dropped" : "Drops", { what: items[0].name }) : say(done ? "DroppedMany" : "DropsMany", { n: items.length });
   if (slug === "unconscious") return to ? conditionName(slug) : say("WakesUp");
   const name = conditionName(slug);
   if (slug === "dying" && dead) return say("Dies", { what: `${name} ${to}` });
   return slug === "dying" && from ? `${name} ${from} → ${to}` : `${name} ${to}`;
 }
-const markCls = ({ slug, to }) => `docker-in-life${slug === "dying" && to ? " docker-in-grave" : ""}`;
+const markCls = ({ slug, to, items }) => `docker-in-life${slug === "dying" && to ? " docker-in-grave" : ""}${items ? " docker-in-item" : ""}`;
+const namesOf = ({ items }) => (items ?? []).map(({ name }) => name).join(", ");
+const markHtml = (mark, life) => `${faceOf(mark)}<span>${esc(markText(mark, life))}</span>`;
 /** What damage or healing does to a character at 0 hit points: buttons, to leave a part out. */
-const lifeButtons = (life, actor) => (life?.marks ?? []).map((mark) => button("leaveOut", `${face16(mark.slug)}${esc(markText(mark, life.dead))}`, { cls: `docker-in-cond ${markCls(mark)}`, attrs: `data-row="${esc(actor)}" data-slug="${mark.slug}" aria-pressed="${!mark.out}" data-tooltip="${esc(say(mark.out ? "PutIn" : "LeaveOut"))}" data-tooltip-direction="UP"` })).join("");
+const lifeButtons = (life, actor) => (life?.marks ?? []).map((mark) => button("leaveOut", markHtml(mark, life), { cls: `docker-in-cond ${markCls(mark)}`, attrs: `data-row="${esc(actor)}" data-slug="${mark.slug}" aria-pressed="${!mark.out}" data-tooltip="${esc([namesOf(mark), say(mark.out ? "PutIn" : "LeaveOut")].filter(Boolean).join(" · "))}" data-tooltip-direction="UP"` })).join("");
 /** The same once it has happened. */
-export const lifeChips = ({ marks = [], dead = false } = {}) => marks.map((mark) => `<span class="docker-in-cond ${markCls(mark)}">${face16(mark.slug)}${esc(markText(mark, dead))}</span>`).join("");
+export const lifeChips = (life) => (life?.marks ?? []).map((mark) => `<span class="docker-in-cond ${markCls(mark)}"${mark.items ? ` data-tooltip="${esc(namesOf(mark))}" data-tooltip-direction="UP"` : ""}>${markHtml(mark, life)}</span>`).join("");
 /** The same in words, for a line that is short of room. */
-export const lifeText = (life) => (life?.marks ?? []).filter(({ out }) => !out).map((mark) => markText(mark, life.dead)).join(", ");
+export const lifeText = (life) => (life?.marks ?? []).filter(({ out }) => !out).map((mark) => markText(mark, life)).join(", ");
 const lifeWhy = (life) => (!life ? "" : life.marks.some(({ out }) => out) ? say("LeftOut") : life.why ? say(`LifeWhy.${life.why}`) : "");
 
 export const about = (what) => (what.sure ? what.why.map(({ kind, label }) => say(`Why.${kind}`, { what: label })).join(", ") : say("NotSure"));
@@ -119,10 +123,7 @@ const foreseen = new Map();
 /** Forgets what damage would do: something about a creature changed. */
 export const forgetForecasts = () => foreseen.clear();
 /** With what the user left out marked so. */
-const withLeft = (what, message, actor) => {
-  const out = leftOut(message.id, actor);
-  return what.life && out.size ? { ...what, life: { ...what.life, marks: what.life.marks.map((mark) => ({ ...mark, out: out.has(mark.slug) })) } } : what;
-};
+const withLeft = (what, message, actor) => (what.life ? { ...what, life: chosen(what.life, message.id, actor) } : what);
 /** What each of `shares` of a damage roll would do to a creature: [{ share, total, why, sure, hp, life }]. Kept, as cards are drawn often. `save`: what it rolled against it. */
 export function foresee(message, { actor, token, rolls = [0], save = null }, shares) {
   const key = [message.id, token.uuid, rolls, shares, save?.outcome].join("|");

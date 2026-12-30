@@ -25,7 +25,7 @@ import { openStepMenu } from "./step-menu.js";
 import { joinCommand, onRpChange, rpCommand, rpNow } from "../foundry/rp-frame.js";
 import { sinceText, heldIcon } from "./dock-view.js";
 import { acAgainst, attackChoices, exploreShown, nextAttack } from "../domain/bar.js";
-import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
+import { budgetFor, changeReaction, combatantFor, isTracking, paidStunned, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
   castSpell, changeCondition, setDead, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction, askTargetsWith,
@@ -553,7 +553,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (setting("dockBarFollowsMode")) followMode(actor, barMode(momentOf(actor), setting("downtime")));
     // A fight starts on the combat bar, followed or not; another can be looked at during it.
     intoFight(actor, momentOf(actor) !== "explore");
-    const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes", brewing: this.ui.tab === "inventory" && this.ui.gearView === "alchemy" });
+    const data = await dockData(actor, { record, budget: budgetFor(this.actor), paid: paidStunned(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes", brewing: this.ui.tab === "inventory" && this.ui.gearView === "alchemy" });
     data.moment = momentOf(actor);
     data.barView = viewedMode(actor);
     data.skillLayout = skillLayout(actor);

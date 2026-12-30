@@ -630,7 +630,7 @@ function inventoryList(actor) {
  * Everything the dock shows for one actor. `record` is the resolved turn record. `formulas`: also the damage of each
  * strike and blast, which takes the system as long as all the rest. `brewing`: also what Quick Alchemy can make.
  */
-export async function dockData(actor, { record, budget, trackActions = true, hotbar = false, formulas = false, brewing = false } = {}) {
+export async function dockData(actor, { record, budget, paid = null, trackActions = true, hotbar = false, formulas = false, brewing = false } = {}) {
   const hpData = actor.system?.attributes?.hp ?? {};
   const hp = { value: num(hpData.value), max: num(hpData.max), temp: num(hpData.temp) };
   const shield = actor.attributes?.shield ?? actor.system?.attributes?.shield;
@@ -682,7 +682,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     inventory: inventoryList(actor),
     gear: gearData(actor),
     alchemy: await alchemyData(actor, { open: brewing }),
-    economy: trackActions ? { budget, spent: record?.spent ?? 0, reactionUsed: Boolean(record?.reactionUsed), attacks: record?.attacks ?? 0 } : null,
+    economy: trackActions ? { budget, spent: record?.spent ?? 0, reactionUsed: Boolean(record?.reactionUsed), attacks: record?.attacks ?? 0, paid: paid && { ...paid, label: game.i18n.localize("PF2E.ConditionTypeStunned") } } : null,
   };
   data.resources = safely(() => resourceList(actor, { brews: Boolean(data.alchemy) })) ?? [];
   data.hotbar = hotbar ? barFor(actor, data) : null;

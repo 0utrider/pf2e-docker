@@ -13,7 +13,8 @@ import { readPrompt } from "../foundry/afflictions.js";
 import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
 import { noteRecovery, noteRecoveryRoll } from "../foundry/recovery.js";
 import { canUndo, lost, undoDamage } from "../foundry/dealt.js";
-import { becameOf, foreseeLife, howOf, leaveOut, leftOut, registerLife } from "../foundry/life.js";
+import { noteStunned } from "../foundry/stunned.js";
+import { becameOf, chosen, foreseeLife, howOf, leaveOut, registerLife } from "../foundry/life.js";
 import { keepHealing } from "../foundry/fast-healing.js";
 import { hpAfter } from "../foundry/iwr.js";
 import { conditionsFor, giveCondition, openConditions, takeBackConditions } from "../foundry/save-results.js";
@@ -39,6 +40,7 @@ import { aidEntries, readyEntries, readyList, readyPanel } from "./held-actions.
 import { askEntries } from "./identify.js";
 import { disruptedEntries } from "./flat-check.js";
 import { summaryEntries } from "./fight-summary.js";
+import { noteFightEnd, putAwayEntries } from "./put-away.js";
 import { attachPointing, goToName, nameLink, whose } from "./pointing.js";
 import { nextEntries } from "./next-up.js";
 import { reactionEntries } from "./reactions.js";
@@ -337,7 +339,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -716,8 +718,7 @@ const persistentLife = (line) => lifeText(line.taken ? becameOf(line.takes ?? []
 function foretell(hit, loss) {
   const hp = hpAfter(hit.token.actor, loss);
   const life = hp && foreseeLife(hit.token.actor, { hp, loss, ...howOf(hit.message) });
-  const out = leftOut(hit.message.id, hit.actor);
-  return { hp, life: life && { ...life, marks: life.marks.map((mark) => ({ ...mark, out: out.has(mark.slug) })) } };
+  return { hp, life: life && chosen(life, hit.message.id, hit.actor) };
 }
 
 function hitView(hit, shield) {
@@ -857,7 +858,11 @@ export function registerIncoming() {
     if (setting("incomingEnabled") && userId === game.user.id) void noteSustained(message);
   });
   // The system says a turn starts on one computer.
-  Hooks.on("pf2e.startTurn", (combatant, combat) => void noteRecovery(combatant, combat));
+  Hooks.on("pf2e.startTurn", (combatant, combat) => {
+    void noteRecovery(combatant, combat);
+    void noteStunned(combatant, combat);
+  });
+  Hooks.on("deleteCombat", (combat) => cards.on && noteFightEnd(combat, answersFor) && cards.scheduleRefresh());
   Hooks.on("createChatMessage", (message, _options, userId) => void noteRecoveryRoll(message, userId));
   Hooks.on("createChatMessage", (message, _options, userId) => void noteMelee(message, userId));
   Hooks.on("preCreateChatMessage", (message) => noteTarget(message));

@@ -7,8 +7,22 @@ export function turnBudget({ base = 3, slowed = 0, stunned = 0, quickened = fals
   return Math.max(0, base + (quickened ? 1 : 0) - lost);
 }
 
-/** The condition that takes actions from a turn, from a list of { slug, value }; null when none does. */
-export function lostActions(conditions = []) {
+/** What Stunned takes from a turn, and what is left of it for the next: { lost, left, most }, `most` being the actions the turn can still have. */
+export function stunnedToll(value, { base = 3, quickened = false } = {}) {
+  const all = base + (quickened ? 1 : 0);
+  const lost = Math.min(value, all);
+  return { lost, left: value - lost, most: all - lost };
+}
+
+/** The Stunned that counts for a turn: what it took as the turn started (`toll`), and what came on top since. */
+export const stunnedFor = (value, toll) => (toll ? toll.lost + Math.max(0, value - toll.left) : value);
+
+/**
+ * The condition that takes actions from a turn, from a list of { slug, value }; null when none does. `paid`: { label, lost }
+ * of a Stunned that was lowered by what it took.
+ */
+export function lostActions(conditions = [], paid = null) {
+  if (paid && paid.lost >= (conditions.find((c) => c.slug === "slowed")?.value ?? 0)) return { slug: "stunned", label: paid.label, value: paid.lost, paid: true };
   const value = (slug) => conditions.find((c) => c.slug === slug && c.value > 0) ?? null;
   const [stunned, slowed] = [value("stunned"), value("slowed")];
   const most = stunned && stunned.value >= (slowed?.value ?? 0) ? stunned : slowed;

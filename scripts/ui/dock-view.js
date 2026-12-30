@@ -236,10 +236,10 @@ const nextNote = (data, t) => (data.moment === "wait" && data.upNext ? `<button 
 /** Why a turn has fewer actions than usual. An eidolon's turn is its summoner's, whose conditions aren't shown here. */
 function lostNote(data, t) {
   const base = data.economy?.base ?? 3;
-  const lost = data.moment === "turn" && data.bond?.kind !== "eidolon" ? lostActions(data.conditions) : null;
+  const lost = data.moment === "turn" && data.bond?.kind !== "eidolon" ? lostActions(data.conditions, data.economy?.paid) : null;
   if (!lost) return "";
   const key = lost.value >= base && !(data.economy?.budget > 0) ? "LostAll" : lost.value === 1 ? "LostOne" : "LostSome";
-  return `<b class="docker-lost-note" ${tip(t(lost.slug === "stunned" ? "LostStunned" : "LostSlowed"))}>${esc(t(key).replace("{name}", `${lost.label} ${lost.value}`).replace("{n}", Math.min(base, lost.value)))}</b>`;
+  return `<b class="docker-lost-note" ${tip(t(lost.paid ? "LostPaid" : lost.slug === "stunned" ? "LostStunned" : "LostSlowed"))}>${esc(t(key).replace("{name}", lost.paid ? lost.label : `${lost.label} ${lost.value}`).replace("{n}", Math.min(base, lost.value)))}</b>`;
 }
 
 function dyingPips(life, t) {

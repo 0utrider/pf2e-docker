@@ -180,7 +180,7 @@ test("the card says it before and after", () => {
   const view = (row) => ({ mine: true, caster: "Orc", rolled: "18 slashing", rows: [{ actor: "a", name: "Valeros", hp: { now: 12, max: 78 }, ...row }] });
   const share = (n, more) => ({ total: n, why: [], sure: true, hp: fall.hp, ...more });
   const open = dealtCard(card, view({ shares: [share(18, { life: life(hero(), { ...fall, crit: true }) }), share(9), share(36)] }));
-  assert.match(open, /data-in="leaveOut"[^>]*data-slug="dying"[^>]*>.*?Dying 2<\/button><em>critical<\/em>/);
+  assert.match(open, /data-in="leaveOut"[^>]*data-slug="dying"[^>]*>.*?Dying 2<\/span><\/button><em>critical<\/em>/);
   const dead = dealtCard(card, view({ shares: [share(18, { life: life(hero({ hp: 0, dying: 3 }), { hp: { now: 0, then: 0, max: 78 }, loss: 9 }) }), share(9), share(36)] }));
   assert.match(dead, /Dying 4: dies/);
   const over = dealtCard(card, view({ taken: true, lost: 18, became: { marks: [{ slug: "dying", from: 0, to: 2 }] } }));
