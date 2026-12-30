@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Flat checks on the attack's card.** A Strike from the dock at a concealed or hidden target rolls its flat check along with it, and one card shows both. If the check fails, the hit is crossed out and there is no damage to roll.
+  - For an attack rolled from the sheet, or a spell attack, the card has a button for the check.
+  - Spells and other manipulate actions from the dock take one while you are grabbed, and spells while you are stupefied. If it fails, the spell is lost, and what it cost.
+  - The GM gets a card for every failed check, with "Count it anyway".
+  - Dazzled and blinded attackers and Blind-Fight count too. With PF2e Visioner's automatic visibility on, what it says the attacker sees counts instead of these conditions. While PF2e Flatcheck Helper is active, Docker leaves these checks to it.
+- **See on the map who a card is about.** Pointing at a card outlines its creatures on the map, pointing at a row marks that one, and a click on its name takes you there. Players only see outlines on tokens they can see.
+- **Fight summary.** When an encounter ends, the GM gets a card with the damage each character dealt, took and healed, their critical hits, the biggest hit, who went down and the Hero Points used. Show it to the players, without the difficulty and XP, or post it in the chat.
+- Each of the three has its own setting.
+
 ## 1.33.0
 
 - **Reaction cards above the dock.** When something happens that your reaction can answer, a card offers it: Use, or a button for each weapon, and Skip. The GM sees which players are still deciding and can remind them.

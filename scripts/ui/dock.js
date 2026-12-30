@@ -4,6 +4,7 @@ import { actionGlyph } from "../domain/glyphs.js";
 import { encounterEntry, headsFor, momentOf, targetFacts, upNext } from "../foundry/moment.js";
 import { dockPinned, macrosInDock, setting } from "../settings.js";
 import { conditionList, dockData, storyPoints, toggleList, watchSpellEntries } from "../foundry/actor-data.js";
+import { withFlatCheck } from "../foundry/flat-check.js";
 import { blastDamage, infuse, readBlasts, rollBlast, setBlastType } from "../foundry/blasts.js";
 import { bondOf } from "../foundry/bond.js";
 import { brewActions, brewFormula, brewVial, clearExpired, toggleSecond } from "../foundry/alchemy.js";
@@ -342,7 +343,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         token.setTarget(true, { releaseOthers: true });
         await dock.runAction("basicAction", { slug: "recall-knowledge" }, event, target);
       },
-      planStep: (event, target) => runCombaterStep(combatantFor(Dock.instance?.actor), target.dataset.step, event),
+      planStep: (event, target) => withFlatCheck(Dock.instance?.actor, () => runCombaterStep(combatantFor(Dock.instance?.actor), target.dataset.step, event)),
       autoFill: (event) => autoFillCombater(combatantFor(Dock.instance?.actor), { full: event.shiftKey }),
       tactic: () => void openCombaterSetup(combatantFor(Dock.instance?.actor), "tactic"),
       nextPlan: () => autoFillCombater(combatantFor(Dock.instance?.actor), { cycle: 1 }),

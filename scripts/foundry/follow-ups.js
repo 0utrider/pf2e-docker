@@ -3,6 +3,7 @@
 import { MODULE_ID } from "../constants.js";
 import { followUps, holds } from "../domain/follow-ups.js";
 import { holderOf, holdOn } from "./escape.js";
+import { reaches } from "./flat-check.js";
 import { contextOf, rollerOf, targetOf } from "./roll-facts.js";
 import { untrackedInCombater } from "./combater.js";
 import { turnFor } from "./economy-store.js";
@@ -23,7 +24,7 @@ const nameOf = (slug) => game.i18n.localize(CONFIG.PF2E.attackEffects?.[slug] ??
 /** A hit that lets the monster do more, as a card, or null. Only while the Strike is the last thing it rolled. */
 export function readFollowUp(message) {
   const context = contextOf(message);
-  if (context?.type !== "attack-roll" || !HIT.has(context.outcome) || message.item?.type !== "melee") return null;
+  if (context?.type !== "attack-roll" || !HIT.has(context.outcome) || message.item?.type !== "melee" || !reaches(message)) return null;
   const found = followUps(lists(message.item));
   const self = found.length ? rollerOf(message) : null;
   const target = self && targetOf(message);

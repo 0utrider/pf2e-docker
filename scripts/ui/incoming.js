@@ -17,6 +17,8 @@ import { hpAfter } from "../foundry/iwr.js";
 import { conditionsFor, giveCondition, openConditions, takeBackConditions } from "../foundry/save-results.js";
 import { MAX_AGE, noteAttack } from "../foundry/attacks.js";
 import { noteEscapeRoll } from "../foundry/escape.js";
+import { registerFightTally } from "../foundry/fight-tally.js";
+import { keepFlat, noteDisruption, noteFlat } from "../foundry/flat-check.js";
 import { noteMove, noteProvoking } from "../foundry/reactions.js";
 import { registerSince } from "../foundry/since.js";
 import { registerAid } from "../foundry/held-actions.js";
@@ -33,6 +35,9 @@ import { downedFoes, fightOverEntries } from "./fight-over.js";
 import { hazardClick, hazardEntries, withdraw } from "./hazard.js";
 import { aidEntries, readyEntries, readyList, readyPanel } from "./held-actions.js";
 import { askEntries } from "./identify.js";
+import { disruptedEntries } from "./flat-check.js";
+import { summaryEntries } from "./fight-summary.js";
+import { attachPointing, goToName, nameLink, whose } from "./pointing.js";
 import { nextEntries } from "./next-up.js";
 import { reactionEntries } from "./reactions.js";
 import { refocusEntries, repairEntries } from "./repair.js";
@@ -197,7 +202,7 @@ function resultRow(card, row, name, about) {
   }).join("") : "";
   const [what] = about.amounts;
   const after = takes && saveOf(card, row).basic && what?.hp ? [`${what.hp.now} → ${what.hp.then} ${say("Hp")}`, aboutDamage(what)].filter(Boolean).join(" · ") : "";
-  return `<div class="docker-in-row docker-in-who docker-in-result">${picture(about.img)}<span>${esc(name)}<small>${degree(row.save, true)}${after ? ` · ${esc(after)}` : ""}</small></span><div class="docker-in-does">${takes}${tookHtml(about.took)}${conditionsHtml(about.conditions, row.actor)}${about.undoable ? undoButton(row.actor) : ""}</div></div>`;
+  return `<div class="docker-in-row docker-in-who docker-in-result" ${whose(row.actor)}>${picture(about.img)}<span>${nameLink(name)}<small>${degree(row.save, true)}${after ? ` · ${esc(after)}` : ""}</small></span><div class="docker-in-does">${takes}${tookHtml(about.took)}${conditionsHtml(about.conditions, row.actor)}${about.undoable ? undoButton(row.actor) : ""}</div></div>`;
 }
 
 const FEW = 3;
@@ -210,7 +215,7 @@ export function gmCard(card, view) {
   const about = view.about ?? {};
   const eventful = (row) => row.save && about[row.actor] && (card.rows.length <= FEW || row.taken || stepOf(card, row) === "take" || about[row.actor].conditions.length > 0);
   const results = card.rows.filter(eventful).map((row) => resultRow(card, row, view.names[row.actor], about[row.actor])).join("");
-  const chips = card.rows.filter((row) => !eventful(row)).map((row) => `<span class="docker-in-chip">${esc(view.names[row.actor])} ${row.save ? degree(row.save, true) : `<em>${esc(say("Pending"))}</em>`}${row.taken ? icon("check") : ""}</span>`).join("");
+  const chips = card.rows.filter((row) => !eventful(row)).map((row) => `<span class="docker-in-chip" ${whose(row.actor)}>${esc(view.names[row.actor])} ${row.save ? degree(row.save, true) : `<em>${esc(say("Pending"))}</em>`}${row.taken ? icon("check") : ""}</span>`).join("");
   const npcs = card.rows.filter((row) => view.npcs.has(row.actor));
   const left = (rows) => rows.flatMap((row) => leftFor(card, row, about[row.actor]?.conditions));
   const [all, theirs] = [left(card.rows), left(npcs)];
@@ -328,7 +333,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -446,6 +451,7 @@ class Incoming {
     this.started = true;
     this.shown = shown;
     if (!shown.length) {
+      this.pointing?.gone();
       this.box?.remove();
       this.box = null;
       this.spot?.attach(null);
@@ -459,6 +465,7 @@ class Incoming {
       this.box.className = "docker-overlay docker-incoming";
       this.box.setAttribute("aria-live", "polite");
       this.box.addEventListener("click", (event) => this.click(event));
+      this.pointing = attachPointing(this.box, (article) => this.shown[this.articles.indexOf(article)]);
       document.body.append(this.box);
       // The dock moves, folds and opens its tabs: the cards stay right above it.
       this.follow = setInterval(() => this.place(), FOLLOW);
@@ -475,6 +482,8 @@ class Incoming {
       this.write(more + shown.map((entry) => entry.html).join(""), folded);
       this.html = look;
     }
+    this.box.classList.toggle("docker-in-points", Boolean(setting("cardOutlines")));
+    this.pointing.redrawn();
     this.place();
   }
 
@@ -559,6 +568,7 @@ class Incoming {
       if (target) this.articles[index]?.querySelector('button:not([data-in="dismiss"], :disabled)')?.focus({ preventScroll: true });
       return;
     }
+    if (!target && goToName(event.target, this.shown[this.articles.indexOf(event.target.closest("[data-card]"))])) return;
     const at = target?.closest("[data-card]");
     if (!at) return;
     const entry = this.shown.find(({ card, rows }) => card.id === at.dataset.card && (!at.dataset.actor || rows[0].actor === at.dataset.actor));
@@ -795,6 +805,7 @@ export function registerIncoming() {
   registerAid();
   registerRepair();
   registerSince(answersFor);
+  registerFightTally();
   CONFIG.queries[QUERY] = ({ key, name, what, reminder }) => {
     // Without Docker there is no card to point at, but the GM's word still comes.
     if (!cards.on && usesDocker()) return false;
@@ -827,6 +838,11 @@ export function registerIncoming() {
   Hooks.on("createChatMessage", (message, _options, userId) => void noteRecoveryRoll(message, userId));
   Hooks.on("createChatMessage", (message, _options, userId) => void noteMelee(message, userId));
   Hooks.on("preCreateChatMessage", (message) => noteTarget(message));
+  Hooks.on("preCreateChatMessage", (message) => keepFlat(message));
+  Hooks.on("createChatMessage", (message, _options, userId) => {
+    noteDisruption(message);
+    noteFlat(message, userId);
+  });
   // What gives someone a reaction, seen on every computer for itself.
   Hooks.on("moveToken", (token, movement, operation) => noteMove(token, movement, operation) && cards.scheduleRefresh());
   Hooks.on("createChatMessage", (message) => {

@@ -470,6 +470,21 @@
         "Name": "Reactions",
         "Hint": "When something happens that a creature's reaction can answer, show a card above the dock to use it or skip it. The GM sees which players are still deciding. With PF2e Combater these are its reaction prompts, for every reaction it knows, and follow its settings (needs Combater 3.20.0 and sharing with it on). Without it, only Reactive Strike is offered, and nothing with PF2e Reaction active. Needs the saves, hits and turn reminders."
       },
+      "flatChecks": {
+        "Name": "Flat checks",
+        "Hint": "A Strike from the dock at a target that is concealed or hidden, or by a dazzled or blinded attacker, rolls its flat check along with it and shows both on one card. For an attack rolled elsewhere, the card has a button for the check. Spells and other manipulate actions from the dock take one while you are grabbed, and spells while you are stupefied: if it fails, they are lost. The GM can count any of them anyway. With PF2e Visioner's automatic visibility on, what it says the attacker sees counts instead of the conditions. PF2e Flatcheck Helper does these checks itself: while it is active, Docker leaves them to it. Needs the saves, hits and turn reminders."
+      },
+      "cardOutlines": {
+        "Name": "Show on the map who a card is about",
+        "Hint": "Pointing at a card above the dock outlines the creatures on it on the map, and pointing at a row marks that creature. A click on its name there takes you to it. Only tokens you can see."
+      },
+      "fightSummary": {
+        "Name": "Fight summary",
+        "Hint": "When an encounter ends, show the GM a card with how it went: what each character dealt, took and healed, critical hits, the biggest hit, who went down and Hero Points. The GM can show it to the players, without the difficulty and XP, or post it in the chat. Damage counts for a character when it is applied from a card or the chat; hit points typed in by hand are only counted as taken. Needs the saves, hits and turn reminders.",
+        "full": "With each character's damage",
+        "brief": "Only what stood out",
+        "off": "Off"
+      },
       "hitDamage": {
         "Name": "Roll damage after a hit",
         "Hint": "When a Strike from one of your characters, or for the GM a monster, hits, a card above the dock has its damage roll. Only for those who can see the results of rolls, and not while PF2e Workbench rolls the damage by itself. Needs the saves, hits and turn reminders."
@@ -2476,6 +2491,46 @@
       "Title": "{name}: who is the target?",
       "Far": "Out of reach or range",
       "Nobody": "Roll without a target"
+    },
+    "Flat": {
+      "Line": "{why}: flat check DC {dc}",
+      "Misses": "It misses, whatever it rolled",
+      "Then": "Damage once the check succeeds",
+      "Count": "Count it anyway",
+      "Counts": "the GM counts it",
+      "SpellLost": "The spell is lost, and what it cost",
+      "ActionLost": "It fails, and its actions are spent",
+      "Cast": "Cast it anyway",
+      "Do": "Do it anyway",
+      "HeldBy": "{name}, grabbed by {by}"
+    },
+    "Summary": {
+      "Won": "The fight is won",
+      "Over": "The fight is over",
+      "Rounds": {
+        "One": "{n} round",
+        "Many": "{n} rounds"
+      },
+      "Down": {
+        "One": "{n} enemy down",
+        "Many": "{n} enemies down"
+      },
+      "Xp": "{n} XP",
+      "dealt": "Damage dealt",
+      "taken": "Taken",
+      "healed": "Healed",
+      "crits": "Crits",
+      "Best": "Biggest hit",
+      "On": "{n} on {target}",
+      "WentDown": "Went down",
+      "DownIn": "{name} in round {round}",
+      "UpAgain": "{name} in round {round}, up again in round {up}",
+      "HeroPoints": "Hero Points",
+      "Used": "{n} used",
+      "Turned": "{n} used, {turned} turned a failure into a success",
+      "Show": "Show to players",
+      "Hide": "Hide from players",
+      "Post": "Post in chat"
     },
     "FightOver": {
       "Title": "The fight is won",

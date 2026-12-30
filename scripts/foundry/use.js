@@ -18,6 +18,7 @@ import { takeCoverInVisioner } from "./visioner.js";
 import { hasLinkedMacro, useActionable } from "./actionable.js";
 import { COUNTER_SLUGS } from "./counter.js";
 import { isUntracked } from "./untracked.js";
+import { isDisrupted, withFlatCheck } from "./flat-check.js";
 import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
 import { scoutModifiers } from "./exploring.js";
 import { untilPosted } from "./posted.js";
@@ -108,7 +109,7 @@ export async function rollStrike(actor, index, variant, event, alt) {
   // Some NPC attacks stand outside the multiple attack penalty. Starfinder's Area Fire takes two actions, and counts as an attack.
   const attack = strike.item?.system?.subjectToMAP !== false;
   const value = areaOf(strike)?.cost ?? 1;
-  const roll = () => pay(actor, { type: "action", value }, { attack, label: strike.label, kind: value === 1 && attack ? "strike" : null }, () => strike.variants[variant].roll({ event }));
+  const roll = () => pay(actor, { type: "action", value }, { attack, label: strike.label, kind: value === 1 && attack ? "strike" : null }, () => withFlatCheck(actor, () => strike.variants[variant].roll({ event })));
   // Area Fire is aimed with its template.
   return areaOf(strike) ? roll() : withTarget(actor, strike, { index: Number.isInteger(alt) ? undefined : index, anchor: event?.target?.closest?.("button") ?? null }, roll);
 }
@@ -298,7 +299,13 @@ export async function useItemAction(actor, itemId, event) {
   // A stance only says what it allows from then on.
   const includes = (item.system?.traits?.value ?? []).includes("stance") ? {} : includedActions(item.system?.description?.value);
   delete includes[item.slug];
-  const result = await pay(actor, cost, { attack, label: item.name, kind: item.slug, includes }, use);
+  const manipulate = isManipulate(item);
+  let lost = false;
+  const result = await pay(actor, cost, { attack, label: item.name, kind: item.slug, includes }, async () => {
+    lost = await isDisrupted(actor, { item, manipulate }, use);
+    return lost || use();
+  });
+  if (lost) return result;
   return item.slug === EXPLOIT_VULNERABILITY ? afterExploit(actor, result) : result;
 }
 
@@ -475,6 +482,7 @@ export async function recallInCombater(actor) {
   return true;
 }
 
+const isManipulate = (item) => (item.system?.traits?.value ?? []).includes("manipulate");
 const isCastBy = (message, actor) => message.actor?.uuid === actor.uuid && message.flags?.[game.system.id]?.origin?.type === "spell";
 
 export async function castSpell(actor, entryId, spellId, rank, slot, event) {
@@ -489,8 +497,9 @@ export async function castSpell(actor, entryId, spellId, rank, slot, event) {
     const consumes = typeof entry.consume === "function";
     if (consumes && !spell.atWill && !(await entry.consume(spell, castRank, slotId))) return null;
     // PF2e Combater counts the card, so its count is only right once that is there.
-    const { result } = await untilPosted(() => entry.cast(spell, { rank: castRank, slotId, message: true, event, ...(consumes ? { consume: false } : {}) }), (message) => isCastBy(message, actor));
-    return result;
+    const post = async () => (await untilPosted(() => entry.cast(spell, { rank: castRank, slotId, message: true, event, ...(consumes ? { consume: false } : {}) }), (message) => isCastBy(message, actor))).result;
+    // Lost to a flat check: the slot and the actions are spent all the same.
+    return (await isDisrupted(actor, { item: spell, manipulate: isManipulate(spell), spell: true }, post)) || post();
   });
   // Dispel Magic, Clear Mind and the like ask what they are for first, and are cast once that is settled.
   return counteractWithSpell(actor, spell, { rank: castRank, entry, cast }) ? undefined : cast();
@@ -502,6 +511,9 @@ export async function useConsumable(actor, itemId) {
   // consume() doesn't say whether it worked (a scroll this creature can't cast); the item's count does.
   const count = () => (actor.items.has(itemId) ? `${item.quantity}|${item.uses?.value}` : "gone");
   return pay(actor, consumableCost(item), { attack: Boolean(item.embeddedSpell?.isAttack), label: item.name }, async () => {
+    const spell = item.embeddedSpell;
+    // Activating anything else takes an Interact. Disrupted, it isn't used up: only the actions are gone.
+    if (await isDisrupted(actor, { item, manipulate: spell ? isManipulate(spell) : true, spell: Boolean(spell) }, () => item.consume())) return true;
     const before = count();
     // A wand already used today stays at none left, but is cast all the same (overcharging it).
     const spent = item.uses?.value === 0 && Boolean(actor.spellcasting?.canCastConsumable?.(item));

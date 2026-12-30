@@ -2757,6 +2757,45 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-wrap button.docker-refocus { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; width: auto; max-width: 100%; height: auto; margin-top: 3px; padding: 1px 4px; border: 1px solid color-mix(in srgb, var(--docker-arcane) 60%, var(--docker-panel)); border-radius: 5px; font-size: 11px; line-height: 1.4; }
 .docker-wrap button.docker-refocus:hover { background: var(--docker-panel-2); }
 
+/* a flat check on an attack's card, and what one stopped */
+.docker-in-flat > img { flex: none; width: 22px; height: 22px; border: 0; }
+.docker-in-flat > span { flex: 1; }
+.docker-in-card .docker-in-void { opacity: 0.6; text-decoration: line-through; }
+.docker-in-card[data-kind="flat"] { --in: var(--docker-arcane); }
+
+/* pointing at a card or a row of it shows on the map who that is */
+.docker-in-at { text-decoration: none; }
+.docker-in-at > i { display: none; margin-left: 5px; font-size: 12px; color: var(--docker-brass); }
+.docker-in-points .docker-in-who[data-who] { border-radius: 4px; }
+.docker-in-points .docker-in-who[data-who]:hover { background: color-mix(in srgb, var(--docker-brass) 14%, transparent); }
+.docker-in-points [data-who] .docker-in-at { cursor: pointer; }
+.docker-in-points [data-who]:hover .docker-in-at { text-decoration: underline; text-underline-offset: 3px; }
+.docker-in-points [data-who]:hover .docker-in-at > i { display: inline; }
+
+/* how the fight went */
+.docker-in-card[data-kind="summary"] { --in: var(--docker-brass); min-width: min(460px, calc(100vw - 32px)); }
+.docker-fs-flag { flex: none; width: 32px; font-size: 20px; text-align: center; color: var(--docker-brass); }
+.docker-fs-table { display: grid; grid-template-columns: 28px minmax(70px, max-content) minmax(110px, 1fr) repeat(3, max-content); gap: 7px 12px; align-items: center; }
+.docker-fs-table > small { text-align: right; }
+.docker-fs-table > span { min-width: 0; }
+.docker-fs-table > .docker-fs-first { grid-column: 3; text-align: left; }
+.docker-in-card .docker-fs-table > img { width: 28px; height: 28px; border: 0; border-radius: 50%; object-fit: cover; object-position: top; }
+.docker-fs-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.docker-fs-table b { text-align: right; font-variant-numeric: tabular-nums; }
+.docker-fs-dealt { display: flex; align-items: center; gap: 8px; }
+.docker-fs-dealt > span { flex: 1; height: 8px; overflow: hidden; border-radius: 4px; background: var(--docker-track); }
+.docker-fs-dealt i { display: block; height: 100%; border-radius: 4px; background: var(--docker-brass); }
+.docker-fs-dealt > b { min-width: 24px; }
+.docker-in-card .docker-fs-none { opacity: 0.35; }
+.docker-in-card .docker-fs-bad { color: var(--docker-bad); }
+.docker-in-card .docker-fs-good { color: var(--docker-good); }
+.docker-in-card .docker-fs-warn { color: var(--docker-warn); }
+.docker-in-card .docker-fs-brass { color: var(--docker-brass); }
+.docker-fs-facts { display: grid; gap: 6px; }
+.docker-fs-facts > span { display: flex; align-items: baseline; gap: 7px; }
+.docker-fs-facts > span > i { flex: none; width: 16px; text-align: center; }
+.docker-fight-post :is(th, td):not(:first-child) { text-align: right; }
+
 /* the GM's damage card: hit points now and after, then full, half and double */
 .docker-in-card[data-kind="dealt"] { --b: var(--docker-bad); min-width: min(400px, 100%); }
 .docker-in-card[data-kind="owed"] { --in: var(--docker-bad); --b: var(--docker-bad); min-width: min(400px, 100%); }

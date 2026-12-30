@@ -6,6 +6,7 @@ import { applyOptions, casterName } from "../foundry/incoming.js";
 import { namesakeNumbers, tokensSetNames } from "../foundry/creature.js";
 import { encounterEntry } from "../foundry/moment.js";
 import { esc, stillImage } from "./dock-view.js";
+import { nameLink, whose } from "./pointing.js";
 
 const say = (key, data) => (data ? game.i18n.format(`${I18N}.Incoming.${key}`, data) : game.i18n.localize(`${I18N}.Incoming.${key}`));
 const icon = (name) => `<i class="fa-solid fa-${name}" inert></i>`;
@@ -55,7 +56,7 @@ function line(row) {
   const under = row.taken || row.down ? (row.hp ? say("HpLeft", { hp: row.hp.now, max: row.hp.max }) : "") : [row.shares[0].hp ? `${row.shares[0].hp.now} → ${row.shares[0].hp.then} ${say("Hp")}` : "", about(row.shares[0])].filter(Boolean).join(" · ");
   const does = row.taken ? `${took(row)}${undo(row)}` : row.down ? down() : row.heals ? heal(row)
     : `${button("apply", esc(row.shares[0].total), { cls: "docker-in-go", attrs: `data-share="1" data-row="${esc(row.actor)}" aria-label="${esc(mainText(row.shares[0].total))}"` })}${button("apply", esc(say("HalfOnly")), { attrs: `data-share="0.5" data-row="${esc(row.actor)}" data-tooltip="${esc(say("HalfOf", { n: row.shares[1].total }))}"` })}`;
-  return `<div class="docker-in-row docker-in-who">${row.img ? `<img src="${esc(row.img)}" alt="">` : icon("burst")}<span>${esc(row.name)}<small>${esc(under)}</small></span>${does}</div>`;
+  return `<div class="docker-in-row docker-in-who" ${whose(row.actor)}>${row.img ? `<img src="${esc(row.img)}" alt="">` : icon("burst")}<span>${nameLink(row.name)}<small>${esc(under)}</small></span>${does}</div>`;
 }
 
 /** `view`: { mine, caster, rolled, rows: [{ actor, name, img, shares: [full, half, double], hp, taken, lost, undo, down, splash }] }. */

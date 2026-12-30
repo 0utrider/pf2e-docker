@@ -6,6 +6,7 @@ import { leavesReach, maybeStep, provokes, reachBetween } from "../domain/provok
 import { setting } from "../settings.js";
 import { combaterPrompts, combaterRuns, skipCombaterPrompt, useCombaterPrompt } from "./combater.js";
 import { isTracking, readRecord } from "./economy-store.js";
+import { withFlatCheck } from "./flat-check.js";
 import { contextOf, tokenAt } from "./roll-facts.js";
 import { pay } from "./use.js";
 
@@ -144,12 +145,12 @@ export function waitingFor(actor, id) {
 
 /** Uses it. A Strike takes no multiple attack penalty, and doesn't add to it. Null when nothing came of it. */
 export async function useReaction(prompt, { reactionId, strikeId = null }, event = null) {
-  if (!prompt.own) return useCombaterPrompt(prompt, { reactionId, strikeId, event });
+  if (!prompt.own) return withFlatCheck(prompt.actor, () => useCombaterPrompt(prompt, { reactionId, strikeId, event }));
   const { actor, combatant } = prompt;
   const [option] = prompt.options;
   const strike = actor.system.actions[Number(strikeId ?? option.strikes[0].id)];
   const target = canvas.tokens?.get(option.targetTokenId) ?? null;
-  const rolled = strike && (await pay(actor, { type: "reaction" }, { label: option.name }, () => strike.variants[0].roll({ event, ...(target ? { target } : {}) })));
+  const rolled = strike && (await pay(actor, { type: "reaction" }, { label: option.name }, () => withFlatCheck(actor, () => strike.variants[0].roll({ event, ...(target ? { target } : {}) }))));
   if (!rolled) return null;
   await combatant.setFlag(MODULE_ID, FLAG, { id: prompt.id, state: "used" });
   return true;

@@ -56,6 +56,13 @@ const SETTINGS = {
   persistentHelp: { scope: "world", type: Boolean, default: true },
   // Reactions a trigger just gave someone: PF2e Combater's prompts, or Reactive Strike without it. See foundry/reactions.js.
   reactionCards: { scope: "world", type: Boolean, default: true },
+  // The flat check for a target that is concealed or hidden, and for actions while grabbed: see foundry/flat-check.js.
+  flatChecks: { scope: "world", type: Boolean, default: true },
+  // Pointing at a card outlines whom it is about on the map: see ui/pointing.js.
+  cardOutlines: { scope: "client", type: Boolean, default: true },
+  // The GM's card once an encounter ends, and what of it players are shown: see ui/fight-summary.js.
+  fightSummary: { scope: "world", type: String, default: "full", choices: ["full", "brief", "off"] },
+  fightReport: { scope: "world", config: false, type: Object, default: {} },
   // A Hero Point on a Strike that missed. Where players can't see results, a card after misses alone would tell them.
   strikeRerolls: { scope: "world", type: String, default: "missed", choices: ["missed", "always", "off"] },
   // A hit's damage roll, on a card: see ui/attacks.js.

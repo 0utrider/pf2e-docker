@@ -68,7 +68,7 @@ export function knownSource(message, actor) {
 }
 
 /** The roll that damage or healing came from: the newest of its item, seen or not, so a secret one isn't taken for another. */
-function rollBehind(message) {
+export function rollBehind(message) {
   const { context, origin } = message.flags?.[game.system.id] ?? {};
   const id = [...(context?.options ?? [])].find((option) => option.startsWith(FOR_DAMAGE))?.slice(FOR_DAMAGE.length);
   if (id) return game.messages.get(id) ?? null;

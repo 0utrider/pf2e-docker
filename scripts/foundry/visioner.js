@@ -55,6 +55,28 @@ export function onVisionerChange(callback) {
   }
 }
 
+/** Whether Visioner works out by itself who sees whom: a switch of its own, which can also be for encounters only. It rests on a scene without token vision. */
+function seesByItself() {
+  if (canvas.scene?.tokenVision === false) return false;
+  const read = (key) => game.settings.get(VISIONER, key);
+  return Boolean(read("autoVisibilityEnabled") && (!read("avsOnlyInCombat") || game.combat?.started));
+}
+
+/**
+ * How a token sees another by Visioner: "observed", "concealed", "hidden", "undetected" or "unnoticed", or null when it
+ * has nothing to say. It also says "observed" of what it never looked at, so that only counts while it works by itself.
+ */
+export function visibilityFrom(from, target) {
+  if (!canvas.tokens?.get(from?.id) || !canvas.tokens.get(target?.id) || from.id === target.id) return null;
+  try {
+    const seen = visioner("getVisibility")?.getVisibility(from.id, target.id) ?? null;
+    return seen === "observed" && !seesByItself() ? null : seen;
+  } catch (error) {
+    console.warn("pf2e-docker | Visioner's visibility failed", error);
+    return null;
+  }
+}
+
 /** Whether Visioner hides this token from the creature: hidden, undetected or unnoticed. */
 export function unseenBy(actor, token) {
   const from = canvasToken(actor);

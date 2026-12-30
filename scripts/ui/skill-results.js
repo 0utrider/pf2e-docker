@@ -6,6 +6,7 @@ import { signed } from "../foundry/actor-data.js";
 import { rerollsOf, seesDc } from "../foundry/incoming.js";
 import { burnText, typeName } from "../foundry/persistent-help.js";
 import { besides, doPart, rerollable, rerollSkill, rowsOf, skillCards, takeBack } from "../foundry/skill-results.js";
+import { nameLink, whose } from "./pointing.js";
 import { esc, glyph, stillImage, tip, tipName } from "./dock-view.js";
 import { openMenu, pickRow } from "./menu.js";
 import { act, icon, inCards, result, since } from "./turn-card.js";
@@ -97,7 +98,7 @@ export function skillCard(card, rows, view) {
   const mark = card.rerolled ? `<i class="fa-solid fa-${REROLL_ICONS[card.rerolledWith] ?? "dice"} docker-in-rerolled" role="img" ${tipName(inCards(`Rerolled.${REROLL_ICONS[card.rerolledWith] ? card.rerolledWith : "other"}`))}></i>` : "";
   const lines = rows.map((row) => {
     const back = row.parts.some(({ state, can }) => state === "given" && can) ? act("undoResult", icon("rotate-left"), "docker-in-small", `data-row="${row.side}" ${tipName(inCards("Undo"))}`) : "";
-    return `<div class="docker-in-row docker-in-who docker-in-result"><img src="${esc(stillImage(row.token.texture?.src ?? row.actor.img))}" alt=""><span>${esc(row.name)}${row.note ? `<small>${esc(row.note)}</small>` : ""}</span><div class="docker-in-does">${row.parts.map((part) => partHtml(card, row, part, view)).join("")}${back}</div></div>`;
+    return `<div class="docker-in-row docker-in-who docker-in-result" ${whose(row.actor.uuid)}><img src="${esc(stillImage(row.token.texture?.src ?? row.actor.img))}" alt=""><span>${nameLink(row.name)}${row.note ? `<small>${esc(row.note)}</small>` : ""}</span><div class="docker-in-does">${row.parts.map((part) => partHtml(card, row, part, view)).join("")}${back}</div></div>`;
   }).join("");
   const left = ({ resource, left: n }) => inCards(`Left.${resource}.${n === 1 ? "One" : "Many"}`, { n });
   const again = view.rerolls.length ? `<div class="docker-in-row">${view.rerolls.map(({ resource }) => act("reroll", `${icon(REROLL_ICONS[resource])}${esc(inCards(`Reroll.${resource}`))}`, "docker-in-go", `data-resource="${esc(resource)}"`)).join("")}${rows.length ? "" : act("dismiss", esc(inCards("Keep")))}<small>${esc(view.rerolls.map(left).join(" · "))}</small></div>` : "";

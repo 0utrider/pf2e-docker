@@ -2,6 +2,7 @@
 // the system keeps them apart from them.
 import { actionGlyph } from "../domain/glyphs.js";
 import { bonusOf } from "./actor-data.js";
+import { withFlatCheck } from "./flat-check.js";
 import { pay, useItemAction } from "./use.js";
 
 const SLUG = "elemental-blast";
@@ -105,7 +106,7 @@ const typeOf = (b) => (b.types.find((x) => x.selected) ?? b.types[0])?.value;
 export async function rollBlast(actor, { element, melee }, mapIncreases, event) {
   const b = readBlasts(actor).find((x) => x.element === element);
   if (!b?.ready) return;
-  return pay(actor, { type: "action", value: b.cost }, { attack: true, label: b.label, kind: "elemental-blast" }, () => blastOf(actor).attack({ element, damageType: typeOf(b), melee: Boolean(melee), mapIncreases, event }));
+  return pay(actor, { type: "action", value: b.cost }, { attack: true, label: b.label, kind: "elemental-blast" }, () => withFlatCheck(actor, () => blastOf(actor).attack({ element, damageType: typeOf(b), melee: Boolean(melee), mapIncreases, event })));
 }
 
 export async function blastDamage(actor, { element, melee }, critical, event) {
