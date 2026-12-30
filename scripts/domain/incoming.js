@@ -104,18 +104,25 @@ export function hitsOf(facts) {
   return hits;
 }
 
+// What one turn's start rolls comes at once.
+const SAME_TURN = 5 * 1000;
+
 /**
  * An attack's damage and whom it is about, oldest first: [{ id, item, …, rows: [{ actor, …, taken }] }]. A damage fact with
- * `dealt` ({ rows, … }) is one. `taken` is null, or the messages that say the creature took it: the splash can be several.
+ * `dealt` ({ rows, … }) is one, and so is fast healing. `taken` is null, or the messages that say the creature took it: the splash can be several.
  */
 export function dealtOf(facts) {
-  const cards = [];
+  let cards = [];
   for (const fact of facts) {
-    if (fact.kind === "damage" && fact.dealt) cards.push({ ...fact.dealt, id: fact.id, item: fact.item, rows: fact.dealt.rows.map((row) => ({ ...row, taken: row.applied ? [] : null })) });
+    // A new turn's fast healing: the last one, if nobody took it, is only in the chat now.
+    if (fact.kind === "healing") cards = cards.filter((card) => !card.own || card.time > fact.time - SAME_TURN || card.rows.some((row) => row.taken || row.actor !== fact.actor));
+    if ((fact.kind === "damage" || fact.kind === "healing") && fact.dealt) cards.push({ ...fact.dealt, id: fact.id, item: fact.item, rows: fact.dealt.rows.map((row) => ({ ...row, taken: row.applied ? [] : null })) });
     else if (fact.kind === "taken") {
       const rowIn = (card) => card.rows.find((row) => row.actor === fact.actor);
       const said = fact.message ? [fact.message] : [];
-      const card = fact.damage ? cards.find((c) => c.id === fact.damage) : cards.findLast((c) => c.item === fact.item && rowIn(c) && !rowIn(c).taken) ?? cards.findLast((c) => c.item === fact.item && rowIn(c)?.taken?.length < rowIn(c)?.rolls.length);
+      // Fast healing has no item to go by, and neither has much of the damage taken meanwhile.
+      const from = (c) => c.item === fact.item && (!c.own || fact.heals);
+      const card = fact.damage ? cards.find((c) => c.id === fact.damage) : cards.findLast((c) => from(c) && rowIn(c) && !rowIn(c).taken) ?? cards.findLast((c) => from(c) && rowIn(c)?.taken?.length < rowIn(c)?.rolls.length);
       const row = card && rowIn(card);
       if (row) row.taken = [...(row.taken ?? []), ...said];
     }

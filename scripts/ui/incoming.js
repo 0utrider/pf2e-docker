@@ -13,6 +13,7 @@ import { readPrompt } from "../foundry/afflictions.js";
 import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
 import { noteRecovery, noteRecoveryRoll } from "../foundry/recovery.js";
 import { canUndo, lost, undoDamage } from "../foundry/dealt.js";
+import { keepHealing } from "../foundry/fast-healing.js";
 import { hpAfter } from "../foundry/iwr.js";
 import { conditionsFor, giveCondition, openConditions, takeBackConditions } from "../foundry/save-results.js";
 import { MAX_AGE, noteAttack } from "../foundry/attacks.js";
@@ -822,6 +823,7 @@ export function registerIncoming() {
     if (!setting("incomingEnabled")) return;
     keepTargets(message);
     keepSplashed(message);
+    keepHealing(message);
   });
   Hooks.on("renderChatMessageHTML", (message, html) => {
     const prompt = readPrompt(message, html);

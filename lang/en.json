@@ -464,7 +464,7 @@
       },
       "incomingDamage": {
         "Name": "Damage card",
-        "Hint": "When an attack's damage is rolled against a target, show a card above the dock to apply it: full, half or double, with the hit points before and after, and Undo. A player who is logged in gets it for their own character, the GM for everyone else. Needs the saves, hits and turn reminders."
+        "Hint": "When an attack's damage is rolled against a target, show a card above the dock to apply it: full, half or double, with the hit points before and after, and Undo. Healing from a spell, and fast healing and regeneration as a turn starts, get a card too. A player who is logged in gets it for their own character, the GM for everyone else. Needs the saves, hits and turn reminders."
       },
       "reactionCards": {
         "Name": "Reactions",

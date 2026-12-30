@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **A card for fast healing and regeneration.** When a turn starts with either, a card above the dock shows how much it heals and the hit points before and after, with one click to heal and Undo. For regeneration it also says what deactivates it.
+  - Players get it for their own characters, the GM for everyone else. A creature at full Hit Points gets none.
+  - While PF2e Workbench's "Automatically apply persistent healing rolled by the system" is on, Docker leaves it to Workbench.
+  - It is part of the **Damage card** setting.
+
 ## 1.34.2
 
 - **PF2e Combater's window no longer flashes when a turn starts.** While the dock stands in for it, the window is now hidden before it is drawn. One you open yourself still shows and stays.

@@ -59,25 +59,29 @@ function line(row) {
   return `<div class="docker-in-row docker-in-who" ${whose(row.actor)}>${row.img ? `<img src="${esc(row.img)}" alt="">` : icon("burst")}<span>${nameLink(row.name)}<small>${esc(under)}</small></span>${does}</div>`;
 }
 
+/** The line under a card's name for a creature that heals by itself. */
+const itself = (card, row) => [row.name, card.note].filter(Boolean).join(" · ");
+const face = (card, row) => { const img = card.own ? row.img : card.img; return img ? `<img src="${esc(img)}" alt="">` : icon("burst"); };
+
 /** `view`: { mine, caster, rolled, rows: [{ actor, name, img, shares: [full, half, double], hp, taken, lost, undo, down, splash }] }. */
 export function dealtCard(card, view) {
   const { rows } = view;
   const single = rows.length === 1;
   const splashed = rows.filter((row) => row.splash).length;
-  const whom = single ? say("At", { who: view.caster || say("AHit"), target: rows[0].name }) : [view.caster, say("HitCount", { n: rows.length - splashed }), splashed ? say("SplashCount", { n: splashed }) : ""].filter(Boolean).join(" · ");
+  const whom = card.own ? itself(card, rows[0]) : single ? say("At", { who: view.caster || say("AHit"), target: rows[0].name }) : [view.caster, say("HitCount", { n: rows.length - splashed }), splashed ? say("SplashCount", { n: splashed }) : ""].filter(Boolean).join(" · ");
   const long = view.rolled.length > SHORT;
   const chip = `<span class="docker-in-chip"${long ? ` data-tooltip="${esc(view.rolled)}"` : ""}>${esc(long ? say("Damage", { n: card.total }) : view.rolled)}</span>`;
   const left = rows.filter((row) => !row.taken && !row.down).length;
   const all = !single && left > 1 ? `<div class="docker-in-row">${button("applyAll", `${icon(card.heals ? "heart" : "droplet")}${esc(say("ApplyAll"))}`, { cls: "docker-in-go" })}</div>` : "";
   const close = button("dismiss", icon("xmark"), { cls: "docker-in-x", attrs: `aria-label="${esc(say("Dismiss"))}" data-tooltip="${esc(say("DismissHint"))}"` });
-  return `<article class="docker-in-card${view.mine ? " docker-in-mine" : ""}${card.heals ? " docker-in-heals" : ""}" data-kind="dealt" data-card="${esc(card.id)}"${single ? ` data-target="${esc(rows[0].name)}"` : ""}><div class="docker-in-row">${card.img ? `<img src="${esc(card.img)}" alt="">` : icon("burst")}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(whom)}</small></div>${chip}${close}</div>${single ? one(rows[0]) : rows.map(line).join("")}${all}</article>`;
+  return `<article class="docker-in-card${view.mine ? " docker-in-mine" : ""}${card.heals ? " docker-in-heals" : ""}" data-kind="dealt" data-card="${esc(card.id)}"${single ? ` data-target="${esc(rows[0].name)}"` : ""}><div class="docker-in-row">${face(card, rows[0])}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(whom)}</small></div>${chip}${close}</div>${single ? one(rows[0]) : rows.map(line).join("")}${all}</article>`;
 }
 
 /** A player's damage or healing they haven't taken yet, for the GM: one line, with the rest a click away. `row`: as dealtCard() has it. */
 export function owedCard(card, row, { caster }) {
   const close = button("dismiss", icon("xmark"), { cls: "docker-in-x", attrs: `aria-label="${esc(say("Dismiss"))}" data-tooltip="${esc(say("DismissHint"))}"` });
   const remind = row.taken || row.down ? "" : `<em>${esc(say("Owed", { n: row.shares[0].total }))}</em>${button("remind", `${icon("bell")}${esc(say("Remind", { name: row.name }))}`, { attrs: `data-actor="${esc(row.actor)}"` })}`;
-  return `<article class="docker-in-card${card.heals ? " docker-in-heals" : ""}" data-kind="owed" data-target="${esc(row.name)}" data-card="${esc(card.id)}" data-actor="${esc(row.actor)}"><div class="docker-in-row">${card.img ? `<img src="${esc(card.img)}" alt="">` : icon("burst")}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(say("At", { who: caster || say("AHit"), target: row.name }))}</small></div>${remind}${close}</div>${one({ ...row, owed: true })}</article>`;
+  return `<article class="docker-in-card${card.heals ? " docker-in-heals" : ""}" data-kind="owed" data-target="${esc(row.name)}" data-card="${esc(card.id)}" data-actor="${esc(row.actor)}"><div class="docker-in-row">${face(card, row)}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(card.own ? itself(card, row) : say("At", { who: caster || say("AHit"), target: row.name }))}</small></div>${remind}${close}</div>${one({ ...row, owed: true })}</article>`;
 }
 
 /** A creature's name on a card: numbered like the encounter does when several share it. */

@@ -7,6 +7,7 @@ import { endCards } from "../domain/end-turn.js";
 import { beside, struck, unrolled } from "./dealt.js";
 import { scaled } from "./scaled.js";
 import { endedTurns, flatFact, persistentFact } from "./end-turn.js";
+import { healingFact } from "./fast-healing.js";
 import { isTracking, readRecord } from "./economy-store.js";
 import { runUntracked } from "./untracked.js";
 import { pay } from "./use.js";
@@ -172,7 +173,7 @@ function dealtFact(message, helper) {
 
 function factOf(message) {
   if (message.isContentVisible === false) return null;
-  const end = persistentFact(message) ?? flatFact(message);
+  const end = persistentFact(message) ?? flatFact(message) ?? healingFact(message);
   if (end) return end;
   const prompt = promptFact(message);
   if (prompt) return prompt;
@@ -187,7 +188,7 @@ function factOf(message) {
   if (context?.type === "damage-taken") {
     // Taken back: as if it never landed.
     if (flagsOf(message).appliedDamage?.isReverted) return null;
-    return { kind: "taken", actor, item, message, damage: after(context.options, FOR_DAMAGE) };
+    return { kind: "taken", actor, item, message, damage: after(context.options, FOR_DAMAGE), heals: Boolean(flagsOf(message).appliedDamage?.isHealing) };
   }
   if (message.isDamageRoll && context?.type !== "damage-taken") {
     const helper = helperOf(message);
