@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.34.2
 
 - **PF2e Combater's window no longer flashes when a turn starts.** While the dock stands in for it, the window is now hidden before it is drawn. One you open yourself still shows and stays.
 - **A new look for the fight summary in chat.** Each character has a row with their portrait, a bar for the damage they dealt, and what they took, healed and crit. Before, names and words could break in the middle.
