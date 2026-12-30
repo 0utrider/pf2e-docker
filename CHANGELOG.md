@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.32.2
 
 - **Silent Calendaria notes no longer show on the clock**, for the GM or players. They stay in Calendaria's own calendar.
 
