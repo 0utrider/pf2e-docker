@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.34.1
 
 - **Cards you moved to the top of the screen now go from top to bottom.** The newest is on top, older ones go down below it, and "more waiting" is at the bottom. In the lower half of the screen, and above the dock, the newest stays at the bottom.
 
