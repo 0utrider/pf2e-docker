@@ -58,9 +58,10 @@ export function readCalendaria(calendaria, convention = 24, { sync = false } = {
   const weatherManager = calendaria.managers?.WeatherManager;
   const weather = weatherManager?.getCurrentWeather?.(null, globalThis.game?.scenes?.active);
   const temperature = weather ? weatherManager.formatTemperature?.(weatherManager.getTemperature?.()) : "";
-  // Calendaria gives each user only the notes they may see, in the order of the day.
+  // Calendaria gives each user only the notes they may see, in the order of the day. A silent one is announced nowhere,
+  // so not here either.
   const today = api.getCurrentDateTime?.();
-  const notes = today ? (api.getNotesForDate?.(today.year, today.month, today.day) ?? []) : [];
+  const notes = today ? (api.getNotesForDate?.(today.year, today.month, today.day) ?? []).filter((note) => !note.flagData?.silent) : [];
   const tag = (kind, item, fallback, text = loc(item?.name)) => (item && text ? { kind, icon: faIcon(item.icon) ?? fallback, text } : null);
   return {
     weekday,

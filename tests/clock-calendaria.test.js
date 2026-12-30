@@ -83,6 +83,12 @@ test("the day's notes the user may see, in Calendaria's order: time or all day, 
   ]);
 });
 
+test("a silent note isn't on the clock, nor counted in a fight", () => {
+  const cal = readCalendaria(withNotes([note("a", "Market day"), note("b", "Secret plan", [10, 0], { silent: true })]), 24);
+  assert.deepEqual(cal.notes.map((n) => n.id), ["a"]);
+  assert.match(clockHtml(clockView(worldClock, { cal, fighting: true }), tr), /docker-clock-count[^>]*><i class="fa-solid fa-note-sticky"><\/i>1</);
+});
+
 test("three notes show, the rest are a link to the calendar; the time of an all-day one says so", () => {
   const notes = ["A", "B", "C", "D", "E"].map((name, i) => note(name.toLowerCase(), name, i ? [8 + i, 0] : null));
   const html = clockHtml(clockView(worldClock, { cal: readCalendaria(withNotes(notes), 24) }), tr);
