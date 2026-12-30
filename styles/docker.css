@@ -803,6 +803,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-compact .docker-hb-sub b:has(+ .docker-need) { display: none; }
 /* the hover says why; here a name matters more than the reason */
 .docker-compact .docker-spent-out > .docker-hb-sub, .docker-compact .docker-hb-named:is(.docker-dim, .docker-r-out) > .docker-hb-sub { display: none; }
+.docker-compact .docker-hb.docker-recharging > .docker-hb-sub { display: flex; background: none; }
+.docker-hb .docker-hb-wait { gap: 3px; align-items: center; color: var(--docker-warn); font-size: 12px; font-weight: 700; }
+.docker-hb-wait > i { font-size: 10px; }
+.docker-card .docker-warn-text { color: var(--docker-warn); font-style: normal; }
 .docker-compact .docker-hb-named > .docker-art { filter: brightness(0.2) saturate(0.6); }
 .docker-compact .docker-hb-named > .docker-hb-name { grid-column: 1; align-self: start; display: -webkit-box; margin-top: 14px; text-align: center; line-height: 1; letter-spacing: -0.2px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .docker-compact .docker-hb-empty span { display: none; }
@@ -1858,7 +1862,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 @media (max-width: 1100px) { .docker-search-detail { display: none; } }
 
 .docker-toggle-menu .docker-menu-items { display: grid; }
-.docker-toggle-menu .docker-menu-items button { justify-content: flex-start; gap: 6px; text-align: left; }
+.docker-toggle-menu .docker-menu-items button, .docker-line-menu .docker-menu-items button { justify-content: flex-start; gap: 6px; text-align: left; }
+.docker-line-menu .docker-menu-items button i { width: 14px; text-align: center; }
 .docker-toggle-menu .docker-menu-items button i.fa-square-check { color: var(--docker-brass-hi); }
 
 /* GM tools ------------------------------------------------------------- */

@@ -57,6 +57,7 @@ import { attachJournals, openLinkPicker, showJournalImage } from "./journals.js"
 import { journalTab, openJournal, pinJournal } from "../foundry/journals.js";
 import { DRAGGABLE, attachHotbar, intoFight, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode, viewedMode } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
+import { rechargeMenu } from "./recharge.js";
 import { receiverRows } from "./give-menu.js";
 import { attachPlanAdd } from "./plan-add.js";
 import { onUntrackedClick } from "../foundry/untracked.js";
@@ -1007,7 +1008,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       else if (kind === "effect") void changeEffect(this.actor, target.dataset.id, -1);
       else if (kind === "basicAction" && target.closest(".docker-skills")) openSkillMenu(this, target);
       else if (kind === "heroAction") this.heroMenu(target);
-      else if (kind === "consumable" || kind === "carry") this.carryMenu(target);
+      else if (kind === "itemAction") {
+        const recharge = rechargeMenu(this.actor, target.dataset.id);
+        if (!recharge) return;
+        openMenu(target, { title: this.actor.items.get(target.dataset.id).name, note: recharge.note, cls: "docker-line-menu", items: recharge.items, onPick: recharge.pick });
+      } else if (kind === "consumable" || kind === "carry") this.carryMenu(target);
       else if (kind === "openSheet" && imageMenu(target, this.actor)) this.hideDetails?.();
       else if (kind === "ammoLoaded") void unloadWeapon(this.actor, Number(target.dataset.index));
       else if (kind === "barPage" && turnPage(this.actor, -1)) void this.render();

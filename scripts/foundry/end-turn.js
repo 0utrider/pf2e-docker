@@ -13,7 +13,7 @@ const STEADY = new Set(["dwarven-doughtiness", "calm-and-centered"]);
 
 /** Whether another module does a part of it, going by its own setting. */
 export function moduleDoes(id, key) {
-  if (!game.modules.get(id)?.active) return false;
+  if (!game.modules?.get(id)?.active) return false;
   try {
     return game.settings.get(id, key) === true;
   } catch {

@@ -474,6 +474,10 @@
         "Name": "Ask to put things away after a fight",
         "Hint": "When an encounter ends, each player gets a card to put away what their character still holds. Left to PF2e Workbench if its setting for this is on."
       },
+      "recharges": {
+        "Name": "Recharging abilities",
+        "Hint": "After an ability such as a Breath Weapon, count the rounds until it can be used again. The dock dims it and shows how many are left, the GM can change them with a right-click, and a card says when it is back. Players see it for their own characters. Uses the count PF2e Combater or PF2e Workbench keeps, if one of them does."
+      },
       "lowerStunned": {
         "Name": "Lower Stunned as a turn starts",
         "Hint": "Stunned goes down by the actions it takes, and those stay lost for the turn. Stunned that lasts for a time is left alone. Left to PF2e Workbench if its setting for this is on."
@@ -702,6 +706,8 @@
     "Warn": {
       "OverActions": "{name}: that makes {spent} actions this turn, out of {budget}. Right-click an action glyph to give one back, or Ctrl+Shift-click to use something without counting it.",
       "OverReaction": "{name}: your reaction was already used this round.",
+      "Recharging": "{name} is still recharging: {n} rounds left.",
+      "RechargingOne": "{name} is still recharging: 1 round left.",
       "NotYourTurn": "It isn't this token's turn. It can move on its own turn.",
       "NotYourTurnTold": "It isn't this token's turn. The move goes through, and the GM is told.",
       "MovedOutOfTurn": "{user} moved {token} outside its turn.",
@@ -831,6 +837,10 @@
         "NoActions": "No actions left",
         "Left": "{n} left",
         "Used": "Used up",
+        "Back": "Back in {n} rounds",
+        "BackOne": "Back next round",
+        "Round": "{n} round",
+        "Rounds": "{n} rounds",
         "Gone": "Not available",
         "ReactionUsed": "Reaction used",
         "ReactionBlocked": "Can't react now",
@@ -2564,6 +2574,17 @@
       "Show": "Show to players",
       "Hide": "Hide from players",
       "Post": "Post in chat"
+    },
+    "Recharge": {
+      "Note": "{name} recharges in {n} rounds (ready on round {round}).",
+      "NoteOne": "{name} recharges in 1 round (ready on round {round}).",
+      "Back": "Back in {n} rounds, on round {round}",
+      "NextRound": "Back next round, round {round}",
+      "Ready": "Ready now",
+      "Round": "{n} round",
+      "Rounds": "{n} rounds",
+      "IsBack": "{name} is back",
+      "AreBack": "{name} are back"
     },
     "PutAway": {
       "Title": "Put your things away?",

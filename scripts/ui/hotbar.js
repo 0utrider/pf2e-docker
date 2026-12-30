@@ -9,6 +9,7 @@ import { escapeWith } from "../foundry/escape.js";
 import { rollStrike, useBasicAction } from "../foundry/use.js";
 import { rollChoices } from "../domain/skills.js";
 import { openMenu } from "./menu.js";
+import { rechargeMenu } from "./recharge.js";
 import { droppedSlot, effectFrom, isItsMoment, runDocument, shortcutFrom, stepCondition } from "./shortcuts.js";
 
 export const SLOT_COUNT = 10;
@@ -345,11 +346,16 @@ export function slotMenu(dock, slot) {
     const map = lost === "" ? undefined : Number(lost);
     return slot.dataset.slug === "escape" ? escapeWith(actor, statistic, event, map) : useBasicAction(actor, slot.dataset.slug, event, statistic, map);
   };
+  // An ability on its way back: the GM changes the rounds.
+  const recharge = slot.action === "itemAction" ? rechargeMenu(actor, slot.dataset?.id) : null;
   return {
     // For this creature, even if the dock shows another one by then.
-    pick: (variant, event) => (skilled.length ? rollWith(variant, event) : condition ? stepCondition(actor, condition, true) : blast ? useBlast(variant, event) : rollStrike(actor, Number(now.index), Number(variant), event, alt)),
+    pick: (variant, event) => (recharge ? recharge.pick(variant) : skilled.length ? rollWith(variant, event) : condition ? stepCondition(actor, condition, true) : blast ? useBlast(variant, event) : rollStrike(actor, Number(now.index), Number(variant), event, alt)),
     title: slot.label,
+    note: recharge?.note,
+    cls: recharge ? "docker-line-menu" : "",
     items: [
+      ...(recharge?.items ?? []),
       ...skilled,
       ...(now ? dock.attackItems(now.index, alt) : blast ? dock.blastItems(blast) : []),
       ...(condition ? [{ value: "lower", label: game.i18n.localize(`${I18N}.Dock.ConditionLower`), icon: "fa-solid fa-minus" }] : []),
@@ -473,9 +479,9 @@ export function attachHotbar(dock) {
     const index = Number(target.dataset.hotbar);
     const slot = readSlots(actor)[index];
     if (!slot) return;
-    const { pick, title, items } = slotMenu(dock, slot);
+    const { pick, title, note, cls, items } = slotMenu(dock, slot);
     openMenu(target, {
-      title, items,
+      title, note, cls, items,
       onPick: (value, pickEvent) => {
         if (value === "remove") void writeSlots(actor, { [index]: null });
         else void pick(value, pickEvent);

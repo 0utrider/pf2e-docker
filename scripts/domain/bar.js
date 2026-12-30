@@ -189,6 +189,9 @@ export function spellFace(spell, group, data, tr = (key) => key) {
   return { ...face, mod: signed(mod), value: mod, need: Number.isFinite(ac) ? needed(mod, ac) : "" };
 }
 
+/** "Back in 2 rounds". */
+const backIn = ({ left }, tr) => fill(tr(left === 1 ? "Slot.BackOne" : "Slot.Back"), { n: left });
+
 const itsMoment = (now, tr) => (now ? {} : { dim: true, text: tr("Slot.NotNow") });
 
 function liveFace(slot, data, tr) {
@@ -201,6 +204,8 @@ function liveFace(slot, data, tr) {
       // A feat or feature that isn't an action: a click shows it in the chat.
       if (!a) return {};
       const face = { label: a.name, img: a.img };
+      // On its way back: the rounds instead of the cost. It can still be clicked.
+      if (a.recharge) return { ...face, dim: true, wait: a.recharge.left, text: backIn(a.recharge, tr) };
       // Uses left in the corner; the line below keeps the cost.
       if (a.frequency?.max) return a.frequency.value > 0 ? { ...face, count: String(a.frequency.value) } : { ...face, dim: true, text: tr("Slot.Used") };
       return face;
@@ -283,6 +288,7 @@ function reactions(data, tr) {
     const entry = { action: "itemAction", dataset: { id: a.id }, label: a.name, img: a.img, icon: null, glyph: "R", mod: "", need: "", text: "", good: false, dim: false, active: false };
     if (used) return { ...entry, dim: true, text: tr(data.economy.reactionBlocked ? "Slot.ReactionBlocked" : "Slot.ReactionUsed") };
     if (a.slug === "shield-block" && !data.shieldRaised) return { ...entry, dim: true, text: tr("Slot.NotRaised") };
+    if (a.recharge) return { ...entry, dim: true, text: backIn(a.recharge, tr) };
     if (a.frequency?.max) return a.frequency.value > 0 ? { ...entry, text: fill(tr("Slot.Left"), { n: a.frequency.value }) } : { ...entry, dim: true, text: tr("Slot.Used") };
     if (!REACTIVE.test(a.slug ?? "") || !weapon) return entry;
     // Off your turn there is no multiple attack penalty.

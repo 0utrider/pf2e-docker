@@ -12,6 +12,7 @@ import { openMedicine } from "../ui/medicine-window.js";
 import { openTreatCondition } from "../ui/treat-condition-window.js";
 import { postRecallCard, recallTracks } from "../ui/recall-card.js";
 import { areaOf, storyPoints } from "./actor-data.js";
+import { rechargeOf } from "./recharge.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
 import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
@@ -282,6 +283,9 @@ export async function useItemAction(actor, itemId, event) {
   const cost = itemCost(item);
   if (MEDICINE_SLUGS.has(item.slug) && (await useMedicine(actor, cost, item.name, event, item.slug))) return;
   // Treat Condition (the Medic archetype) opens its own window; its 2 actions are paid when it is done.
+  // Not blocked: the table may have a reason.
+  const recharging = rechargeOf(actor, item);
+  if (recharging) ui.notifications.warn(say(recharging.left === 1 ? "Warn.RechargingOne" : "Warn.Recharging", { name: item.name, n: recharging.left }));
   if (item.slug === "treat-condition" && openTreatCondition(actor, { run: (fn) => pay(actor, { type: "action", value: 2 }, { label: item.name, kind: item.slug }, fn) })) return;
   // Counterspell asks the GM and the player in turn; its reaction is spent when it rolls. A macro of the table's own goes first.
   if (COUNTER_SLUGS.has(item.slug) && !(await hasLinkedMacro(item)) && openCounter(actor, item, {

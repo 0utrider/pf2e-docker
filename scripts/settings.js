@@ -52,6 +52,8 @@ const SETTINGS = {
   putAway: { scope: "world", type: Boolean, default: true },
   // Stunned goes down by the actions it takes, as a turn starts: see foundry/stunned.js.
   lowerStunned: { scope: "world", type: Boolean, default: true },
+  // Rounds until an ability such as a Breath Weapon is back: see foundry/recharge.js.
+  recharges: { scope: "world", type: Boolean, default: true },
   // When the GM's cards with nothing left to do leave: in a few seconds, as the turn ends, or when closed.
   handledCards: { scope: "world", type: String, default: "soon", choices: ["soon", "turn", "closed"] },
   // What a skill action's result does, from a card above the dock: see ui/skill-results.js.

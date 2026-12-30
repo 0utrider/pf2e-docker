@@ -13,6 +13,7 @@ import { readPrompt } from "../foundry/afflictions.js";
 import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
 import { noteRecovery, noteRecoveryRoll } from "../foundry/recovery.js";
 import { canUndo, lost, undoDamage } from "../foundry/dealt.js";
+import { registerRecharge } from "../foundry/recharge.js";
 import { noteStunned } from "../foundry/stunned.js";
 import { becameOf, chosen, foreseeLife, howOf, leaveOut, registerLife } from "../foundry/life.js";
 import { keepHealing } from "../foundry/fast-healing.js";
@@ -41,6 +42,7 @@ import { askEntries } from "./identify.js";
 import { disruptedEntries } from "./flat-check.js";
 import { summaryEntries } from "./fight-summary.js";
 import { noteFightEnd, putAwayEntries } from "./put-away.js";
+import { rechargeEntries } from "./recharge.js";
 import { attachPointing, goToName, nameLink, whose } from "./pointing.js";
 import { nextEntries } from "./next-up.js";
 import { reactionEntries } from "./reactions.js";
@@ -339,7 +341,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...rechargeEntries(shows, answersFor), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -829,6 +831,7 @@ export function registerIncoming() {
   registerSince(answersFor);
   registerFightTally();
   registerLife();
+  registerRecharge();
   CONFIG.queries[QUERY] = ({ key, name, what, reminder }) => {
     // Without Docker there is no card to point at, but the GM's word still comes.
     if (!cards.on && usesDocker()) return false;

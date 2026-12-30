@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Recharging abilities.** After an ability such as a Breath Weapon, the dock dims it and counts the rounds until it can be used again. Clicking it still works, with a warning.
+  - The GM can right-click it to change the rounds or make it ready, and gets a card as the creature's turn starts and it is back.
+  - With PF2e Combater on, this is the count Combater keeps for NPCs. PF2e Workbench's recharge reminder is used if it is on. Otherwise Docker rolls the rounds, for NPCs and characters.
+  - Deleting the ability's card from the chat makes it ready again. The setting **Recharging abilities** turns all this off.
+
 ## 1.37.0
 
 - **Stunned goes down by itself.** As a turn starts, Stunned is lowered by the actions it takes, for characters and NPCs, and those actions stay lost for the turn. Stunned that lasts for a time, or comes from an effect, is left alone. The setting **Lower Stunned as a turn starts** turns it off.

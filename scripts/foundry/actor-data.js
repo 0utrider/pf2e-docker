@@ -10,6 +10,7 @@ import { abilityArt, isStockArt, strikeArt } from "../domain/strike-art.js";
 import { barFor } from "../ui/hotbar.js";
 import { activationList } from "./activations.js";
 import { alchemyData, hasExpired } from "./alchemy.js";
+import { rechargeOf } from "./recharge.js";
 import { resourceList } from "./resources.js";
 import { blastList, readBlasts } from "./blasts.js";
 import { ownConditions } from "./creature.js";
@@ -409,6 +410,7 @@ export function actionList(actor) {
       glyph: actionGlyph(cost),
       cost,
       frequency: item.system?.frequency?.max ? { value: num(item.system.frequency.value), max: num(item.system.frequency.max) } : null,
+      recharge: rechargeOf(actor, item),
       attack: values(item.system?.traits?.value).includes("attack"),
       medicine: (item.slug ?? item.system?.slug) === "battle-medicine" ? safely(() => battleMarker(actor)) : null,
     }));

@@ -562,6 +562,8 @@ const needHtml = (need) => (need ? `<span class="docker-need" data-need="${parse
 
 /** The short line under a name: cost, then the bonus and roll needed, or a word on why not. */
 function line(f, t) {
+  // A recharging ability: the rounds left are what matters.
+  if (f.wait) return `<span class="docker-hb-sub docker-hb-wait"><i class="fa-solid fa-hourglass-half" inert></i>${f.wait}</span>`;
   const roll = f.mod ? `<b>${esc(f.mod)}</b>${needHtml(f.need)}` : "";
   const text = f.text ? `<span class="docker-hb-text ${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
   // "Needs" is followed by the cost it can't pay.
@@ -644,7 +646,7 @@ export function slotsHtml(data, t) {
     const roll = data.iconsOnly && !f.dim ? [f.mod, f.need, f.text].filter(Boolean).join(" · ") : "";
     // Only why it can't be used: the clicks are on the wiki.
     const hint = why || "";
-    const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? `docker-hb-named ${longName(f.label)}`.trim() : ""].filter(Boolean).join(" ");
+    const state = [f.dim ? "docker-dim" : "", f.wait ? "docker-recharging" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? `docker-hb-named ${longName(f.label)}`.trim() : ""].filter(Boolean).join(" ");
     const name = f.way ? `${f.label} · ${f.way}` : f.label;
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : tip([name, f.does, roll, hint].filter(Boolean).join("\n"));
     return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${from + i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(name)}">${key}${KIND_MARKS[f.kind] ? strikePicture(f) : barPicture(s.action, s.now ?? s.dataset, (s.macro || s.doc) && !f.img ? { ...f, icon: s.doc ? "book-open" : "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${f.count && !f.dim ? `<span class="docker-hb-count">${esc(f.count)}</span>` : ""}${line(f, t)}</a>`;
@@ -798,13 +800,14 @@ function heroSection(hero, t, section) {
   return section(t("HeroActions.Title"), cards);
 }
 
+const fill = (text, values) => Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, value), text);
+
 /**
  * Battle Medicine and Treat Wounds: what the target is to it (on the card, greyed when it can't take it), and who is
  * immune (the hover's Immune block, details.js). `m`: battleStatus. `kind`: "Battle" or "Treat".
  */
 function medicineMarks(m, t, kind) {
   if (!m) return { attrs: "", sub: "", out: false };
-  const fill = (text, values) => Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, value), text);
   const left = (seconds) => {
     const time = shortLeft(seconds);
     return time ? fill(t(time.unit === "h" ? "BattleLeftH" : "BattleLeftMin"), { n: time.n }) : "";
@@ -819,7 +822,7 @@ function medicineMarks(m, t, kind) {
 function actions(data, t, ui = {}) {
   const battle = (a) => medicineMarks(a.medicine, t, "Battle");
   const treat = (a) => medicineMarks(a.slug === "treat-wounds" ? data.treatWounds : null, t, "Treat");
-  const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"${battle(a).attrs}`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: battle(a).sub ? esc(battle(a).sub) : a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: (a.frequency?.max && !a.frequency.value) || battle(a).out ? "docker-expended" : "", cost: glyph(a.glyph) });
+  const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"${battle(a).attrs}`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: battle(a).sub ? esc(battle(a).sub) : a.recharge ? `<em class="docker-warn-text">${esc(fill(t(a.recharge.left === 1 ? "Slot.Round" : "Slot.Rounds"), { n: a.recharge.left }))}</em>` : a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: a.recharge || (a.frequency?.max && !a.frequency.value) || battle(a).out ? "docker-expended" : "", cost: glyph(a.glyph) });
   const basicCard = (a) => {
     const marks = treat(a);
     return card({ action: "basicAction", attrs: `data-slug="${esc(a.slug)}"${marks.attrs}`, detail: `action:${a.slug}`, img: a.img, slug: a.slug, name: a.name, sub: esc(marks.sub), cls: marks.out ? "docker-expended" : "", cost: glyph(a.glyph) });
