@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Stances, Rage and more as a fight starts.** After rolling initiative, a player gets a card with what their character can do for free right then: enter a stance (Reflexive Stance, Opening Stance), Rage (Quick-Tempered), Attune, Shift Immanence, and other feats and actions with that trigger.
+  - Last fight's choice stands out. Tick **Every fight** after choosing, and it happens by itself from then on. **Undo** takes it back.
+  - Abilities used before the roll, such as Swaggering Initiative and Scout's Warning, are on the card that rolls initiative.
+  - The GM gets the card for characters whose player isn't there. Rage is left to PF2e Combater if it enrages barbarians, and so are reactions.
+  - The setting **Stances and Rage as a fight starts** turns it off.
+
 ## 1.38.0
 
 - **Recharging abilities.** After an ability such as a Breath Weapon, the dock dims it and counts the rounds until it can be used again. Clicking it still works, with a warning.

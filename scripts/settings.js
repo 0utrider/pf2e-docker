@@ -85,6 +85,8 @@ const SETTINGS = {
   nextTurnShow: { scope: "client", type: Boolean, default: true },
   // Rolling initiative from a card, with the skill that goes with what a character was doing: see ui/exploring.js.
   initiativeCards: { scope: "world", type: Boolean, default: true },
+  // Stances, Rage and other free actions as a fight starts, once initiative is rolled: see ui/opening.js.
+  openingCards: { scope: "world", type: Boolean, default: true },
   // What happened to a character since its last turn, as its turn starts: see ui/since.js.
   sinceTurnShow: { scope: "client", type: Boolean, default: true },
   // A character knocked out goes directly before the creature whose turn it is: see foundry/dropped.js.

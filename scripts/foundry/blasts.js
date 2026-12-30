@@ -3,6 +3,7 @@
 import { actionGlyph } from "../domain/glyphs.js";
 import { bonusOf } from "./actor-data.js";
 import { withFlatCheck } from "./flat-check.js";
+import { cardsNow, cardSince, putOnSelf } from "./self-effect.js";
 import { pay, useItemAction } from "./use.js";
 
 const SLUG = "elemental-blast";
@@ -125,30 +126,7 @@ export async function setBlastType(actor, element, damageType) {
 export async function infuse(actor, itemId, event) {
   const feat = actor?.items.get(itemId);
   if (!feat) return;
-  const known = new Set(game.messages.map((message) => message.id));
+  const known = cardsNow();
   if ((await useItemAction(actor, itemId, event)) === null) return;
-  const effect = await fromUuid(feat.system.selfEffect?.uuid ?? "");
-  // Another module may have put it on already.
-  if (!effect || actor.itemTypes.effect.some((item) => item.slug === effect.slug && !item.isExpired)) return;
-  const card = game.messages.contents.findLast((message) => !known.has(message.id) && message.flags.pf2e?.context?.item === itemId);
-  const source = effect.toObject();
-  const token = actor.getActiveTokens?.(true, true)[0]?.uuid ?? null;
-  source._id = null;
-  source.system.context = {
-    origin: { actor: actor.uuid, token, item: feat.uuid, spellcasting: null, rollOptions: feat.getOriginData().rollOptions },
-    target: { actor: actor.uuid, token },
-    roll: null,
-  };
-  source.system.traits.value = (feat.system.traits.value ?? []).filter((trait) => trait in (effect.constructor.validTraits ?? {}));
-  await actor.createEmbeddedDocuments("Item", [source]);
-  if (!card) return;
-  const content = document.createElement("div");
-  content.innerHTML = card.content;
-  const button = content.querySelector(".message-buttons button[data-action=applyEffect]");
-  if (!button) return;
-  const applied = document.createElement("span");
-  applied.className = "effect-applied";
-  applied.innerHTML = game.i18n.format("PF2E.Item.Ability.SelfAppliedEffect.Applied", { effect: effect.toAnchor({ attrs: { draggable: "true" } }).outerHTML });
-  button.replaceWith(applied);
-  await card.update({ content: content.innerHTML });
+  await putOnSelf(actor, feat, feat.system.selfEffect?.uuid, cardSince(known, feat));
 }

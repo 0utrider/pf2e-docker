@@ -11,6 +11,7 @@ import { initiativeChoices, rollInitiativeWith } from "../foundry/use.js";
 import { setting } from "../settings.js";
 import { esc, tipName } from "./dock-view.js";
 import { openMenu, pickRow } from "./menu.js";
+import { beforeRoll, useBeforeRoll } from "./opening.js";
 import { act, icon, row, since, turnCard } from "./turn-card.js";
 
 const say = (key, data) => (data ? game.i18n.format(`${I18N}.Exploring.${key}`, data) : game.i18n.localize(`${I18N}.Exploring.${key}`));
@@ -26,9 +27,10 @@ const who = ({ img, name, about, side }) => `<div class="docker-in-row docker-in
 /** A row of the GM's list. `about`: what the activity does once a fight starts. */
 export const exploringRow = ({ actor, name, img, activity, about }) => pickRow({ value: actor, img, name, hint: about, tag: `<span class="docker-ask-tag">${icon(iconOf(activity?.slug))} ${esc(activity?.name ?? say("Choose"))}</span>` });
 
-/** `view`: { name, img, skill: { label, mod }, avoids, scout: { value, by } | null }. */
-export const initiativeCard = (card, { name, img, skill, avoids, scout }) => turnCard({ kind: "initiative", card, img, mine: true, title: say("RollInitiative"), about: avoids ? say("WasAvoiding", { name }) : name, chip: say("Initiative"), rows: [
+/** `view`: { name, img, skill: { label, mod }, avoids, scout: { value, by } | null, before }; `before`: HTML, what to use before the roll. */
+export const initiativeCard = (card, { name, img, skill, avoids, scout, before = "" }) => turnCard({ kind: "initiative", card, img, mine: true, title: say("RollInitiative"), about: avoids ? say("WasAvoiding", { name }) : name, chip: say("Initiative"), rows: [
   row(`${act("rollInit", `${icon("dice-d20")}${esc(skill.label)} ${esc(skill.mod)}`, "docker-in-go")}${act("otherInit", esc(say("Another")))}${scout ? `<small>${esc(say("Scouted", { n: scout.value, name: scout.by }))}</small>` : ""}`),
+  row(before),
 ] });
 
 /** `rows`: [{ actor, name, img, about, total, answers }]; `answers`: the GM rolls for this one. */
@@ -53,6 +55,7 @@ function skillFor(actor) {
 const does = (find) => (action, _event, button) => {
   const { actor, entry } = find(button.dataset.for) ?? {};
   if (!entry || rolled(entry)) return undefined;
+  if (action === "opening") return useBeforeRoll(actor, entry, button);
   if (action === "rollInit") return rollInitiativeWith(entry, skillFor(actor).slug);
   if (action === "otherInit") return void openMenu(button, { title: say("RollInitiative"), items: initiativeChoices(actor), cls: "docker-menu-grid", onPick: (slug) => void rollInitiativeWith(entry, slug) });
   return undefined;
@@ -68,7 +71,7 @@ function initiativeEntries(shows, answers, combat) {
       if (!shows(key, false)) return [];
       const card = { ...base, actor: actor.uuid, time: since(key) };
       const skill = skillFor(actor);
-      return [{ key, card, rows: [{ actor: actor.uuid, token: { actor, name: entry.name } }], does: does(() => ({ actor, entry })), html: initiativeCard(card, { name: entry.name, img: actor.img, skill, avoids: skill.slug === "stealth", scout: scoutedBy(actor) }) }];
+      return [{ key, card, rows: [{ actor: actor.uuid, token: { actor, name: entry.name } }], does: does(() => ({ actor, entry })), html: initiativeCard(card, { name: entry.name, img: actor.img, skill, avoids: skill.slug === "stealth", scout: scoutedBy(actor), before: beforeRoll(actor, entry) }) }];
     });
   }
   const party = explorers().map((actor) => ({ actor, entry: encounterEntry(actor, combat) })).filter(({ entry }) => entry);

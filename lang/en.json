@@ -544,6 +544,10 @@
         "Name": "Roll initiative from a card",
         "Hint": "When a fight starts, each player gets a card above the dock to roll initiative, with Stealth picked for a character who was avoiding notice. The GM sees who still has to roll. Needs the saves, hits and turn reminders."
       },
+      "openingCards": {
+        "Name": "Stances and Rage as a fight starts",
+        "Hint": "After rolling initiative, a player gets a card above the dock with what their character can do for free right then: enter a stance, Rage, Attune, Shift Immanence and others. They can have it happen by itself every fight. Abilities used before the roll are on the card that rolls initiative. Reactions and Rage are left to PF2e Combater where it handles them. Needs the saves, hits and turn reminders."
+      },
       "sinceTurnShow": {
         "Name": "Since your last turn",
         "Hint": "As your character's turn starts, a card above the dock lists the damage and healing it took since its last turn, its new conditions, and what ended. It only says what you could see happen. Needs the saves, hits and turn reminders."
@@ -2585,6 +2589,17 @@
       "Rounds": "{n} rounds",
       "IsBack": "{name} is back",
       "AreBack": "{name} are back"
+    },
+    "Opening": {
+      "Title": "The fight begins",
+      "Stance": "Enter a stance",
+      "InStance": "In {name}",
+      "Initiative": "Initiative",
+      "Before": "Before you roll",
+      "Last": "last fight's choice",
+      "Needs": "needs: {what}",
+      "EveryFight": "Every fight",
+      "EveryFightHint": "Do this by itself whenever you roll initiative"
     },
     "PutAway": {
       "Title": "Put your things away?",

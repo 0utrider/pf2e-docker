@@ -13,6 +13,7 @@ import { readPrompt } from "../foundry/afflictions.js";
 import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
 import { noteRecovery, noteRecoveryRoll } from "../foundry/recovery.js";
 import { canUndo, lost, undoDamage } from "../foundry/dealt.js";
+import { openUnasked } from "../foundry/opening.js";
 import { registerRecharge } from "../foundry/recharge.js";
 import { noteStunned } from "../foundry/stunned.js";
 import { becameOf, chosen, foreseeLife, howOf, leaveOut, registerLife } from "../foundry/life.js";
@@ -42,6 +43,7 @@ import { askEntries } from "./identify.js";
 import { disruptedEntries } from "./flat-check.js";
 import { summaryEntries } from "./fight-summary.js";
 import { noteFightEnd, putAwayEntries } from "./put-away.js";
+import { openingEntries } from "./opening.js";
 import { rechargeEntries } from "./recharge.js";
 import { attachPointing, goToName, nameLink, whose } from "./pointing.js";
 import { nextEntries } from "./next-up.js";
@@ -341,7 +343,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...rechargeEntries(shows, answersFor), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...openingEntries(shows, actsFor, NEWS_FOR), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...rechargeEntries(shows, answersFor), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -894,7 +896,8 @@ export function registerIncoming() {
     void noteRepairRoll(message, userId);
   });
   for (const hook of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "deleteCombatant"]) Hooks.on(hook, () => cards.scheduleRefresh());
-  Hooks.on("updateCombatant", (combatant, changes) => {
+  Hooks.on("updateCombatant", (combatant, changes, _options, userId) => {
+    void openUnasked(combatant, changes, userId).catch((error) => console.warn(`${MODULE_ID} | Starting a fight failed`, error)).finally(() => cards.scheduleRefresh());
     void sustainTurnOver(combatant, changes).then((names) => names.length && ui.notifications.info(say("NotSustained", { names: names.join(", ") })));
     // What it has readied, or prepared, is kept on it.
     if (cards.on && (noteTurnEnd(combatant, changes, answersFor) || changes.flags || "initiative" in changes || "defeated" in changes)) cards.scheduleRefresh();
