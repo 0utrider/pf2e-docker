@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.37.0
 
 - **Stunned goes down by itself.** As a turn starts, Stunned is lowered by the actions it takes, for characters and NPCs, and those actions stay lost for the turn. Stunned that lasts for a time, or comes from an effect, is left alone. The setting **Lower Stunned as a turn starts** turns it off.
 - **Put things away after a fight.** When an encounter ends, each player gets a card to put away what their character still holds, all at once or one at a time. The setting **Ask to put things away after a fight** turns it off.
