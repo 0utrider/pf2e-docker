@@ -283,6 +283,8 @@ class Incoming {
   endKeys = new Map();
   /** When each card that isn't in the chat was first shown. */
   seen = new Map();
+  /** Whether the newest card is drawn first: the cards were moved to the top of the screen. */
+  down = false;
 
   get on() {
     return Boolean(setting("incomingEnabled") && setting("incomingShow"));
@@ -470,16 +472,19 @@ class Incoming {
       // The dock moves, folds and opens its tabs: the cards stay right above it.
       this.follow = setInterval(() => this.place(), FOLLOW);
     }
+    this.spot ??= createCardsPlace(() => (this.spot.down === this.down ? this.place() : this.draw()));
+    this.down = this.spot.down;
     // Loot folds by itself.
     const cards = shown.filter((entry) => !entry.pile).map(({ key, settled, html }) => ({ key, settled, waiting: onlyWaits(html, /data-kind="([^"]*)"/.exec(html)?.[1]) }));
     this.unfolded = openCard(this.unfolded, cards);
     // Seen before: shown again, they don't open by themselves.
     for (const { key } of waiting) this.unfolded.seen.add(key);
     const folded = shown.map((entry) => (entry.pile || entry.key === this.unfolded.open ? null : { main: mainButton(entry.html) }));
-    const more = moreLine(waiting.length, this.everything);
-    const look = more + shown.map((entry, at) => `${entry.html}${folded[at] ? "<!-- folded -->" : ""}`).join("");
+    const more = moreLine(waiting.length, this.everything, this.down);
+    const stack = (parts) => (this.down ? [more, ...parts].reverse() : [more, ...parts]).join("");
+    const look = stack(shown.map((entry, at) => `${entry.html}${folded[at] ? "<!-- folded -->" : ""}`));
     if (look !== this.html || !this.box.childElementCount) {
-      this.write(more + shown.map((entry) => entry.html).join(""), folded);
+      this.write(stack(shown.map((entry) => entry.html)), folded);
       this.html = look;
     }
     this.box.classList.toggle("docker-in-points", Boolean(setting("cardOutlines")));
@@ -489,7 +494,8 @@ class Incoming {
 
   /** The cards, in the order of `shown`. */
   get articles() {
-    return [...this.box.children].filter((el) => el.matches("article"));
+    const drawn = [...this.box.children].filter((el) => el.matches("article"));
+    return this.down ? drawn.reverse() : drawn;
   }
 
   /** Draws the cards, leaving a list scrolled to where it was and the keyboard on the button it was on. */
@@ -502,7 +508,6 @@ class Incoming {
     const card = action ? idOf(at) : null;
     const onMore = at?.matches(".docker-in-more");
     this.box.innerHTML = html;
-    this.spot ??= createCardsPlace(() => this.place());
     this.spot.attach(this.box);
     this.articles.forEach((el, index) => folded[index] && fold(el, folded[index].main));
     for (const list of lists()) list.scrollTop = scrolled.get(idOf(list)) ?? 0;
@@ -662,8 +667,8 @@ class Incoming {
   }
 }
 
-/** Above the cards when `n` more wait than there is room for: shows them, or folds them away again. */
-export const moreLine = (n, open) => (n ? `<button type="button" class="docker-in-more" aria-expanded="${open}"><i class="fa-solid fa-chevron-${open ? "down" : "up"}" inert></i>${esc(open ? say("Fewer") : say("More", { n }))}</button>` : "");
+/** Beyond the oldest card when `n` more wait than there is room for: shows them, or folds them away again. `down`: that is below them. */
+export const moreLine = (n, open, down = false) => (n ? `<button type="button" class="docker-in-more" aria-expanded="${open}"><i class="fa-solid fa-chevron-${open === down ? "up" : "down"}" inert></i>${esc(open ? say("Fewer") : say("More", { n }))}</button>` : "");
 
 /** The cards there is room for, oldest first: those with nothing left to do but undo give way. */
 export function foremost(entries) {

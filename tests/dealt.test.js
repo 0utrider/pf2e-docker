@@ -169,6 +169,8 @@ test("cards there is no room for are counted, and nothing is said when there are
   assert.equal(moreLine(0, false), "");
   assert.match(moreLine(2, false), /aria-expanded="false".*More\(2\)/);
   assert.match(moreLine(2, true), /aria-expanded="true".*Fewer/);
+  // It points to where the others are, or go: above the cards, or below them at the top of the screen.
+  assert.deepEqual([[false, false], [true, false], [false, true], [true, true]].map((how) => /chevron-(\w+)/.exec(moreLine(2, ...how))[1]), ["up", "down", "down", "up"]);
 });
 
 test("a shield raised after the hit can't block it", () => {

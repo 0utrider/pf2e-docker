@@ -38,7 +38,7 @@ export function createCardsPlace(onMove) {
   const grab = (event, sizes) => {
     if (event.button !== 0 || !box) return;
     const rect = box.getBoundingClientRect();
-    drag = { sizes, corner: { h: "left", x: Math.round(rect.left), v: "top", y: Math.round(rect.top) }, dx: event.clientX - rect.left, dy: event.clientY - rect.top, x: event.clientX, y: event.clientY, width: rect.width, spot, scale };
+    drag = { sizes, down: spot?.v === "top", corner: { h: "left", x: Math.round(rect.left), v: "top", y: Math.round(rect.top) }, dx: event.clientX - rect.left, dy: event.clientY - rect.top, x: event.clientX, y: event.clientY, width: rect.width, spot, scale };
     event.preventDefault();
   };
   grip.addEventListener("pointerdown", (event) => grab(event, false));
@@ -103,6 +103,8 @@ export function createCardsPlace(onMove) {
     },
     /** Where the cards go, or null: above the dock. */
     at: (size) => (spot ? placeAt(spot, size, view()) : null),
+    /** Whether they are kept by the top of the window, the newest first then. Not changed while they are dragged. */
+    get down() { return drag ? drag.down : spot?.v === "top"; },
     /** Whether the handle has no room above cards this far from the top. */
     high: (top) => top < GRIP * scale,
   };

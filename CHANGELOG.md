@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Cards you moved to the top of the screen now go from top to bottom.** The newest is on top, older ones go down below it, and "more waiting" is at the bottom. In the lower half of the screen, and above the dock, the newest stays at the bottom.
+
 ## 1.34.0
 
 - **Flat checks on the attack's card.** A Strike from the dock at a concealed or hidden target rolls its flat check along with it, and one card shows both. If the check fails, the hit is crossed out and there is no damage to roll.

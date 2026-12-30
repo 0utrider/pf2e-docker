@@ -33,6 +33,7 @@ test("a drag is kept, a click isn't, and a double-click puts them back", () => {
     const place = createCardsPlace(() => {});
     place.attach(box);
     assert.equal(place.at(size), null, "above the dock until moved");
+    assert.equal(place.down, false);
     fire("pointerdown", 700, 495);
     fire("pointermove", 702, 496);
     fire("pointerup");
@@ -41,10 +42,13 @@ test("a drag is kept, a click isn't, and a double-click puts them back", () => {
     fire("pointermove", 200, 75);
     assert.deepEqual(place.at(size), { left: 100, top: 80 });
     assert.equal(stored[KEY], undefined, "not before it is let go");
+    assert.equal(place.down, false, "nor are they turned around under the pointer");
     fire("pointerup");
+    assert.equal(place.down, true, "at the top: the newest first");
     assert.deepEqual(JSON.parse(stored[KEY]), { h: "left", x: 100, v: "top", y: 80 });
     assert.deepEqual(createCardsPlace(() => {}).at(size), { left: 100, top: 80 }, "after a reload");
     fire("dblclick");
+    assert.equal(place.down, false);
     assert.equal(stored[KEY], undefined);
     assert.equal(place.at(size), null);
     // The corner grip: above the dock, half of a change goes to each side.
