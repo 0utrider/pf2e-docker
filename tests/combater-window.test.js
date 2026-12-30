@@ -9,16 +9,20 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, DELAY * 4));
 function setup({ docked = true, settings = {} } = {}) {
   const hooks = {};
   const call = (name, ...args) => (hooks[name] ?? []).forEach((fn) => fn(...args));
-  const state = { docked };
+  const state = { docked, on: true };
+  const body = new Set();
+  const flip = (set) => ({ toggle: (name, on) => (on ? set.add(name) : set.delete(name)) });
+  globalThis.document = { body: { classList: flip(body) } };
   globalThis.Hooks = { on: (name, fn) => (hooks[name] ??= []).push(fn), callAll: call };
   globalThis.game = {
     modules: { get: (id) => (id === "pf2e-combater" ? { active: true, api: { turn: { planTools: () => null } } } : null) },
     settings: { get: (_m, key) => settings[key] ?? true },
   };
-  registerCombaterWindow({ dockShows: () => state.docked, delay: DELAY });
+  registerCombaterWindow({ dockShows: () => state.docked, dockOn: () => state.on, delay: DELAY });
   const open = (refreshSource, over = {}) => {
     const classes = new Set();
-    const panel = { refreshSource, closed: 0, element: { classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) } }, close: async () => { panel.closed += 1; }, hidden: () => classes.has("docker-aside"), ...over };
+    const panel = { refreshSource, closed: 0, element: { classList: flip(classes) }, close: async () => { panel.closed += 1; }, hidden: () => body.has("docker-combater-aside") && !classes.has("docker-asked"), ...over };
+    if (over.before) panel.hiddenBefore = panel.hidden();
     call("renderCombaterPanel", panel);
     return panel;
   };
@@ -43,6 +47,24 @@ test("a window the user opened stays, also when the next turn refreshes it", asy
   await settled();
   assert.equal(panel.hidden(), false);
   assert.equal(panel.closed, 0);
+});
+
+test("it is hidden before it is even drawn, and while the dock still looks for the turn's creature", async () => {
+  const { open, state, call } = setup({ docked: false });
+  call("updateCombat");
+  const panel = open("combat-turn", { before: true });
+  assert.equal(panel.hiddenBefore, true);
+  assert.equal(panel.hidden(), true);
+  state.docked = true;
+  await settled();
+  assert.equal(panel.closed, 1);
+});
+
+test("a dock that is turned off holds nothing back", () => {
+  const { open, state, call } = setup({ docked: false });
+  state.on = false;
+  call("updateCombat");
+  assert.equal(open("combat-turn").hidden(), false);
 });
 
 test("without the dock the window stays, and goes once the dock appears", async () => {

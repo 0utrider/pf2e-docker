@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **PF2e Combater's window no longer flashes when a turn starts.** While the dock stands in for it, the window is now hidden before it is drawn. One you open yourself still shows and stays.
+- **A new look for the fight summary in chat.** Each character has a row with their portrait, a bar for the damage they dealt, and what they took, healed and crit. Before, names and words could break in the middle.
+
 ## 1.34.1
 
 - **Cards you moved to the top of the screen now go from top to bottom.** The newest is on top, older ones go down below it, and "more waiting" is at the bottom. In the lower half of the screen, and above the dock, the newest stays at the bottom.

@@ -1,5 +1,5 @@
 /* PF2e Docker. Sits over the canvas, so it keeps one dark look in both Foundry themes. */
-#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade {
+#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card {
   --docker-ink: #0d1016;
   --docker-panel: #151a23;
   --docker-panel-2: #1f2632;
@@ -34,7 +34,7 @@
 }
 
 /* the same in plain greys */
-.docker-charcoal :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-charcoal :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #0e0e10;
   --docker-panel: #19191b;
   --docker-panel-2: #262629;
@@ -52,7 +52,7 @@
 }
 
 /* crimson: Pathfinder red */
-.docker-crimson :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-crimson :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #140b0b;
   --docker-panel: #1f1112;
   --docker-panel-2: #2b1719;
@@ -79,7 +79,7 @@
 }
 
 /* verdant: forest green */
-.docker-verdant :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-verdant :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #0b120d;
   --docker-panel: #132017;
   --docker-panel-2: #1c2c21;
@@ -106,7 +106,7 @@
 }
 
 /* midnight: deep indigo */
-.docker-midnight :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-midnight :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #090b1a;
   --docker-panel: #10142b;
   --docker-panel-2: #191e3b;
@@ -133,7 +133,7 @@
 }
 
 /* ember: forge brown */
-.docker-ember :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-ember :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #140d07;
   --docker-panel: #20160d;
   --docker-panel-2: #2c1f13;
@@ -160,7 +160,7 @@
 }
 
 /* arcane: wizard violet */
-.docker-arcane :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-arcane :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #110a17;
   --docker-panel: #1b1124;
   --docker-panel-2: #261932;
@@ -187,7 +187,7 @@
 }
 
 /* glacier: icy teal */
-.docker-glacier :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-glacier :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #081216;
   --docker-panel: #0f1d22;
   --docker-panel-2: #172930;
@@ -214,7 +214,7 @@
 }
 
 /* starfield: Starfinder cyan */
-.docker-starfield :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-starfield :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #05080d;
   --docker-panel: #0b1119;
   --docker-panel-2: #121b27;
@@ -241,7 +241,7 @@
 }
 
 /* abyssal: near-black sea */
-.docker-abyssal :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-abyssal :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #050606;
   --docker-panel: #0b0d0d;
   --docker-panel-2: #131717;
@@ -268,7 +268,7 @@
 }
 
 /* parchment: light, for bright maps */
-.docker-parchment :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-parchment :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #e4d6b6;
   --docker-panel: #f1e6cc;
   --docker-panel-2: #e8dab9;
@@ -295,7 +295,7 @@
 }
 
 /* contrast: black and white, easiest to read */
-.docker-contrast :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
+.docker-contrast :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) {
   --docker-ink: #000000;
   --docker-panel: #000000;
   --docker-panel-2: #141414;
@@ -322,7 +322,7 @@
 }
 
 /* parchment is light: the kinds' own colours and a few dark-only touches go deeper to read on it */
-.docker-parchment :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) .docker-k-strikes, .docker-parchment .docker-k-strikes { --k: #a3263a; }
+.docker-parchment :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-tip, .docker-rk-tip, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade, .docker-fight-card) .docker-k-strikes, .docker-parchment .docker-k-strikes { --k: #a3263a; }
 .docker-parchment .docker-k-actions { --k: #136b80; }
 .docker-parchment .docker-k-spells { --k: #7a2fa0; }
 .docker-parchment .docker-k-inventory { --k: #8a4b14; }
@@ -1763,7 +1763,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-info .docker-info-last b { font-weight: 400; color: var(--docker-muted); }
 
 /* PF2e Combater's own window, while the dock shows the turn (combater-window.js) */
-.docker-aside { visibility: hidden !important; pointer-events: none !important; }
+.docker-combater-aside #pf2e-combater-panel:not(.docker-asked) { visibility: hidden !important; pointer-events: none !important; transition: none !important; }
 
 /* clock: one line in a fight; left of PF2e's effect icons */
 #pf2e-docker-clock { top: calc(var(--docker-top, 0px) + 8px); right: var(--docker-clock-right, 378px); }
@@ -2794,7 +2794,37 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-fs-facts { display: grid; gap: 6px; }
 .docker-fs-facts > span { display: flex; align-items: baseline; gap: 7px; }
 .docker-fs-facts > span > i { flex: none; width: 16px; text-align: center; }
-.docker-fight-post :is(th, td):not(:first-child) { text-align: right; }
+/* posted in the chat: the card's look, on a panel of its own in the message */
+.chat-message .docker-fight-card { margin: 4px 0 2px; overflow: hidden; border: 1px solid var(--docker-line-hi); border-top: 3px solid var(--docker-brass); border-radius: 9px; background: var(--docker-panel); color: var(--docker-fg); font: 14px/1.25 var(--font-sans, "Signika", sans-serif); text-shadow: none; word-break: normal; overflow-wrap: break-word; }
+.chat-message .docker-fight-card header { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 11px; border: 0; border-bottom: 1px solid var(--docker-line); background: linear-gradient(90deg, color-mix(in srgb, var(--docker-brass) 20%, #0000), #0000 75%); }
+.docker-fight-card header > i { font-size: 20px; color: var(--docker-brass); }
+.docker-fight-card header > div { display: grid; gap: 1px; min-width: 0; }
+.docker-fight-card header b { font-size: 17px; line-height: 1.15; }
+.docker-fight-card header small { font-size: 12.5px; color: var(--docker-muted); }
+.chat-message .docker-fight-card ul { display: grid; gap: 9px; margin: 0; padding: 10px 11px; list-style: none; }
+.chat-message .docker-fight-card li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 9px; align-items: center; margin: 0; padding: 0; }
+.chat-message .docker-fight-card li > img { width: 36px; height: 36px; margin: 0; border: 1px solid var(--docker-line-hi); border-radius: 7px; background: var(--docker-ink); object-fit: cover; object-position: top; }
+.docker-fc-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.docker-fc-line > bdi { min-width: 0; font-weight: 600; }
+.docker-fc-line > span { flex: none; font-size: 12px; color: var(--docker-muted); }
+.docker-fc-line b { font-size: 16px; color: var(--docker-fg); font-variant-numeric: tabular-nums; }
+.docker-fc-bar { height: 6px; margin: 3px 0; overflow: hidden; border-radius: 3px; background: var(--docker-track); }
+.docker-fc-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--docker-brass); }
+.docker-fc-more { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 12.5px; color: var(--docker-muted); }
+.docker-fight-card .docker-fs-bad { color: var(--docker-bad); }
+.docker-fight-card .docker-fs-good { color: var(--docker-good); }
+.docker-fight-card .docker-fs-warn { color: var(--docker-warn); }
+.docker-fight-card .docker-fs-brass { color: var(--docker-brass); }
+.chat-message .docker-fight-card footer { display: grid; gap: 5px; margin: 0; padding: 8px 11px 9px; border: 0; border-top: 1px solid var(--docker-line); background: var(--docker-panel-2); }
+.chat-message .docker-fight-card footer p { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 13px; }
+.docker-fight-card footer p > i { flex: none; width: 16px; text-align: center; }
+/* the plain table that was posted before */
+.chat-message .docker-fight-post { width: 100%; margin: 6px 0 8px; border: 0; border-collapse: collapse; background: none; table-layout: auto; }
+.chat-message .docker-fight-post :is(thead, tbody, tr) { border: 0; background: none; }
+.chat-message .docker-fight-post :is(th, td) { width: auto; padding: 4px 6px; border: 0; background: none; text-align: end; vertical-align: middle; word-break: normal; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+.chat-message .docker-fight-post th { padding-top: 0; font-size: 0.85em; font-weight: 600; opacity: 0.75; }
+.chat-message .docker-fight-post :is(th, td):first-child { width: 100%; padding-inline-start: 0; text-align: start; overflow-wrap: break-word; }
+.chat-message .docker-fight-post tbody tr { border-top: 1px solid color-mix(in srgb, currentColor 22%, #0000); }
 
 /* the GM's damage card: hit points now and after, then full, half and double */
 .docker-in-card[data-kind="dealt"] { --b: var(--docker-bad); min-width: min(400px, 100%); }

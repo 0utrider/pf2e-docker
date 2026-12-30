@@ -73,6 +73,18 @@ test("players are told neither the difficulty, the XP nor a name they don't know
   assert.match(all, /Seoni in round 3/);
 });
 
+test("in the chat only what there is a number for is said, and the bars go by the most damage", () => {
+  const shown = openReport(REPORT);
+  const rows = shown.rows.map((one) => ({ ...one, dealt: 5, taken: 3, healed: 0, crits: 0 }));
+  const post = summaryPost({ ...shown, rows }, true);
+  assert.equal(post.match(/<li>/g).length, rows.length);
+  assert.doesNotMatch(post, /Healed|Crits/);
+  const best = summaryPost({ ...shown, rows: [{ ...rows[0], healed: 4 }, { ...rows[0], dealt: 20 }] }, true);
+  assert.equal(best.match(/Healed/g).length, 1);
+  assert.deepEqual(best.match(/width:[\d.]+%/g), ["width:25.0%", "width:100.0%"]);
+  assert.doesNotMatch(summaryPost(shown, false), /<li>/);
+});
+
 test("the GM's card has all of it, and only the highlights without the table", () => {
   const card = summaryCard({ id: "x" }, REPORT, { gm: true, table: true, shown: false, xp: 120 });
   assert.match(card, /120 XP[\s\S]*docker-fs-table[\s\S]*Show to players/);

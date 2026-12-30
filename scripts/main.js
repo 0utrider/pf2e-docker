@@ -170,7 +170,7 @@ Hooks.once("ready", () => {
   // Hidden for good, also when the dock is turned off.
   if (setting("hideMacroBar")) document.body.classList.add("docker-hide-hotbar");
   const dockShows = () => setting("dockShow") && Boolean(Dock.instance?.actor);
-  if (setting("dockEnabled")) registerCombaterWindow({ dockShows });
+  if (setting("dockEnabled")) registerCombaterWindow({ dockShows, dockOn: () => setting("dockShow") });
   const dock = setting("dockEnabled") ? registerDock() : null;
   if (dock) {
     registerRanges(dock);

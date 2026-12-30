@@ -41,11 +41,17 @@ export function summaryCard(card, report, { gm, table, shown, xp }) {
   return `<article class="docker-in-card${gm ? "" : " docker-in-mine"}" data-kind="summary" data-card="${esc(card.id)}"><div class="docker-in-row"><i class="fa-solid fa-flag-checkered docker-fs-flag" inert></i><div class="docker-in-name"><b>${esc(titleOf(report))}</b><small>${esc(aboutOf(report))}</small></div>${xp ? `<span class="docker-in-chip">${esc(say("Xp", { n: xp }))}</span>` : ""}${act("dismiss", icon("xmark"), "docker-in-x", tipName(inCards("Dismiss")))}</div>${table ? tableHtml(report.rows) : ""}${factsHtml(factsOf(report))}${does}</article>`;
 }
 
+/** One member in the chat's card: the damage as a bar, then what else there is to say. The chat is too narrow for columns. */
+function memberHtml(one, most) {
+  const more = COLUMNS.filter((key) => one[key]).map((key) => `<span>${esc(say(key))} <b class="${TONES[key] ? `docker-fs-${TONES[key]}` : "docker-fs-brass"}">${one[key]}</b></span>`).join("");
+  return `<li>${one.img ? `<img src="${esc(stillImage(one.img))}" alt="">` : "<span></span>"}<div><div class="docker-fc-line"><bdi>${esc(one.name)}</bdi><span><b>${one.dealt || "–"}</b> ${esc(say("Dealt"))}</span></div><div class="docker-fc-bar"><i style="width:${((one.dealt / most) * 100).toFixed(1)}%"></i></div>${more ? `<div class="docker-fc-more">${more}</div>` : ""}</div></li>`;
+}
+
 /** The same as a chat message, with what everyone may know. */
 export function summaryPost(report, table) {
-  const heads = ["dealt", ...COLUMNS];
-  const body = table ? `<table class="docker-fight-post"><thead><tr><th></th>${heads.map((key) => `<th>${esc(say(key))}</th>`).join("")}</tr></thead><tbody>${report.rows.map((one) => `<tr><td>${esc(one.name)}</td>${heads.map((key) => `<td>${one[key] || "–"}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "";
-  return `<h3>${esc(titleOf(report))}</h3><p>${esc(aboutOf(report))}</p>${body}${factsOf(report).map((fact) => `<p><strong>${esc(fact.name)}:</strong> ${esc(fact.text)}</p>`).join("")}`;
+  const most = Math.max(1, ...report.rows.map(({ dealt }) => dealt));
+  const facts = factsOf(report).map((fact) => `<p><i class="fa-solid fa-${fact.icon} docker-fs-${fact.tone}"></i><span><b>${esc(fact.name)}:</b> ${esc(fact.text)}</span></p>`).join("");
+  return `<div class="docker-fight-card"><header><i class="fa-solid fa-flag-checkered"></i><div><b>${esc(titleOf(report))}</b><small>${esc(aboutOf(report))}</small></div></header>${table && report.rows.length ? `<ul>${report.rows.map((one) => memberHtml(one, most)).join("")}</ul>` : ""}${facts ? `<footer>${facts}</footer>` : ""}</div>`;
 }
 
 export function summaryEntries(shows, now = Date.now()) {
