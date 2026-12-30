@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.38.0
 
 - **Recharging abilities.** After an ability such as a Breath Weapon, the dock dims it and counts the rounds until it can be used again. Clicking it still works, with a warning.
   - The GM can right-click it to change the rounds or make it ready, and gets a card as the creature's turn starts and it is back.
