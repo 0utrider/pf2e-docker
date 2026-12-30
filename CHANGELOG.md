@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.35.0
 
 - **A card for fast healing and regeneration.** When a turn starts with either, a card above the dock shows how much it heals and the hit points before and after, with one click to heal and Undo. For regeneration it also says what deactivates it.
   - Players get it for their own characters, the GM for everyone else. A creature at full Hit Points gets none.
