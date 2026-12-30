@@ -10,10 +10,10 @@ const bonusIn = (label) => Number(String(label ?? "").replace("−", "-").match(
 const reachOf = (actor, weapon) => actor.getReach?.({ action: "attack", ...(weapon ? { weapon } : {}) }) ?? 5;
 
 // "+1 Striking Longsword" beside a roll reads as more numbers, so it is just the Longsword.
-const strikeName = (strike) => (/^\+\d/.test(strike.label) && strike.item?._source?.name) || strike.label;
+export const strikeName = (strike) => (/^\+\d/.test(strike.label) && strike.item?._source?.name) || strike.label;
 
 /** How a strike reaches the target: { penalty }, or null when it doesn't. */
-function reaches(from, target, item, actionIndex) {
+export function reaches(from, target, item, actionIndex) {
   const check = rangeCheck(from, { item, ...(actionIndex === undefined ? {} : { actionIndex }) }, target);
   if (check) return check.inRange ? { penalty: Math.abs(check.penalty) || 0 } : null;
   return from.distanceTo(target) <= reachOf(from.actor, item) ? { penalty: 0 } : null;

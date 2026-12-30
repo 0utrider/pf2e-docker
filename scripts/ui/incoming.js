@@ -4,29 +4,37 @@
 // has to do with rolls follows from the chat (foundry/incoming.js).
 import { I18N, MODULE_ID } from "../constants.js";
 import { basicShare, blockedDamage, cardDone, dieNeeded, keeps, saveOf, stepOf, stillUp, undecided } from "../domain/incoming.js";
-import { leftToDo, lineStep } from "../domain/end-turn.js";
+import { endKey, leftToDo, lineStep } from "../domain/end-turn.js";
 import { mainButton, onlyWaits, openCard } from "../domain/fold.js";
 import { signed } from "../foundry/actor-data.js";
-import { blockingShield, casterName, damageOf, damageRoller, incoming, keepTargets, reactionSpent, targetArea, readSaves, reroll, rerollsOf, rollDamage, rollSave, rollersOf, seesDc, seesDegree, shieldBlock, takeDamage } from "../foundry/incoming.js";
+import { blockingShield, casterName, damageOf, damageRoller, incoming, keepSplashed, keepTargets, reactionSpent, targetArea, readSaves, reroll, rerollsOf, rollDamage, rollSave, rollersOf, seesDc, seesDegree, shieldBlock, takeDamage } from "../foundry/incoming.js";
 import { automated, calm, canBeHelped, noteTurnEnd, settleLine } from "../foundry/end-turn.js";
 import { readPrompt } from "../foundry/afflictions.js";
 import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
 import { noteRecovery, noteRecoveryRoll } from "../foundry/recovery.js";
 import { canUndo, lost, undoDamage } from "../foundry/dealt.js";
+import { hpAfter } from "../foundry/iwr.js";
 import { conditionsFor, giveCondition, openConditions, takeBackConditions } from "../foundry/save-results.js";
+import { MAX_AGE, noteAttack } from "../foundry/attacks.js";
 import { noteEscapeRoll } from "../foundry/escape.js";
+import { noteMove, noteProvoking } from "../foundry/reactions.js";
 import { registerSince } from "../foundry/since.js";
 import { registerAid } from "../foundry/held-actions.js";
 import { noteRepairRoll, registerRepair } from "../foundry/repair.js";
 import { setting, playersUseDocker, usesDocker } from "../settings.js";
 import { breakEntries } from "./break.js";
-import { dealtCard, dealtState, dealtView } from "./dealt.js";
+import { about as aboutDamage, cardName, dealtCard, dealtState, dealtView, forecast, foresee, forgetForecasts, mainText, over, overView, owedCard, rolledShort } from "./dealt.js";
+import { attackEntries } from "./attacks.js";
+import { createCardsPlace } from "./cards-place.js";
 import { esc } from "./dock-view.js";
 import { escapeEntries } from "./escape.js";
 import { exploringEntries } from "./exploring.js";
+import { downedFoes, fightOverEntries } from "./fight-over.js";
 import { hazardClick, hazardEntries, withdraw } from "./hazard.js";
 import { aidEntries, readyEntries, readyList, readyPanel } from "./held-actions.js";
 import { askEntries } from "./identify.js";
+import { nextEntries } from "./next-up.js";
+import { reactionEntries } from "./reactions.js";
 import { refocusEntries, repairEntries } from "./repair.js";
 import { skillEntries } from "./skill-results.js";
 import { noteMelee, noteTarget } from "../foundry/skill-results.js";
@@ -46,11 +54,15 @@ const NEWS_FOR = 20000;
 const turnNow = () => (game.combat?.started ? `${game.combat.id}:${game.combat.round}:${game.combat.combatant?.id}` : null);
 const FOLLOW = 200;
 const MAX_CARDS = 3;
-const REMINDERS = ["Recovery", "Aid", "Ready", "Break", "Initiative"];
+const REMINDERS = ["Damage", "Recovery", "Aid", "Ready", "Break", "Initiative", "Reaction"];
 // How long another module gets to do its part before the card offers it.
 const AUTOMATION = 5000;
+// How long a player gets to take their damage before the GM is told it waits.
+const OWED = 10000;
 const GAP = 8;
-const SHARES = { 1: "Full", 0.5: "Half", 2: "Double" };
+const OTHERS = ["HalfOf", "DoubleOf"];
+/** The buttons for a save's damage: what its result leaves, or all of it when that isn't known, then half and double that. */
+const sharesOf = (own) => [own ?? 1, (own ?? 1) / 2, (own ?? 1) * 2];
 const REROLL_ICONS = { "hero-points": "hand-sparkles", "mythic-points": "star" };
 const GOOD = new Set(["success", "criticalSuccess"]);
 
@@ -98,7 +110,7 @@ export function playerCard(card, row, view) {
     const conditions = view.conditions ?? [];
     does = degree(row.save, view.known);
     if (step === "wait") does += `<small>${esc(say("Waiting"))}</small>`;
-    if (step === "take") does += view.amounts.map(({ share, total }) => button("take", esc(say(`Take.${SHARES[share]}`, { n: total ?? "" })), { cls: "docker-in-go", attrs: `data-share="${share}"` })).join("");
+    if (step === "take") does += view.amounts.map(({ share, total }, at) => button("take", at ? esc(say(OTHERS[at - 1], { n: total ?? "" })) : `${icon("droplet")}${esc(mainText(total ?? ""))}`, { cls: at ? "docker-in-other" : "docker-in-go", attrs: `data-share="${share}"` })).join("");
     if (step === "done" && !conditions.length && !undecided(card, row, { rerolls: view.rerolls.length > 0, known: view.known })) does += `<small>${esc(view.stage || say(row.taken ? "Taken" : save.basic ? "Unharmed" : "Rolled"))}</small>`;
     const open = !conditions.length && undecided(card, row, { rerolls: view.rerolls.length > 0, known: view.known });
     const left = ({ resource, left: n }) => say(`Left.${resource}.${n === 1 ? "One" : "Many"}`, { n });
@@ -106,31 +118,34 @@ export function playerCard(card, row, view) {
     if (open) does += `${button("dismiss", esc(say("Keep")))}<small>${esc(view.rerolls.map(left).join(" · "))}</small>`;
     does += conditionsHtml(conditions, row.actor) + (view.undoable ? undoButton(row.actor) : "");
   }
-  return `<article class="docker-in-card docker-in-mine" data-kind="save" data-card="${esc(card.id)}" data-actor="${esc(row.actor)}">${head(card, about, `<span class="docker-in-chip">${esc(asks(save, view.dc))}</span>`)}<div class="docker-in-row">${does}</div></article>`;
+  return `<article class="docker-in-card docker-in-mine" data-kind="save" data-card="${esc(card.id)}" data-actor="${esc(row.actor)}">${head(card, about, `<span class="docker-in-chip">${esc(asks(save, view.dc))}</span>`)}${step === "take" && view.known && save.basic ? forecast(view.amounts[0]) : ""}<div class="docker-in-row">${does}</div></article>`;
 }
 
-/** A hit that a raised shield can block. `view`: { caster, name, shield, spent }; no `shield` once it is taken. */
+/** A hit that a raised shield can block. `view`: { caster, name, shield, spent, shares, after, over }: `shares` as foresee() has them, `after` the hit points left after losing so much; once it is taken no `shield`, but `over`. */
 export function hitCard(hit, view) {
-  let does = `<small>${esc(say("Taken"))}</small>`;
+  let does;
   if (!hit.taken) {
-    const { left, shieldHp, fate } = blockedDamage(hit.total, view.shield);
-    does = [
+    const [full, ...others] = view.shares;
+    const { left, shieldHp, fate } = blockedDamage(full.total, view.shield);
+    does = `${forecast({ ...full, hp: full.hp && { ...full.hp, then: view.after(left) } })}<div class="docker-in-row">${[
       button("block", `${icon("shield-halved")}${esc(say("Block", { n: left }))}`, { cls: "docker-in-go", attrs: `data-tooltip="${esc(say("BlockHint", { shield: view.shield.name }))}"` }),
-      button("unblocked", esc(say("Take.Full", { n: hit.total }))),
+      button("unblocked", esc(mainText(full.total)), { attrs: 'data-share="1"' }),
+      ...others.map(({ share, total }, at) => button("unblocked", esc(say(OTHERS[at], { n: total })), { cls: "docker-in-other", attrs: `data-share="${share}"` })),
+    ].join("")}</div><div class="docker-in-row">${[
       `<small>${esc(say("ShieldHp", { hardness: view.shield.hardness, from: view.shield.hp, to: shieldHp }))}</small>`,
       fate ? `<b class="docker-in-bad">${esc(say(`Shield${fate}`))}</b>` : "",
       view.spent ? `<em>${esc(say("ReactionSpent"))}</em>` : "",
-    ].join("");
-  }
-  const about = view.caster ? say("At", { who: view.caster, target: view.name }) : view.name;
-  return `<article class="docker-in-card docker-in-mine" data-kind="hit" data-card="${esc(hit.id)}" data-actor="${esc(hit.actor)}">${head({ ...hit, name: hit.name || say("AHit") }, about, `<span class="docker-in-chip">${esc(say("Damage", { n: hit.total }))}</span>`)}<div class="docker-in-row">${does}</div></article>`;
+    ].join("")}</div>`;
+  } else does = view.over ? over(view.over) : `<div class="docker-in-row"><small>${esc(say("Taken"))}</small></div>`;
+  const about = say("At", { who: view.caster || say("AHit"), target: view.name });
+  return `<article class="docker-in-card docker-in-mine" data-kind="hit" data-target="${esc(view.name)}" data-card="${esc(hit.id)}" data-actor="${esc(hit.actor)}">${head({ ...hit, name: hit.name || say("AHit") }, about, `<span class="docker-in-chip">${esc(view.rolled ?? say("Damage", { n: hit.total }))}</span>`)}${does}</article>`;
 }
 
 const TYPE_ICONS = { fire: "fire", bleed: "droplet", acid: "flask", cold: "snowflake", electricity: "bolt", poison: "skull-crossbones", mental: "brain", sonic: "volume-high", force: "sparkles", vitality: "sun", void: "skull", spirit: "ghost" };
 const typeName = (type) => (CONFIG.PF2E.damageTypes?.[type] ? game.i18n.localize(CONFIG.PF2E.damageTypes[type]) : type ?? "");
 
 /** One persistent damage: what is left of it, or how it went. `auto`: { damage, check } another module is about to do. */
-function endLine(line, auto) {
+function endLine(line, auto, gm) {
   const step = lineStep(line);
   const name = `${esc(typeName(line.type))} ${esc(line.taken ? "" : line.formula)}`;
   const attrs = `data-line="${esc(line.id)}"`;
@@ -139,7 +154,7 @@ function endLine(line, auto) {
   const result = line.check ? `<b class="${GOOD.has(line.check.outcome) ? "docker-in-good" : "docker-in-bad"}">${esc(say(GOOD.has(line.check.outcome) ? "Ends" : "GoesOn", { n: line.check.total }))}</b>` : step === "done" ? `<b class="docker-in-good">${esc(say("Gone"))}</b>` : "";
   let does = "";
   if (step === "take" ? !auto.damage : step === "check" && !auto.check) {
-    const text = step === "check" ? say("RollFlat") : checks ? say("TakeAndRoll", { n: line.total }) : say("Take.Full", { n: line.total });
+    const text = step === "check" ? say("RollFlat") : checks ? say(gm ? "ApplyAndRoll" : "TakeAndRoll", { n: line.total }) : mainText(line.total);
     does = button("settle", `${checks ? icon("dice-d20") : ""}${esc(text)}`, { cls: "docker-in-go", attrs });
     if (checks && canBeHelped(line)) does += button("helped", esc(say("Helped")), { attrs: `${attrs} data-tooltip="${esc(say("HelpedHint"))}"` });
   }
@@ -149,7 +164,7 @@ function endLine(line, auto) {
 /** What the end of a turn leaves to do. `view`: { name, auto, all }: `all` adds the GM's button for everything at once. */
 export function endCard(card, view) {
   const { fright } = card;
-  const lines = card.lines.map((line) => endLine(line, view.auto));
+  const lines = card.lines.map((line) => endLine(line, view.auto, view.all));
   if (fright) {
     const settled = fright.now !== undefined;
     const does = settled ? `<b class="docker-in-good">${esc(fright.now ? say("NowAt", { n: fright.now }) : say("Gone"))}</b>` : button("calm", esc(fright.to ? say("LowerTo", { n: fright.to }) : say("EndIt")));
@@ -175,8 +190,14 @@ const leftFor = (card, row, conditions = []) => [...(stepOf(card, row) === "take
 
 /** One creature that rolled, with what its result does. `about`: { img, conditions, amounts, took, undoable }. */
 function resultRow(card, row, name, about) {
-  const takes = stepOf(card, row) === "take" ? about.amounts.map(({ share, total }) => button("takeRow", esc(share === 1 || about.amounts.length === 1 ? say("Take.Full", { n: total ?? "" }) : say(share === 2 ? "DoubleOf" : "HalfOf", { n: total ?? "" })), { cls: "docker-in-go", attrs: `data-row="${esc(row.actor)}" data-share="${share}"` })).join("") : "";
-  return `<div class="docker-in-row docker-in-who docker-in-result">${picture(about.img)}<span>${esc(name)}<small>${degree(row.save, true)}</small></span><div class="docker-in-does">${takes}${tookHtml(about.took)}${conditionsHtml(about.conditions, row.actor)}${about.undoable ? undoButton(row.actor) : ""}</div></div>`;
+  const takes = stepOf(card, row) === "take" ? about.amounts.map(({ share, total }, at) => {
+    const attrs = `data-row="${esc(row.actor)}" data-share="${share}"`;
+    const text = at ? esc(say(OTHERS[at - 1], { n: total ?? "" })) : "";
+    return at ? button("takeRow", at === 1 ? "½" : "×2", { cls: "docker-in-small docker-in-other", attrs: `${attrs} aria-label="${text}" data-tooltip="${text}"` }) : button("takeRow", esc(mainText(total ?? "")), { cls: "docker-in-go", attrs });
+  }).join("") : "";
+  const [what] = about.amounts;
+  const after = takes && saveOf(card, row).basic && what?.hp ? [`${what.hp.now} → ${what.hp.then} ${say("Hp")}`, aboutDamage(what)].filter(Boolean).join(" · ") : "";
+  return `<div class="docker-in-row docker-in-who docker-in-result">${picture(about.img)}<span>${esc(name)}<small>${degree(row.save, true)}${after ? ` · ${esc(after)}` : ""}</small></span><div class="docker-in-does">${takes}${tookHtml(about.took)}${conditionsHtml(about.conditions, row.actor)}${about.undoable ? undoButton(row.actor) : ""}</div></div>`;
 }
 
 const FEW = 3;
@@ -219,6 +240,11 @@ function fold(card, main) {
   card.classList.add("docker-in-folded");
   const name = head.querySelector(".docker-in-name");
   if (name) name.dataset.tooltip = [...name.children].map((el) => el.textContent.trim()).filter(Boolean).join(" · ");
+  // Whom it hits is what tells the lines apart; by whom is in the tooltip.
+  const whom = card.dataset.target && name?.querySelector("small");
+  if (whom) whom.textContent = `→ ${card.dataset.target}`;
+  // What a player still has to take, the GM can take for them without opening it.
+  if (card.dataset.kind === "owed") for (const instead of [...card.querySelectorAll('[data-in="apply"]')].slice(0, 1)) head.insertBefore(instead, close);
   if (next) {
     if (next.dataset.in === "remind") next.dataset.tooltip = next.textContent.trim();
     head.insertBefore(next, close);
@@ -244,6 +270,12 @@ class Incoming {
   busy = new Set();
   /** The hits that could be blocked when they came: a block can break the shield, and the card still says it's taken. */
   blockable = new Set();
+  /** The damage of players the GM was told is waiting. */
+  owed = new Set();
+  /** Whether the cards there is no room for are shown too. */
+  everything = false;
+  /** The key of each end of a turn that had one by its turn, by the one its roll gives. */
+  endKeys = new Map();
   /** When each card that isn't in the chat was first shown. */
   seen = new Map();
 
@@ -296,7 +328,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -310,8 +342,9 @@ class Incoming {
 
   ends(ends) {
     return ends.filter((card) => answersFor(card.token.actor)).flatMap((card) => {
-      // By the turn when there is one: the roll's message can go, and the card stays the same one.
-      const key = `end:${card.fright?.id ?? card.id}`;
+      const { key, byRoll } = endKey(card, this.endKeys);
+      // Closed under both, so it also stays closed after a reload.
+      if (byRoll && this.dismissed.has(key) && !this.dismissed.has(byRoll)) this.dismiss(byRoll);
       if (!this.shows(key, !leftToDo(card))) return [];
       if (!this.seen.has(key)) this.seen.set(key, Date.now());
       const wait = this.seen.get(key) + AUTOMATION - Date.now();
@@ -325,30 +358,60 @@ class Incoming {
   hits(hits) {
     return hits.filter((hit) => answersFor(hit.token.actor)).flatMap((hit) => {
       const key = `${hit.id}:${hit.actor}`;
-      const shield = blockingShield(hit.token.actor);
+      const shield = blockingShield(hit.token.actor, hit.message);
       if (shield && !hit.taken) this.blockable.add(key);
+      // The shield went down before it was answered: back to the damage card. Not while the block itself is breaking it.
+      else if (!hit.taken && !this.busy.has(key)) this.blockable.delete(key);
+      if (this.dismissed.has(`dealt:${hit.id}`)) return [];
       if (!(hit.taken ? this.blockable.has(key) : shield) || !this.shows(key, hit.taken)) return [];
-      return [{ key, card: hit, rows: [hit], html: hitCard(hit, { caster: casterName(hit), name: hit.token.name, shield, spent: reactionSpent(hit.token.actor) }) }];
+      return [{ key, card: hit, rows: [hit], html: hitCard(hit, hitView(hit, shield)) }];
+    });
+  }
+
+  /** A player's damage they haven't taken after a while, for the GM. A shield they could block with doesn't matter here. */
+  owes(card) {
+    if (!game.user.isGM) return [];
+    return card.rows.filter((row) => !actsFor(row.token.actor)).flatMap((row) => {
+      const key = `owed:${card.id}:${row.actor}`;
+      const isDone = Boolean(row.taken) || row.token.actor.isDead;
+      if (!isDone && !this.owed.has(key)) {
+        if (!this.seen.has(key)) this.seen.set(key, Date.now());
+        const wait = this.seen.get(key) + OWED - Date.now();
+        if (wait > 0) {
+          setTimeout(() => this.scheduleRefresh(), wait + 50);
+          return [];
+        }
+        this.owed.add(key);
+      }
+      // Taken in time: nothing the GM has to hear of.
+      if (!this.owed.has(key) || !this.shows(key, isDone, String(Boolean(row.taken)), row.taken ? LINGER : 0)) return [];
+      // An id of its own: the same damage can have a card for the GM's creatures.
+      const shown = { ...card, rows: [row], id: `owed-${card.id}`, remindKey: `dealt:${card.id}`, reminder: "Damage" };
+      const { caster, rows: [view] } = dealtView(shown);
+      return [{ key, card: shown, rows: [row], settled: isDone, html: owedCard(shown, view, { caster }) }];
     });
   }
 
   /** Attacks' damage, for whoever answers for the creature. After `hits`: one with a shield to raise has its card there. */
   dealt(cards) {
     if (!setting("incomingDamage")) return [];
-    return cards.flatMap((card) => {
-      const rows = card.rows.filter((row) => actsFor(row.token.actor) && !this.blockable.has(`${card.id}:${row.actor}`));
-      const key = `dealt:${card.id}`;
-      if (!rows.length) {
-        // Another's, and over: not news here either, should they leave.
-        const { done, mark } = dealtState(card);
-        if (done) this.done.set(key, { at: 0, mark });
-        return [];
-      }
-      const shown = { ...card, rows };
-      const { done, mark } = dealtState(shown);
-      // Nobody took it, and those it was about are dead: there is nothing to undo.
-      return this.shows(key, done, mark, rows.some((row) => row.taken) ? LINGER : 0) ? [{ key, card: shown, rows, settled: done, html: dealtCard(shown, dealtView(shown)) }] : [];
-    });
+    return cards.flatMap((card) => [...this.owes(card), ...this.deals(card)]);
+  }
+
+  /** The damage card for those this user answers for. */
+  deals(card) {
+    const rows = card.rows.filter((row) => actsFor(row.token.actor) && !this.blockable.has(`${card.id}:${row.actor}`) && !this.dismissed.has(`${card.id}:${row.actor}`));
+    const key = `dealt:${card.id}`;
+    if (!rows.length) {
+      // Another's, and over: not news here either, should they leave.
+      const { done, mark } = dealtState(card);
+      if (done) this.done.set(key, { at: 0, mark });
+      return [];
+    }
+    const shown = { ...card, rows };
+    const { done, mark } = dealtState(shown);
+    // Nobody took it, and those it was about are dead: there is nothing to undo.
+    return this.shows(key, done, mark, rows.some((row) => row.taken) ? LINGER : 0) ? [{ key, card: shown, rows, settled: done, html: dealtCard(shown, dealtView(shown)) }] : [];
   }
 
   saves(cards) {
@@ -374,12 +437,18 @@ class Incoming {
   }
 
   draw() {
-    const shown = [...this.loot(), ...foremost(this.entries())];
+    const entries = this.entries();
+    const front = foremost(entries);
+    // Those that give way with something left to do are counted, and a click away.
+    const waiting = entries.filter((entry) => !entry.settled && !front.includes(entry));
+    if (!waiting.length) this.everything = false;
+    const shown = [...this.loot(), ...(this.everything ? entries.filter((entry) => front.includes(entry) || waiting.includes(entry)) : front)];
     this.started = true;
     this.shown = shown;
     if (!shown.length) {
       this.box?.remove();
       this.box = null;
+      this.spot?.attach(null);
       clearInterval(this.follow);
       this.follow = null;
       return;
@@ -397,13 +466,21 @@ class Incoming {
     // Loot folds by itself.
     const cards = shown.filter((entry) => !entry.pile).map(({ key, settled, html }) => ({ key, settled, waiting: onlyWaits(html, /data-kind="([^"]*)"/.exec(html)?.[1]) }));
     this.unfolded = openCard(this.unfolded, cards);
+    // Seen before: shown again, they don't open by themselves.
+    for (const { key } of waiting) this.unfolded.seen.add(key);
     const folded = shown.map((entry) => (entry.pile || entry.key === this.unfolded.open ? null : { main: mainButton(entry.html) }));
-    const look = shown.map((entry, at) => `${entry.html}${folded[at] ? "<!-- folded -->" : ""}`).join("");
+    const more = moreLine(waiting.length, this.everything);
+    const look = more + shown.map((entry, at) => `${entry.html}${folded[at] ? "<!-- folded -->" : ""}`).join("");
     if (look !== this.html || !this.box.childElementCount) {
-      this.write(shown.map((entry) => entry.html).join(""), folded);
+      this.write(more + shown.map((entry) => entry.html).join(""), folded);
       this.html = look;
     }
     this.place();
+  }
+
+  /** The cards, in the order of `shown`. */
+  get articles() {
+    return [...this.box.children].filter((el) => el.matches("article"));
   }
 
   /** Draws the cards, leaving a list scrolled to where it was and the keyboard on the button it was on. */
@@ -414,10 +491,14 @@ class Incoming {
     const at = this.box.contains(document.activeElement) ? document.activeElement : null;
     const { in: action, key = "", from = "" } = at?.dataset ?? {};
     const card = action ? idOf(at) : null;
+    const onMore = at?.matches(".docker-in-more");
     this.box.innerHTML = html;
-    [...this.box.children].forEach((el, index) => folded[index] && fold(el, folded[index].main));
+    this.spot ??= createCardsPlace(() => this.place());
+    this.spot.attach(this.box);
+    this.articles.forEach((el, index) => folded[index] && fold(el, folded[index].main));
     for (const list of lists()) list.scrollTop = scrolled.get(idOf(list)) ?? 0;
     for (const tick of this.box.querySelectorAll("[data-some]")) tick.indeterminate = true;
+    if (onMore) this.box.querySelector(".docker-in-more")?.focus({ preventScroll: true });
     if (action) [...this.box.querySelectorAll("[data-in]")].find((el) => el.dataset.in === action && (el.dataset.key ?? "") === key && (el.dataset.from ?? "") === from && idOf(el) === card)?.focus({ preventScroll: true });
   }
 
@@ -447,12 +528,15 @@ class Incoming {
     const dock = seen("#pf2e-docker-dock .docker-wrap");
     const under = dock ?? seen("#hotbar");
     const size = this.box.getBoundingClientRect();
+    const moved = this.spot?.at(size);
     const middle = under ? under.left + under.width / 2 : window.innerWidth / 2;
-    const left = Math.max(GAP, Math.min(window.innerWidth - size.width - GAP, middle - size.width / 2));
+    const left = moved?.left ?? Math.max(GAP, Math.min(window.innerWidth - size.width - GAP, middle - size.width / 2));
     // An open tab can reach the top of the screen: then they lie over it.
-    const top = Math.max(GAP, (under?.top ?? window.innerHeight) - size.height - GAP);
-    this.box.style.left = `${Math.round(left)}px`;
-    this.box.style.top = `${Math.round(top)}px`;
+    const top = moved?.top ?? Math.max(GAP, (under?.top ?? window.innerHeight) - size.height - GAP);
+    // The box's own zoom multiplies these too.
+    this.box.style.left = `calc(${Math.round(left)}px / var(--docker-zoom, 1))`;
+    this.box.style.top = `calc(${Math.round(top)}px / var(--docker-zoom, 1))`;
+    this.box.classList.toggle("docker-in-high", Boolean(this.spot?.high(top)));
   }
 
   /** Opens a card that is folded; the one that was open folds. */
@@ -462,13 +546,17 @@ class Incoming {
   }
 
   async click(event) {
+    if (event.target.closest(".docker-in-more")) {
+      this.everything = !this.everything;
+      return this.draw();
+    }
     const target = event.target.closest("[data-in]");
     const folded = event.target.closest(".docker-in-folded");
     if (folded && (!target || target.dataset.in === "open")) {
-      const index = [...this.box.children].indexOf(folded);
+      const index = this.articles.indexOf(folded);
       this.unfold(this.shown[index].key);
       // With the keyboard: on to what the card offers.
-      if (target) this.box.children[index]?.querySelector('button:not([data-in="dismiss"], :disabled)')?.focus({ preventScroll: true });
+      if (target) this.articles[index]?.querySelector('button:not([data-in="dismiss"], :disabled)')?.focus({ preventScroll: true });
       return;
     }
     const at = target?.closest("[data-card]");
@@ -505,10 +593,10 @@ class Incoming {
         for (const left of card.lines.filter((l) => lineStep(l) !== "done")) await settleLine(left);
         if (card.fright && card.fright.now === undefined) await calm(card.fright);
       } else if (action === "block") await shieldBlock(card, { untracked });
-      else if (action === "unblocked") await takeDamage(card, card, 1);
+      else if (action === "unblocked") await takeDamage(card, card, Number(target.dataset.share));
       else if (action === "apply") await applyTo(card, rowAt(), Number(target.dataset.share));
-      else if (action === "applyAll") for (const row of rows.filter((r) => !r.taken && !r.token.actor.isDead)) await applyTo(card, row, 1);
-      else if (action === "undo") await undoDamage(card.message, rowAt());
+      else if (action === "applyAll") for (const row of rows.filter((r) => !r.taken && !r.token.actor.isDead)) await applyTo(card, row, card.heals ? -1 : 1);
+      else if (action === "undo") await undoDamage(card.message, card.takes ? { ...card, taken: card.takes } : rowAt());
       else if (action === "roll") await rollSave(card, rows[0], save, { event });
       else if (action === "take") await takeDamage(card, rows[0], Number(target.dataset.share));
       else if (action === "reroll") await reroll(card, rows[0], target.dataset.resource);
@@ -531,17 +619,41 @@ class Incoming {
     }
   }
 
+  /** Blocks the hit whose card is waiting for this creature, as its button does. Null when there is none. */
+  async block(actor) {
+    const entry = this.shown.findLast(({ key, card }) => card.actor === actor.uuid && card.taken === false && this.blockable.has(key) && !this.busy.has(key));
+    if (!entry) return null;
+    this.busy.add(entry.key);
+    try {
+      return (await shieldBlock(entry.card)) ?? true;
+    } finally {
+      this.busy.delete(entry.key);
+      this.scheduleRefresh();
+    }
+  }
+
   /** The GM's reminder: the card comes back, and is marked for a moment. */
   remind(key) {
     const ready = key.startsWith("ready-") && document.querySelector('#pf2e-docker-dock [data-action="readied"]');
     if (ready) return openReadied(ready);
     this.dismiss(key, false);
+    // The same damage is on another card while a shield can block it.
+    const [, damage] = /^dealt:(.*)$/.exec(key) ?? [];
+    if (damage) for (const closed of [...this.dismissed].filter((one) => one.startsWith(`${damage}:`))) this.dismiss(closed, false);
     this.draw();
+    if (damage) key = this.shown.find(({ card }) => card.id === damage)?.key ?? key;
+    if (!this.shown.some((entry) => entry.key === key)) {
+      this.everything = true;
+      this.draw();
+    }
     if (this.shown.some((entry) => entry.key === key && !entry.pile)) this.unfold(key);
     const card = this.shown.findIndex((entry) => entry.key === key);
-    this.box?.children[card]?.classList.add("docker-in-call");
+    if (this.box) this.articles[card]?.classList.add("docker-in-call");
   }
 }
+
+/** Above the cards when `n` more wait than there is room for: shows them, or folds them away again. */
+export const moreLine = (n, open) => (n ? `<button type="button" class="docker-in-more" aria-expanded="${open}"><i class="fa-solid fa-chevron-${open ? "down" : "up"}" inert></i>${esc(open ? say("Fewer") : say("More", { n }))}</button>` : "");
 
 /** The cards there is room for, oldest first: those with nothing left to do but undo give way. */
 export function foremost(entries) {
@@ -579,6 +691,22 @@ const answersFor = (actor) => (game.user.isGM ? !rollersOf(actor).length : isMin
 const actsFor = (actor) => (game.user.isGM && !playersUseDocker()) || answersFor(actor);
 const isMine = (actor) => Boolean(actor?.isOwner) && rollersOf(actor).includes(game.user);
 
+function hitView(hit, shield) {
+  const shares = hit.taken ? null : foresee(hit.message, hit, [1, 0.5, 2]);
+  return {
+    caster: casterName(hit), name: cardName(hit.token), rolled: rolledShort(hit.message), shield, spent: reactionSpent(hit.token.actor), shares,
+    after: (loss) => hpAfter(hit.token.actor, loss)?.then ?? 0,
+    over: hit.takes.length ? overView(hit.message, hit, hit.takes) : null,
+  };
+}
+
+/** What the buttons for a row's damage do: with what this creature resists where that can be told. */
+function amountsOf(card, row, own) {
+  if (!card.damage || stepOf(card, row) !== "take") return [];
+  if (typeof card.damage.message.rolls[0]?.alter !== "function") return sharesOf(own).map((share) => ({ share, total: null }));
+  return foresee(card.damage.message, row, sharesOf(own));
+}
+
 function playerView(card, row) {
   const { actor } = row.token;
   const known = seesDegree();
@@ -594,7 +722,7 @@ function playerView(card, row) {
     mods: mods.map((mod) => (Number.isFinite(mod) ? signed(mod) : "")),
     need: dc && card.saves.length === 1 ? dieNeeded(card.saves[0].dc, mods[0]) : null,
     // Not a basic save, or a degree they may not know: the text, or the GM, says how much.
-    amounts: card.damage ? (own === null ? [1, 0.5, 2] : [own]).map((share) => ({ share, total: damageOf(card, share) })) : [],
+    amounts: amountsOf(card, row, own),
     rerolls: rerollsOf(row),
     conditions,
     undoable: undoableFor(row, conditions),
@@ -612,7 +740,7 @@ function aboutOf(card, row) {
   return {
     img: row.token.texture?.src ?? row.token.actor?.img ?? null,
     conditions,
-    amounts: card.damage ? (own === null ? [1, 0.5, 2] : [own]).map((share) => ({ share, total: damageOf(card, share) })) : [],
+    amounts: amountsOf(card, row, own),
     took: row.takes?.length ? Math.max(0, lost(row.takes)) : null,
     undoable: undoableFor(row, conditions),
   };
@@ -625,7 +753,7 @@ function gmView(card) {
     roller: rolling ? damageRoller(card) : null,
     total: card.damage ? damageOf(card, 1) : null,
     caster: casterName(card),
-    names: Object.fromEntries(card.rows.map((row) => [row.actor, row.token.name])),
+    names: Object.fromEntries(card.rows.map((row) => [row.actor, cardName(row.token)])),
     npcs: new Set(card.rows.filter((row) => gmRolls(card, row)).map((row) => row.actor)),
     waitingFor: card.rows.filter((row) => !row.save && !gmRolls(card, row) && rollersOf(row.token.actor).length).map((row) => ({ actor: row.actor, name: row.token.name })),
   };
@@ -634,13 +762,15 @@ function gmView(card) {
 async function remind(card, row) {
   if (!row) return;
   const users = rollersOf(row.token.actor);
-  await Promise.allSettled(users.map((user) => user.query(QUERY, { key: `${card.id}:${row.actor}`, name: row.token.name, what: card.what || card.name || say("ASave"), reminder: card.reminder ?? "" })));
+  await Promise.allSettled(users.map((user) => user.query(QUERY, { key: card.remindKey ?? `${card.id}:${row.actor}`, name: row.token.name, what: card.what || card.name || say("ASave"), reminder: card.reminder ?? "" })));
   ui.notifications.info(say("Reminded", { name: row.token.name }));
 }
 
 let shownCards = null;
 
 /** What is readied, for the dock's button; nothing with these cards turned off. */
+/** Whether a hit waits for this creature's Shield Block, and blocking it. */
+export const blockWaiting = (actor) => shownCards?.block(actor) ?? null;
 export const readiedNow = () => (shownCards?.on ? readyList(answersFor) : []);
 export const openReadied = (anchor) => readyPanel(anchor, { list: readiedNow, remind: ({ card, rows }) => remind(card, rows[0]) });
 
@@ -673,7 +803,9 @@ export function registerIncoming() {
     return true;
   };
   Hooks.on("preCreateChatMessage", (message) => {
-    if (setting("incomingEnabled")) keepTargets(message);
+    if (!setting("incomingEnabled")) return;
+    keepTargets(message);
+    keepSplashed(message);
   });
   Hooks.on("renderChatMessageHTML", (message, html) => {
     const prompt = readPrompt(message, html);
@@ -695,6 +827,17 @@ export function registerIncoming() {
   Hooks.on("createChatMessage", (message, _options, userId) => void noteRecoveryRoll(message, userId));
   Hooks.on("createChatMessage", (message, _options, userId) => void noteMelee(message, userId));
   Hooks.on("preCreateChatMessage", (message) => noteTarget(message));
+  // What gives someone a reaction, seen on every computer for itself.
+  Hooks.on("moveToken", (token, movement, operation) => noteMove(token, movement, operation) && cards.scheduleRefresh());
+  Hooks.on("createChatMessage", (message) => {
+    noteProvoking(message);
+    // Outside an encounter no turn takes its card away.
+    if (noteAttack(message) && !game.combat?.started) setTimeout(() => cards.scheduleRefresh(), MAX_AGE + 50);
+  });
+  // "You're next" stands above the dock only while the dock doesn't say it.
+  Hooks.on(`${MODULE_ID}.dockShows`, () => cards.scheduleRefresh());
+  Hooks.on("pf2e-combater.reactionPromptsChanged", () => cards.scheduleRefresh());
+  Hooks.on("pf2e-combater.turnStateChanged", () => cards.box && cards.scheduleRefresh());
   Hooks.on("preCreateChatMessage", (message) => {
     if (setting("incomingEnabled")) noteBuff(message);
   });
@@ -707,13 +850,15 @@ export function registerIncoming() {
   Hooks.on("updateCombatant", (combatant, changes) => {
     void sustainTurnOver(combatant, changes).then((names) => names.length && ui.notifications.info(say("NotSustained", { names: names.join(", ") })));
     // What it has readied, or prepared, is kept on it.
-    if (cards.on && (noteTurnEnd(combatant, changes, answersFor) || changes.flags || "initiative" in changes)) cards.scheduleRefresh();
+    if (cards.on && (noteTurnEnd(combatant, changes, answersFor) || changes.flags || "initiative" in changes || "defeated" in changes)) cards.scheduleRefresh();
   });
   // Afflictioner keeps an unlinked creature's stages on its token.
   // A hazard revealed or marked disabled is settled.
   Hooks.on("updateToken", (_token, change) => (change.flags || "hidden" in change) && cards.box && cards.scheduleRefresh());
+  // Before the cards are drawn again: what damage would do is worked out anew.
+  for (const hook of ["updateActor", "updateToken", "createItem", "updateItem", "deleteItem", "canvasReady", "updateSetting"]) Hooks.on(hook, forgetForecasts);
   // Hero and Mythic Points left, whose creature it is, and where a recovery check stands.
-  Hooks.on("updateActor", (_actor, change) => (cards.box || change.flags?.[MODULE_ID]) && cards.scheduleRefresh());
+  Hooks.on("updateActor", (_actor, change) => (cards.box || change.flags?.[MODULE_ID] || downedFoes(game.combat)) && cards.scheduleRefresh());
   // A shield raised or lowered is an effect; so is being grabbed, on one's own turn too.
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => (cards.box || game.combat?.started) && cards.scheduleRefresh());
   Hooks.on(`${MODULE_ID}.recordChanged`, () => cards.box && cards.scheduleRefresh());

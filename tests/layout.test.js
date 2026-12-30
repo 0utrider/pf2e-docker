@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
-const { clearOfEffects, makeDraggable, makeScalable, trayLift } = await import("../scripts/ui/overlay.js");
+const { clearOfEffects, makeDraggable, makeScalable, chatLift, trayLift } = await import("../scripts/ui/overlay.js");
 
 test("the clock stays left of the effect icons, whether or not there are any", () => {
   // The column ends 320px from the window's edge and its icons are 48px wide. With nothing else in it, it has no width.
@@ -258,4 +258,14 @@ test("the party list moves from anywhere but the DC box and the lock, and can be
 test("an overlay's grabs() decides where a drag may start", () => {
   const src = readFileSync(new URL("../scripts/ui/overlay.js", import.meta.url), "utf8");
   assert.match(src, /owner\.grabs \? owner\.grabs\(event\.target\)/);
+});
+
+test("the chat's pop-ups and input make room for the dice tray, not for one moved into the scene", () => {
+  const view = { height: 950 };
+  const column = { left: 1236, right: 1536, bottom: 950, width: 300 };
+  assert.equal(chatLift(column, { left: 1284, right: 1540, top: 880, width: 256 }, view), 78);
+  assert.equal(chatLift(column, { left: 900, right: 1156, top: 880, width: 256 }, view), 0, "beside it");
+  assert.equal(chatLift(column, { left: 1284, right: 1540, top: 300, width: 256 }, view), 0, "moved up");
+  assert.equal(chatLift({ ...column, width: 0 }, { left: 1284, right: 1540, top: 880, width: 256 }, view), 0, "the sidebar is open");
+  assert.equal(chatLift(undefined, { left: 1284, right: 1540, top: 880, width: 256 }, view), 0);
 });

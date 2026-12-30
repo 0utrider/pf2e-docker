@@ -145,7 +145,8 @@ test("popups use the dock's colours and text no smaller than 12px", () => {
 });
 
 test("a name is never cut in the middle of a word without a sign of it", () => {
-  assert.doesNotMatch(css, /word-break:\s*break-all/);
+  // Only where the line ends in "…".
+  for (const [rule] of css.matchAll(/[^{}]*\{[^{}]*word-break:\s*break-all[^{}]*\}/g)) assert.match(rule, /-webkit-line-clamp: 1/);
   const shown = (name) => breakable(name).replaceAll("\u00ad", "|");
   assert.equal(shown("Intimidating Strike"), "Intimi|da|ting Strike", "the hyphens are ours: the browser may have no dictionary");
   assert.equal(shown("Counterspell"), "Counter|spell");

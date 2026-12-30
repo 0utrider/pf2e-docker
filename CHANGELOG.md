@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased
+
+- **Reaction cards above the dock.** When something happens that your reaction can answer, a card offers it: Use, or a button for each weapon, and Skip. The GM sees which players are still deciding and can remind them.
+  - With PF2e Combater 3.20.0 these are its own reaction prompts, for every reaction it knows, and they follow its settings. Its chat card stays, and both always agree.
+  - Without PF2e Combater, Docker offers Reactive Strike when an enemy moves away, makes a ranged attack, casts a spell or uses another manipulate action in reach. If PF2e Reaction is active, Docker leaves reactions to it.
+- **"You're next".** A line tells players when their turn comes after the current one, with a button that opens their Strikes. If the creature is already on the dock, its "You're next" badge says so instead, and is now that button.
+- **Reroll a missed Strike.** After a miss, a card offers the Hero Point reroll, then the damage roll if it hits. If your players can't see the results of rolls, there is no such card, unless you choose in the settings to show one after every attack.
+- Each of the three has its own setting.
+- The folded dock stays on one line when "You're next" or a target is on it: the reactions' names shorten first.
+- **The cards above the dock can be moved and resized.** Point at them and drag the handle that appears, or the grip at their bottom right corner to make them bigger or smaller. They stay there while the dock opens and closes, also after a reload. Each person has their own spot and size. Double-click the handle to put them back above the dock, or the grip for their normal size.
+- **Cards for saves show what the damage does**, as those for attacks do: hit points before and after, with resistances, weaknesses and immunities counted in. Half and double are there too, for the GM for each creature, and creatures that share a name are numbered.
+- **Shield Block card**: the hit points a block leaves, half and double, and Undo once it is taken.
+- **Damage card for spells nobody rolls for**, such as Force Barrage, and a green one for spells that heal. Both are for whoever the caster targets when rolling.
+- **The GM sees when a player's damage waits.** After 10 seconds a line says how much, with a reminder for the player and a button to apply it for them.
+- Players' buttons say "Take" and the GM's "Apply" on every card.
+- A folded card shows whom it hits; hover it to see by whom. A long weapon name gives way first.
+- **Waiting cards above the dock no longer vanish.** When more than three wait, a line above them says how many more there are; click it to see them all.
+- **An attack with no target asks whom it is for.** In an encounter, a Strike from the dock lists the enemies you can see, those in reach first. You can still roll without a target, and closing the list spends nothing. New setting **Ask for a target**.
+- **Roll damage on a card after every hit**, not only after a reaction or a reroll. It stays until you use it, unlike the message in the chat. New setting **Roll damage after a hit**. It steps aside while PF2e Workbench rolls the damage by itself.
+- **The GM's dock follows the turn** to each monster, also when a player ends their turn or the tracker's Next turn is used. New setting **Dock: follow the turn**. For a player with more than one character it switches between them.
+- **Players target with a click is now on by default.** Worlds where the GM has never changed this setting get it too.
+- **Reaction keys and buttons answer the waiting card.** Shift+1 to Shift+4, and the reactions on the dock, now do the same as Use on the card, so the reaction counts for the attack that set it off. The same goes for Shield Block. Before, the reaction was spent and the attack stayed as it was.
+- **Readable plans.** With PF2e Combater's planned turn, the target moves up a line, steps have short names ("Double Slice" instead of "Double Slice -> +1 Striking Longsword"), and an activity's other Strikes are icons until it is their turn. Steps there are no actions left for are gone.
+- The target no longer sits alone on a half-empty line when Combater's planning buttons are there without a plan, and the steps of a plan no longer lie on top of each other.
+- The creature card closes when you open a tab of the dock, which it used to cover.
+- With the sidebar closed, the dice tray no longer lies on the chat's pop-ups or its text box: they move up.
+- An End of turn card you closed no longer comes back a round later.
+- **Raising a shield no longer brings back an earlier hit** to block, not even one you had closed. Only a hit that lands while the shield is up offers Shield Block.
+- If the shield goes down before you answer the hit, the damage card takes its place. Before, the hit disappeared.
+- **"The fight is won" card for the GM** once every enemy is down, with a button to end the encounter. Foundry still asks first.
+- **Old targets no longer stick.** A Strike asks again when your target is dead, out of reach or an ally, a creature that falls is no longer targeted, and the GM's targets are let go when a monster's turn ends.
+- The target list numbers creatures that share a name, like the initiative tracker does.
+- Old damage cards no longer come back in a new encounter, and a splash card keeps to the creatures that stood there when it hit.
+- The clock makes room for the initiative tracker while initiative is being rolled too.
+- Before the encounter begins, the dock says "Ready to begin" instead of "Not your turn".
+- The party frames' resize grip no longer covers the last member's hit points.
+
 ## 1.32.2
 
 - **Silent Calendaria notes no longer show on the clock**, for the GM or players. They stay in Calendaria's own calendar.

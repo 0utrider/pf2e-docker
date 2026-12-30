@@ -4,7 +4,7 @@ import { MODULE_ID } from "../constants.js";
 import { SAVE_TYPES, dealtOf, hitsOf, incomingCards } from "../domain/incoming.js";
 import { pressPrompt, promptFact } from "./afflictions.js";
 import { endCards } from "../domain/end-turn.js";
-import { struck } from "./dealt.js";
+import { beside, struck, unrolled } from "./dealt.js";
 import { scaled } from "./scaled.js";
 import { endedTurns, flatFact, persistentFact } from "./end-turn.js";
 import { isTracking, readRecord } from "./economy-store.js";
@@ -36,11 +36,30 @@ const tokenAt = (uuid) => (typeof uuid === "string" ? fromUuidSync(uuid, { stric
 /** Whether a message is a spell being cast, not only shown. */
 export const isCast = (message) => Boolean(flagsOf(message).origin?.rollOptions?.includes(CAST));
 
-/** Keeps whom the author targets on a message that asks for a save. */
+/** Damage or healing that no attack was rolled for: the system doesn't say on it whom it is for. */
+const isUnaimed = (message) => flagsOf(message).context?.type === "damage-roll" && flagsOf(message).context.sourceType !== "attack";
+
+/** Keeps whom the author targets on a message that asks for a save, and on a spell's damage or healing. */
 export function keepTargets(message) {
-  if (message.author?.id !== game.user.id || message.rolls?.length || !ASKS.test(message.content ?? "")) return;
+  if (message.author?.id !== game.user.id || !(message.rolls?.length ? isUnaimed(message) : ASKS.test(message.content ?? ""))) return;
   const targets = [...(game.user.targets ?? [])].map((token) => token.document?.uuid).filter(Boolean);
   if (targets.length) message.updateSource({ [`flags.${MODULE_ID}.targets`]: targets });
+}
+
+/** Keeps who stands next to the target of an attack that splashes: whoever comes closer later isn't hit by it. */
+export function keepSplashed(message) {
+  if (message.author?.id !== game.user.id || flagsOf(message).context?.sourceType !== "attack" || !message.rolls?.some((roll) => roll.options?.splashOnly)) return;
+  const target = tokenAt(flagsOf(message).context.target?.token);
+  if (target) message.updateSource({ [`flags.${MODULE_ID}.splashed`]: beside(target).map((token) => token.uuid) });
+}
+
+// The same for messages from someone without this module: as it was when first seen here.
+const stoodBy = new Map();
+function nearOf(message, target) {
+  const kept = message.getFlag(MODULE_ID, "splashed");
+  if (kept) return kept;
+  if (!stoodBy.has(message.id) && target?.object) stoodBy.set(message.id, beside(target).map((token) => token.uuid));
+  return stoodBy.get(message.id) ?? [];
 }
 
 /**
@@ -138,14 +157,17 @@ function hitOf(message) {
   return { actor: token.actor.uuid, token, message, damage: { message }, total: roll.total, name: message.item?.name ?? "", img: message.item?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null };
 }
 
-/** An attack's damage and the creatures it is about. Null for anything else. */
+/** An attack's damage and the creatures it is about, or that of a spell nobody rolls for, or its healing. Null for anything else. */
 function dealtFact(message, helper) {
   const { context } = flagsOf(message);
-  if (context?.sourceType !== "attack" || typeof message.rolls[0]?.alter !== "function") return null;
+  if (typeof message.rolls[0]?.alter !== "function") return null;
   const tokens = (uuids) => (uuids ?? []).map(tokenAt).filter(Boolean);
-  const rows = struck(message, { target: tokenAt(context.target?.token), targets: tokens(helper?.targets), splashed: tokens(helper?.splashTargets), applied: helper?.applied });
+  const free = isUnaimed(message) ? unrolled(message, message.item, tokens(helper?.targets?.length ? helper.targets : message.getFlag(MODULE_ID, "targets"))) : null;
+  if (context?.sourceType !== "attack" && !free) return null;
+  const target = tokenAt(context?.target?.token);
+  const rows = free ? free.rows.map((row) => ({ ...row, applied: Boolean(helper?.applied?.[row.token.id]?.[0]) })) : struck(message, { target, targets: tokens(helper?.targets), splashed: tokens(helper?.splashTargets), applied: helper?.applied, near: message.rolls.some((roll) => roll.options?.splashOnly) ? tokens(nearOf(message, target)) : null });
   if (!rows.length) return null;
-  return { message, damage: { message }, total: message.rolls[0].total, name: message.item?.name ?? "", img: message.item?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null, rows };
+  return { message, heals: Boolean(free?.heals), damage: { message }, total: message.rolls[0].total, name: message.item?.name ?? "", img: message.item?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null, rows };
 }
 
 function factOf(message) {
@@ -179,19 +201,35 @@ function factOf(message) {
   return message.rolls?.length || !item && !savesOf(message).length ? null : cardFact(message);
 }
 
+const madeAt = (doc) => doc?._stats?.createdTime ?? null;
+// What opened the fight is often rolled before there is an encounter.
+const OPENING = 2 * 60 * 1000;
+/** Whether a message is from before the encounter under way, by the server's clock: another fight's. */
+export function beforeFight(message, combat = game.combat) {
+  const made = madeAt(message), began = madeAt(combat);
+  return Boolean(combat?.started && made && began && made < began - OPENING);
+}
+
 /** What lately came at creatures, oldest first: { cards, hits, dealt, ends }: saves asked for, attacks to block, attacks' damage, turns' ends. */
 export function incoming(now = Date.now()) {
-  const recent = game.messages.contents.slice(-LOOK_BACK).filter((message) => now - message.timestamp < MAX_AGE);
+  const recent = game.messages.contents.slice(-LOOK_BACK).filter((message) => now - message.timestamp < MAX_AGE && !beforeFight(message));
   const facts = recent.map(factOf).filter(Boolean);
   return { cards: incomingCards(facts), hits: hitsOf(facts), dealt: dealtOf(facts), ends: endCards(facts, endedTurns(MAX_AGE)) };
 }
 
 const blockItem = (actor) => actor?.items?.find((item) => (item.type === "feat" || item.type === "action") && (item.slug ?? game.pf2e.system.sluggify(item.name)) === BLOCK) ?? null;
 
-/** The shield a creature could Shield Block with right now, or null: raised, whole, and it knows how. */
-export function blockingShield(actor) {
+/** Whether a creature raised its shield only after `message`, by the server's clock: too late to block what it tells of. */
+function raisedAfter(actor, message) {
+  const at = madeAt(message);
+  const raised = (actor.itemTypes?.effect ?? []).filter((effect) => effect.slug?.includes("raise-a-shield"));
+  return Boolean(at && raised.length && raised.every((effect) => madeAt(effect) > at));
+}
+
+/** The shield a creature could Shield Block the hit of `message` with, or null: raised when it landed, still up, whole, and it knows how. */
+export function blockingShield(actor, message = null) {
   const shield = actor?.attributes?.shield;
-  if (!shield?.raised || shield.broken || shield.destroyed || !blockItem(actor)) return null;
+  if (!shield?.raised || shield.broken || shield.destroyed || !blockItem(actor) || raisedAfter(actor, message)) return null;
   return { name: shield.name, hardness: shield.hardness, hp: shield.hp.value, bt: shield.brokenThreshold };
 }
 
@@ -320,16 +358,20 @@ export async function takeDamage(card, row, share, { block = false, index = 0 } 
     return;
   }
   await takeShare(message, row.token, share, { block, index });
+  // Toolbelt has no button for a quarter: its row is marked as its own buttons do it.
+  const helper = helperOf(message);
+  if (helper?.targets?.includes(row.token.uuid) && message.canUserModify(game.user, "update")) await message.update({ [`flags.${TOOLBELT}.targetHelper.applied.${row.token.id}.${index}`]: true });
 }
 
-/** The same without Toolbelt's own button. */
+/** The same without Toolbelt's own button. A `share` of -1 heals, as the chat's button for it does. */
 export async function takeShare(message, token, share, { block = false, index = 0 } = {}) {
   const { actor } = token;
   const roll = message.rolls[index];
   if (!actor?.isOwner || typeof roll?.alter !== "function") return;
   const { clone, rollOptions } = applyOptions(message, token);
   await clone.applyDamage({
-    damage: scaled(roll, share),
+    damage: share < 0 ? share * roll.total : scaled(roll, share),
+    skipIWR: share < 0,
     token,
     item: message.item,
     rollOptions,

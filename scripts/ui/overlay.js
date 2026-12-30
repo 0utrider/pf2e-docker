@@ -360,6 +360,15 @@ export function trayLift(dock, tray, view) {
 }
 
 /**
+ * How far up the chat's pop-ups and its input stay clear of the dice tray, with the sidebar closed: both want the bottom
+ * right corner. `column`: where they are; a tray moved up into the scene pushes nothing.
+ */
+export function chatLift(column, tray, view) {
+  if (!column?.width || !tray?.width || tray.right <= column.left || tray.left >= column.right || tray.top < view.height / 2) return 0;
+  return Math.max(0, Math.round(column.bottom - tray.top + EDGE));
+}
+
+/**
  * Keeps the overlays clear of Foundry's own UI, wherever it is on this table: below a camera strip at the
  * top, right of the scene controls, left of the sidebar. Sets CSS variables on <body> that the overlays use.
  */

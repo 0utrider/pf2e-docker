@@ -54,6 +54,18 @@ const SETTINGS = {
   critSpecialization: { scope: "world", type: Boolean, default: true },
   buffSpells: { scope: "world", type: Boolean, default: true },
   persistentHelp: { scope: "world", type: Boolean, default: true },
+  // Reactions a trigger just gave someone: PF2e Combater's prompts, or Reactive Strike without it. See foundry/reactions.js.
+  reactionCards: { scope: "world", type: Boolean, default: true },
+  // A Hero Point on a Strike that missed. Where players can't see results, a card after misses alone would tell them.
+  strikeRerolls: { scope: "world", type: String, default: "missed", choices: ["missed", "always", "off"] },
+  // A hit's damage roll, on a card: see ui/attacks.js.
+  hitDamage: { scope: "client", type: Boolean, default: true },
+  // An attack in a fight with nobody targeted asks whom it is for: see ui/strike-target.js.
+  askTarget: { scope: "client", type: Boolean, default: true },
+  // The GM's dock goes on to the monster whose turn it is.
+  dockFollowTurn: { scope: "client", type: Boolean, default: true },
+  // To a player: your turn is next.
+  nextTurnShow: { scope: "client", type: Boolean, default: true },
   // Rolling initiative from a card, with the skill that goes with what a character was doing: see ui/exploring.js.
   initiativeCards: { scope: "world", type: Boolean, default: true },
   // What happened to a character since its last turn, as its turn starts: see ui/since.js.
@@ -105,7 +117,7 @@ const SETTINGS = {
   creatureCardEnabled: { scope: "world", type: Boolean, default: true },
   creatureCardShow: { scope: "client", type: Boolean, default: true },
   // Players only: the GM clicks tokens to select them.
-  clickTargets: { scope: "world", type: Boolean, default: false },
+  clickTargets: { scope: "world", type: Boolean, default: true },
   clockEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   clockShow: { scope: "client", type: Boolean, default: true },
   clockPlace: { scope: "client", type: String, default: "corner", choices: ["corner", "chat"] },
@@ -144,7 +156,7 @@ const SETTINGS = {
 
 /** What a user without Docker has switched off, whatever they chose. Notes other computers' cards need are still written. */
 const PARTS = new Set(["dockEnabled", "dockShow", "ribbonEnabled", "ribbonShow", "partyEnabled", "partyShow", "clockEnabled", "clockShow", "diceEnabled", "diceShow", "targetCardEnabled", "targetCardShow",
-  "creatureCardEnabled", "creatureCardShow", "clickTargets", "incomingShow", "sinceTurnShow", "hideMacroBar", "openSidebarOnLoad", "lightSidebar"]);
+  "creatureCardEnabled", "creatureCardShow", "clickTargets", "incomingShow", "sinceTurnShow", "nextTurnShow", "hideMacroBar", "openSidebarOnLoad", "lightSidebar"]);
 
 /** Whether players have Docker on their screens, or only the GM. */
 export const playersUseDocker = () => setting("dockerFor") !== "gm";

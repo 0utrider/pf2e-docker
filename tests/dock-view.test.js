@@ -298,6 +298,7 @@ test("a picture that failed to load gives way to the icon it would have without 
 test("you're next: said on the dock, folded or open, with or without the tracker", () => {
   const d = { ...data(), moment: "wait", acting: "Agobard", trackerShown: true, upNext: true };
   for (const folded of [true, false]) assert.match(dockHtml(d, { folded }), /docker-upnext"[^>]*>.*Moment\.Next</);
+  assert.match(dockHtml(d, {}), /<button[^>]*docker-upnext" data-action="openStrikes"/, "and opens the Strikes");
   assert.match(dockHtml({ ...d, isNpc: true }, {}), /Moment\.NextNpc</, "the GM isn't the one who acts");
   assert.doesNotMatch(dockHtml({ ...d, acting: null }, {}), /Moment\.Wait/, "one line about waiting is enough");
   assert.doesNotMatch(dockHtml({ ...d, upNext: false }, {}), /docker-upnext/);
@@ -520,6 +521,14 @@ test("no Strikes tab on a creature with no strikes or blasts; an open one falls 
   assert.doesNotMatch(html, /data-tab="strikes"|Empty\.Strikes/);
   assert.match(html, /class="docker-k-actions docker-on"/);
   assert.match(dockHtml({ ...data(), strikes: [], blasts: [{ id: "b" }] }, { tab: null }), /data-tab="strikes"/, "a kineticist's blast is a strike");
+});
+
+test("rolled initiative, but the fight has not begun: nobody's turn yet", () => {
+  const d = { ...data(), moment: "wait" };
+  assert.match(dockHtml(d, {}), /Moment\.Wait/);
+  const html = dockHtml({ ...d, notBegun: true }, {});
+  assert.match(html, /Moment\.NotBegun/);
+  assert.doesNotMatch(html, /Moment\.Wait/);
 });
 
 test("tabs that don't fit go into a More menu, never the open one", async () => {

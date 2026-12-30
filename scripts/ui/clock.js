@@ -5,7 +5,7 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { esc, tip, tipHtml, tipName } from "./dock-view.js";
 import { dockArea } from "./dock-place.js";
-import { Overlay, trayLift } from "./overlay.js";
+import { Overlay, chatLift, trayLift } from "./overlay.js";
 
 const t = (key) => game.i18n.localize(`${I18N}.${key}`);
 
@@ -238,7 +238,7 @@ export class Clock extends Overlay {
   build() {
     const waits = setting("clockTreat") ? treatWaits([...(game.actors?.party?.members ?? [])]) : [];
     return clockHtml(clockView(game.pf2e?.worldClock, {
-      fighting: Boolean(game.combat?.started),
+      fighting: Boolean(game.combat?.started || (setting("ribbonEnabled") && setting("ribbonShow") && game.combat?.turns?.length)),
       waits,
       passes: Boolean(game.user?.isGM) && setting("clockPassTime"),
       sun: game.pf2e?.settings?.worldClock,
@@ -411,6 +411,13 @@ export class DiceTray extends Overlay {
     const right = parseFloat(document.body.style.getPropertyValue("--docker-right")) || 320;
     const lift = trayLift(dock && dockArea(dock), { right, width: this.element.offsetWidth, height: this.element.offsetHeight }, { width: window.innerWidth, height: window.innerHeight });
     document.body.style.setProperty("--docker-dice-lift", `${lift}px`);
+    const column = document.getElementById("chat-notifications")?.getBoundingClientRect();
+    document.body.style.setProperty("--docker-chat-lift", `${chatLift(column, this.element.getBoundingClientRect(), { height: window.innerHeight })}px`);
+  }
+
+  _onClose(options) {
+    super._onClose?.(options);
+    document.body.style.removeProperty("--docker-chat-lift");
   }
 
   async roll(formula) {
@@ -446,7 +453,7 @@ export class DiceTray extends Overlay {
 export function registerClock() {
   const clock = new Clock();
   // Time, a fight starting or ending, and the party's health and effects.
-  for (const hook of ["updateWorldTime", "updateCombat", "deleteCombat", "combatStart", "canvasReady", "updateActor", "createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => clock.scheduleRefresh());
+  for (const hook of ["updateWorldTime", "createCombatant", "deleteCombatant", "updateCombat", "deleteCombat", "combatStart", "canvasReady", "updateActor", "createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => clock.scheduleRefresh());
   Hooks.on("collapseSidebar", () => clock.scheduleRefresh());
   // Calendaria's weather, calendar and day.
   for (const hook of ["ready", "calendarSwitched", "calendarUpdated", "weatherChange", "dayChange", "seasonChange", "moonPhaseChange", "noteCreated", "noteUpdated", "noteDeleted", "clockStartStop"]) Hooks.on(`calendaria.${hook}`, () => clock.scheduleRefresh());

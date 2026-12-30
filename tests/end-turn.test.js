@@ -5,7 +5,7 @@ globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, dat
 globalThis.CONFIG ??= {};
 CONFIG.PF2E = { ...CONFIG.PF2E, damageTypes: { fire: "Fire", bleed: "Bleed" } };
 globalThis.game = { ...globalThis.game, i18n: { localize: (key) => key.split(".").slice(2).join(".") || key, format: (key, data) => `${key.split(".").slice(2).join(".")}(${Object.values(data).join("|")})` } };
-const { calmed, endCards, leftToDo, lineStep } = await import("../scripts/domain/end-turn.js");
+const { calmed, endCards, endKey, leftToDo, lineStep } = await import("../scripts/domain/end-turn.js");
 const { endCard } = await import("../scripts/ui/incoming.js");
 
 const burn = (id, item = "fire", extra = {}) => ({ kind: "persistent", id, actor: "val", token: {}, item, type: item, time: 1000, total: 7, formula: "2d6", dc: 15, ...extra });
@@ -16,6 +16,17 @@ const steps = (card) => card.lines.map(lineStep);
 test("one turn's damage is one card; the next turn's is another", () => {
   const cards = endCards([burn("a"), burn("b", "bleed"), burn("c", "fire", { time: 9000 }), burn("d", "bleed", { time: 9000 }), burn("e", "fire", { actor: "dog" })]);
   assert.deepEqual(cards.map((card) => [card.actor, card.lines.map((line) => line.id)]), [["val", ["a", "b"]], ["dog", ["e"]], ["val", ["c", "d"]]]);
+});
+
+test("a card stays the same one when its turn is forgotten a round later", () => {
+  const known = new Map();
+  const [now] = endCards([burn("a")], [{ id: "t1", actor: "val", at: 1000, from: 2 }]);
+  assert.equal(endKey(now, known).key, "end:t1");
+  const [later] = endCards([burn("a")]);
+  assert.equal(endKey(later, known).key, "end:t1", "closed then, closed now");
+  assert.equal(endKey(later, known).byRoll, "end:a", "what a reload still knows it by");
+  assert.equal(endKey(later, new Map()).key, "end:a");
+  assert.equal(endKey(endCards([], [{ id: "t2", actor: "val", at: 1000, from: 1 }])[0], known).key, "end:t2");
 });
 
 test("a line is taken, then checked, however it was done", () => {

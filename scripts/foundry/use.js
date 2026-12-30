@@ -92,6 +92,10 @@ async function reportToCombater(actor, turn, before, charge, label, kind) {
   else if (charge.actions > 0 && spent > before.total) ui.notifications.warn(say("Warn.OverActions", { name: label, spent, budget: before.total }));
 }
 
+// Asks whom an attack is for when nobody is targeted, then rolls it: ui/strike-target.js, once the dock is there.
+let withTarget = (_actor, _strike, _options, roll) => roll();
+export const askTargetsWith = (ask) => { withTarget = ask; };
+
 /** The strike at `index`, or one of its alternate usages (thrown, melee) when `alt` is a number. */
 function strikeAt(actor, index, alt) {
   const strike = actor.system?.actions?.[index];
@@ -104,7 +108,9 @@ export async function rollStrike(actor, index, variant, event, alt) {
   // Some NPC attacks stand outside the multiple attack penalty. Starfinder's Area Fire takes two actions, and counts as an attack.
   const attack = strike.item?.system?.subjectToMAP !== false;
   const value = areaOf(strike)?.cost ?? 1;
-  return pay(actor, { type: "action", value }, { attack, label: strike.label, kind: value === 1 && attack ? "strike" : null }, () => strike.variants[variant].roll({ event }));
+  const roll = () => pay(actor, { type: "action", value }, { attack, label: strike.label, kind: value === 1 && attack ? "strike" : null }, () => strike.variants[variant].roll({ event }));
+  // Area Fire is aimed with its template.
+  return areaOf(strike) ? roll() : withTarget(actor, strike, { index: Number.isInteger(alt) ? undefined : index, anchor: event?.target?.closest?.("button") ?? null }, roll);
 }
 
 export async function rollDamage(actor, index, critical, event, alt) {

@@ -412,6 +412,10 @@
         "Name": "Show the dice tray",
         "Hint": "Hide the dice tray just for you."
       },
+      "dockFollowTurn": {
+        "Name": "Dock: follow the turn",
+        "Hint": "When a monster's turn starts, the GM's dock shows it and its token is selected, whoever ended the turn before. A player with several characters gets the one whose turn starts. Not while you have several tokens selected, drag one or have a menu open."
+      },
       "dockAutoFold": {
         "Name": "Dock: fold while others act",
         "Hint": "In a fight, the dock shrinks to one line with hit points and reactions when it is not this creature's turn, and opens again on its turn. The arrow opens it in between."
@@ -462,6 +466,25 @@
         "Name": "Damage card",
         "Hint": "When an attack's damage is rolled against a target, show a card above the dock to apply it: full, half or double, with the hit points before and after, and Undo. A player who is logged in gets it for their own character, the GM for everyone else. Needs the saves, hits and turn reminders."
       },
+      "reactionCards": {
+        "Name": "Reactions",
+        "Hint": "When something happens that a creature's reaction can answer, show a card above the dock to use it or skip it. The GM sees which players are still deciding. With PF2e Combater these are its reaction prompts, for every reaction it knows, and follow its settings (needs Combater 3.20.0 and sharing with it on). Without it, only Reactive Strike is offered, and nothing with PF2e Reaction active. Needs the saves, hits and turn reminders."
+      },
+      "hitDamage": {
+        "Name": "Roll damage after a hit",
+        "Hint": "When a Strike from one of your characters, or for the GM a monster, hits, a card above the dock has its damage roll. Only for those who can see the results of rolls, and not while PF2e Workbench rolls the damage by itself. Needs the saves, hits and turn reminders."
+      },
+      "askTarget": {
+        "Name": "Ask for a target",
+        "Hint": "A Strike made from the dock in an encounter with no target asks whom it is for, those in reach first. So does one whose target is down or out of reach. You can still roll without a target."
+      },
+      "strikeRerolls": {
+        "Name": "Reroll a missed Strike",
+        "Hint": "When a character's attack roll misses and they have a Hero Point or Mythic Point, a card above the dock offers the reroll, then the damage roll if it hits. If players can't see the results of rolls, a card after misses alone would give them away: then there is none, unless you choose every attack. Needs the saves, hits and turn reminders.",
+        "missed": "After a miss, where players see results",
+        "always": "After a miss, or every attack where results are hidden",
+        "off": "Never"
+      },
       "skillResults": {
         "Name": "Results of skill actions",
         "Hint": "After Demoralize, Trip, Grapple, Feint and the like, show a card above the dock with what the result does: a click for each condition, effect or damage, and Undo. Nothing is done by itself. The GM has everyone's, players their own characters'. Needs the saves, hits and turn reminders."
@@ -489,6 +512,10 @@
       "sinceTurnShow": {
         "Name": "Since your last turn",
         "Hint": "As your character's turn starts, a card above the dock lists the damage and healing it took since its last turn, its new conditions, and what ended. It only says what you could see happen. Needs the saves, hits and turn reminders."
+      },
+      "nextTurnShow": {
+        "Name": "You're next",
+        "Hint": "When your character's turn comes after the one under way, a line above the dock says so, with a button that opens its Strikes. For players; hidden while Monk's Combat Details shows its own notice. Needs the saves, hits and turn reminders."
       },
       "medicineOddsShared": {
         "Name": "Treat Wounds: show players their odds",
@@ -789,8 +816,10 @@
       "Moment": {
         "Turn": "{name}'s turn",
         "Wait": "Not your turn",
+        "NotBegun": "Ready to begin",
         "Next": "You're next",
         "NextNpc": "Acts next",
+        "NextOpen": "Open the Strikes tab",
         "Init": "Roll initiative",
         "Explore": "Exploring",
         "Yours": "Your turn"
@@ -1844,6 +1873,8 @@
       "ASave": "Saving throw",
       "AHit": "Attack",
       "Open": "Open this card",
+      "More": "{n} more waiting",
+      "Fewer": "Show fewer",
       "ToSustain": "Sustain your spells",
       "Sustain": "Sustain",
       "SustainHint": "1 action. Without it, the spell ends with this turn. Alt-click: don't count the action.",
@@ -1860,6 +1891,7 @@
       "Recovered": "Recovered",
       "EndOfTurn": "End of turn",
       "TakeAndRoll": "Take {n} and roll",
+      "ApplyAndRoll": "Apply {n} and roll",
       "RollFlat": "Roll the flat check",
       "Helped": "Helped: DC 10",
       "HelpedHint": "Someone helped to end it: the flat check is against DC 10.",
@@ -1874,7 +1906,7 @@
       "DoAll": "Do all",
       "Damage": "{n} damage",
       "Block": "Shield Block: take {n}",
-      "BlockHint": "Block with {shield}, which takes the same. Uses your reaction. Alt-click: don't count the reaction. Numbers are before resistances and weaknesses.",
+      "BlockHint": "Block with {shield}, which takes the same. Uses your reaction. Alt-click: don't count the reaction.",
       "ShieldHp": "Hardness {hardness}, shield HP {from} → {to}",
       "ShieldBroken": "Breaks the shield",
       "ShieldDestroyed": "Destroys the shield",
@@ -1927,11 +1959,12 @@
       "Keep": "Keep it",
       "Dismiss": "Dismiss",
       "DismissHint": "Dismiss. It stays in the chat.",
-      "Take": {
-        "Full": "Take {n}",
-        "Double": "Take double: {n}",
-        "Half": "Take half: {n}"
-      },
+      "Take": "Take {n}",
+      "Heal": "Heal {n}",
+      "Healing": "{n} healing",
+      "HealedOf": "Healed {n}",
+      "HealedNone": "No healing",
+      "Owed": "{n} waiting",
       "Degree": {
         "criticalFailure": "critical failure",
         "failure": "failure",
@@ -1945,6 +1978,7 @@
       "Remind": "Remind {name}",
       "Reminded": "{name}'s player was reminded.",
       "Reminder": "{name} still has to save against {what}.",
+      "DamageReminder": "{name} still has something to take: {what}.",
       "AidReminder": "{name} is ready to Aid {what}.",
       "ReadyReminder": "{name} has readied an action: {what}.",
       "RecoveryReminder": "{name} is dying: roll the recovery check.",
@@ -1976,7 +2010,10 @@
         "mythic-points": "Rerolled with a Mythic Point",
         "other": "Rerolled"
       },
-      "Ac": "AC {ac}"
+      "Ac": "AC {ac}",
+      "ReactionReminder": "{name} can use a reaction: {what}.",
+      "MoveHint": "Drag to move the cards · Double-click to put them back above the dock",
+      "SizeHint": "Drag to resize the cards · Double-click for their normal size"
     },
     "Loot": {
       "Title": "Loot",
@@ -2410,6 +2447,47 @@
       "Ends": "Ends",
       "EndsHint": "The help ends it by itself, such as a dive into a lake for fire.",
       "Ended": "{what} ended"
+    },
+    "Reaction": {
+      "Reaction": "Reaction",
+      "MayApply": "May apply",
+      "Spent": "Reaction spent",
+      "Used": "Used",
+      "Use": "Use",
+      "Skip": "Skip",
+      "Other": "Other…",
+      "Choose": "Choose a reaction",
+      "Deciding": "Deciding",
+      "NoPenalty": "No multiple attack penalty",
+      "MaybeStep": "Not if that was a Step.",
+      "Someone": "Someone",
+      "Does": {
+        "move": "{name} moves while in reach.",
+        "ranged": "{name} makes a ranged attack in reach.",
+        "spell": "{name} casts a spell in reach.",
+        "action": "{name} uses a manipulate action in reach."
+      }
+    },
+    "Attack": {
+      "MissedBy": "Missed by {n}",
+      "AsReaction": "As a reaction"
+    },
+    "StrikeTarget": {
+      "Title": "{name}: who is the target?",
+      "Far": "Out of reach or range",
+      "Nobody": "Roll without a target"
+    },
+    "FightOver": {
+      "Title": "The fight is won",
+      "All": "All {n} enemies are down",
+      "One": "{name} is down",
+      "End": "End encounter"
+    },
+    "Next": {
+      "YouAreNext": "You're next",
+      "NameIsNext": "{name} is next",
+      "After": "after {name}",
+      "OpenActions": "Open my Strikes"
     }
   }
 }

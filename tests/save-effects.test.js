@@ -114,7 +114,7 @@ test("the GM's card gives each creature its own buttons, and one for all", () =>
   assert.equal(open.match(/data-in="give" data-row="[ab]" data-slug="frightened"/g).length, 2);
   assert.match(open, /data-in="everyone"/);
   assert.match(open, /data-in="hurt"/);
-  assert.match(text(open), /7 damage .*Ogre 9 failure Take 7 Frightened 2/);
+  assert.match(text(open), /7 damage .*Ogre 9 failure Apply 7 Frightened 2/);
   const done = gmCard({ ...card, rows: card.rows.map((row) => ({ ...row, taken: true })) }, view("given"));
   assert.doesNotMatch(done, /data-in="(?:takeRow|give|everyone|hurt)"/);
   assert.equal(done.match(/data-in="undoResult"/g).length, 2);

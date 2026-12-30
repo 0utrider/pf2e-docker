@@ -8,7 +8,7 @@ const TOOLBELT = "pf2e-toolbelt";
 const SPLASH = 5;
 
 /** Next to `token`, on the same scene. `token` and what comes back are documents. */
-function beside(token) {
+export function beside(token) {
   const placed = token.object;
   if (!placed?.distanceTo) return [];
   return token.parent.tokens.filter((other) => other !== token && other.actor?.hitPoints?.max && !other.actor.isDead && other.object && placed.distanceTo(other.object) <= SPLASH);
@@ -16,9 +16,10 @@ function beside(token) {
 
 /**
  * Whom an attack's damage is about: [{ actor, token, rolls, applied }]: `rolls` are the places of theirs in the message.
- * `targets`, `splashed` and `applied` ({ token id: { place: true } }) are as Toolbelt has them.
+ * `targets`, `splashed` and `applied` ({ token id: { place: true } }) are as Toolbelt has them. `near`: who stood next to
+ * the target when it was rolled.
  */
-export function struck(message, { target, targets = [], splashed = [], applied = {} }) {
+export function struck(message, { target, targets = [], splashed = [], applied = {}, near = null }) {
   const splash = message.rolls.flatMap((roll, index) => (roll.options?.splashOnly ? [index] : []));
   // What splashes hits one creature; others targeted with it are only splashed.
   const main = target && (splash.length || !targets.length) ? [target] : targets;
@@ -27,7 +28,40 @@ export function struck(message, { target, targets = [], splashed = [], applied =
     .map((token) => ({ actor: token.actor.uuid, token, rolls, applied: rolls.every((index) => applied?.[token.id]?.[index]) }));
   const hit = rows(main, [0]);
   // The first roll has the target's own share of the splash in it.
-  return [...hit, ...(splash.length ? rows([...targets, ...(splashed.length ? splashed : main.flatMap(beside))], splash) : [])];
+  return [...hit, ...(splash.length ? rows([...targets, ...(splashed.length ? splashed : near ?? main.flatMap(beside))], splash) : [])];
+}
+
+/** Whether a creature is healed by a kind of healing: vitality heals the living, void the undead. */
+function mends(actor, type) {
+  if (!actor.hitPoints?.max) return false;
+  if (type === "vitality") return actor.modeOfBeing === "living" && !actor.isAffectedBy("vitality");
+  return type !== "void" || (!actor.isAffectedBy("void") && ["living", "undead"].includes(actor.modeOfBeing));
+}
+
+/**
+ * Whom a spell's damage or healing is about when nobody rolls for it, neither an attack nor a save: { heals, rows }, or null.
+ * What both heals and harms, as Heal does, is here for the caster's side; its enemies save.
+ */
+export function unrolled(message, spell, targets) {
+  const [roll] = message.rolls;
+  if (spell?.type !== "spell" || !(roll?.total > 0)) return null;
+  const heals = Boolean(roll.kinds?.has("healing"));
+  const both = heals && roll.kinds.has("damage");
+  if (!heals && spell.system.defense?.save) return null;
+  const type = roll.instances?.[0]?.type;
+  const caster = message.actor;
+  const seen = new Set();
+  const rows = targets.filter(({ actor }) => actor?.hitPoints && !seen.has(actor.uuid) && seen.add(actor.uuid)
+    && (!heals || mends(actor, type)) && (!both || !caster || actor.alliance === caster.alliance));
+  return rows.length ? { heals, rows: rows.map((token) => ({ actor: token.actor.uuid, token, rolls: [0], applied: false })) } : null;
+}
+
+/** What `message` heals a row's creature for, as outcomeOf() has it. */
+export function healedOf(message, { token: { actor } }) {
+  const { total } = message.rolls[0];
+  const hp = actor.hitPoints;
+  const received = [actor.synthetics?.modifiers, actor.synthetics?.damageDice].some((map) => map?.["healing-received"]?.length);
+  return { total, why: [], sure: !received, hp: { now: hp.value, then: Math.min(hp.max, hp.value + total), max: hp.max } };
 }
 
 const damageRolls = (message, row) => row.rolls.map((index) => message.rolls[index]).filter((roll) => typeof roll?.alter === "function");

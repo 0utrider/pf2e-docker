@@ -6,6 +6,8 @@ import { DOCK_SCALE } from "../settings.js";
 const SPOT = `${MODULE_ID}.dockSpot`;
 // What older versions saved: how far the dock was from its home, which moves with the window and the sidebar.
 const OLD_MOVE = `${MODULE_ID}.dockMove`;
+const CARDS = `${MODULE_ID}.cardsSpot`;
+const CARDS_SCALE = `${MODULE_ID}.cardsScale`;
 const HEIGHT = `${MODULE_ID}.drawerHeight`;
 const WIDTH = `${MODULE_ID}.drawerWidth`;
 const FOLDED = `${MODULE_ID}.dockFolded`;
@@ -65,6 +67,13 @@ export function createFold(folded) {
       folded = !folded;
       return true;
     },
+    /** Unfolds it, also while it folds by itself between turns. True when the user's own choice changed. */
+    open() {
+      const was = folded;
+      opened = true;
+      folded = false;
+      return was;
+    },
   };
 }
 
@@ -103,6 +112,16 @@ export function moveFor(spot, home, view) {
 }
 
 const isSpot = (spot) => ["left", "right"].includes(spot?.h) && ["top", "bottom"].includes(spot?.v) && Number.isFinite(spot.x) && Number.isFinite(spot.y);
+
+/** Where the cards were dragged to (ui/cards-place.js), or null. */
+export function readCardsSpot() {
+  const spot = read(CARDS);
+  return isSpot(spot) ? spot : null;
+}
+export const saveCardsSpot = (spot) => save(CARDS, spot);
+/** Their size, 1 being the normal one. */
+export const readCardsScale = () => clamp(Number(read(CARDS_SCALE)) || 1, DOCK_SCALE.min, DOCK_SCALE.max);
+export const saveCardsScale = (scale) => save(CARDS_SCALE, scale === 1 ? null : scale);
 
 /** The dock's size once its grip was dragged `dx` pixels. It grows from its middle, so each side gets half. */
 export function zoomed(scale, dx, width) {

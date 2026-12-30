@@ -54,6 +54,8 @@ test("the plan stays on one line: long names give way, the next step's never", (
   assert.match(css, /\.docker-planned, \.docker-planned > \.docker-plan \{[^}]*flex-wrap: nowrap/);
   assert.match(css, /\.docker-wrap \.docker-planned \.docker-plan-step \{[^}]*flex: 0 1 auto[^}]*min-width: 0/);
   assert.match(css, /\.docker-planned \.docker-plan-step\.docker-next \{[^}]*flex-shrink: 0;/);
+  assert.match(css, /:has\(> \.docker-planned\) > \.docker-end \{ display: contents; \}/, "the target goes to the line above, so the names have its room");
+  assert.match(css, /\.docker-end:has\(> \.docker-end-tools\) \{ display: contents; \}/, "without a plan its tools go to the next line together with End turn, not the target alone");
 });
 
 test("icons come from Foundry's classes: its icon font changes name with each version", () => {

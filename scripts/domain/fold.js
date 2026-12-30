@@ -22,6 +22,8 @@ export function mainButton(html) {
 
 /** Whether a card only waits for someone else: nothing to press but a reminder. */
 export function onlyWaits(html, kind) {
+  // Whose turn is next is never more than a line.
+  if (kind === "next") return true;
   const buttons = buttonsOf(html);
   return !LISTS.has(kind) && !buttons.some(({ go }) => go) && buttons.filter(({ does }) => does === "remind").length === 1;
 }

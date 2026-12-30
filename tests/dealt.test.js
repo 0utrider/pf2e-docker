@@ -6,10 +6,11 @@ globalThis.CONFIG ??= {};
 CONFIG.PF2E = { ...CONFIG.PF2E, saves: { fortitude: "Fortitude", reflex: "Reflex", will: "Will" } };
 globalThis.game = { ...globalThis.game, system: { id: "pf2e" }, pf2e: { settings: { iwr: true } }, i18n: { localize: (key) => key.split(".").slice(2).join(".") || key, format: (key, data) => `${key.split(".").slice(2).join(".")}(${Object.values(data).join("|")})` } };
 const { dealtDone, dealtOf, keeps, stillUp } = await import("../scripts/domain/incoming.js");
-const { canUndo, lost, mayUndo, struck } = await import("../scripts/foundry/dealt.js");
+const { canUndo, healedOf, lost, mayUndo, struck, unrolled } = await import("../scripts/foundry/dealt.js");
 const { expectedLoss, hpAfter } = await import("../scripts/foundry/iwr.js");
-const { dealtCard } = await import("../scripts/ui/dealt.js");
-const { foremost } = await import("../scripts/ui/incoming.js");
+const { dealtCard, owedCard } = await import("../scripts/ui/dealt.js");
+const { foremost, moreLine } = await import("../scripts/ui/incoming.js");
+const { beforeFight, blockingShield } = await import("../scripts/foundry/incoming.js");
 const { receiverRows } = await import("../scripts/ui/give-menu.js");
 const { longName } = await import("../scripts/ui/dock-view.js");
 
@@ -42,7 +43,19 @@ test("splash reaches those next to the target; others targeted are only splashed
   assert.deepEqual(of({ rolls }, { target: a }), [["a", [0], false], ["b", [1], false]]);
   assert.deepEqual(of({ rolls: rolls.slice(0, 1) }, { target: a }), [["a", [0], false]]);
   assert.deepEqual(of({ rolls }, { target: a, targets: [a, d], splashed: [c], applied: { a: { 0: true, 1: true } } }), [["a", [0], true], ["d", [1], false], ["c", [1], false]]);
+  assert.deepEqual(of({ rolls }, { target: a, near: [] }), [["a", [0], false]], "nobody stood there when it was rolled, whoever does now");
+  assert.deepEqual(of({ rolls }, { target: a, near: [d] }), [["a", [0], false], ["d", [1], false]], "it ran off since");
   assert.deepEqual(of({ rolls: rolls.slice(0, 1) }, { target: a, targets: [a, b] }), [["a", [0], false], ["b", [0], false]]);
+});
+
+test("cards of an earlier fight are gone, what opened this one stays", () => {
+  const made = (minutes) => ({ _stats: { createdTime: minutes * 60000 } });
+  const combat = { started: true, ...made(20) };
+  assert.equal(beforeFight(made(15), combat), true);
+  assert.equal(beforeFight(made(19), combat), false, "the blow that started it");
+  assert.equal(beforeFight(made(25), combat), false);
+  assert.equal(beforeFight(made(15), { ...combat, started: false }), false);
+  assert.equal(beforeFight(made(15), null), false);
 });
 
 const iwr = (type, value, extra = {}) => ({ type, value, typeLabel: type, test: (set) => set.has(`damage:type:${type}`), getDoubledValue: () => value, ...extra });
@@ -150,4 +163,57 @@ test("a player's damage card is marked as theirs, and Undo is there only when th
   const marked = (mine) => ({ canUserModify: () => mine, flags: { "pf2e-toolbelt": { targetHelper: { applied: { t: { 0: true } } } } } });
   const may = (message, ...taken) => mayUndo(message, { token: { id: "t" }, taken });
   assert.deepEqual([may({}, said(true)), may({}, said(false)), may({}), may(marked(false), said(true)), may(marked(true), said(true))], [true, false, false, false, true]);
+});
+
+test("cards there is no room for are counted, and nothing is said when there are none", () => {
+  assert.equal(moreLine(0, false), "");
+  assert.match(moreLine(2, false), /aria-expanded="false".*More\(2\)/);
+  assert.match(moreLine(2, true), /aria-expanded="true".*Fewer/);
+});
+
+test("a shield raised after the hit can't block it", () => {
+  const raised = (createdTime) => ({ slug: "effect-raise-a-shield", _stats: { createdTime } });
+  const actor = (...effect) => ({ attributes: { shield: { raised: true, name: "Shield", hardness: 5, hp: { value: 20 }, brokenThreshold: 10 } }, items: [{ type: "action", slug: "shield-block" }], itemTypes: { effect } });
+  const hitAt = (createdTime) => ({ _stats: { createdTime } });
+  assert.equal(blockingShield(actor(raised(200)), hitAt(100)), null);
+  assert.equal(blockingShield(actor(raised(100)), hitAt(200))?.hardness, 5);
+  assert.equal(blockingShield(actor(raised(50), raised(200)), hitAt(100))?.hardness, 5, "up already, raised once more");
+  assert.equal(blockingShield(actor(), hitAt(100))?.hardness, 5, "up without the effect: no telling since when");
+});
+
+const being = (uuid, alliance, extra = {}) => ({ actor: { uuid, alliance, modeOfBeing: "living", hitPoints: { value: 10, max: 20 }, isAffectedBy: (type) => type !== (extra.modeOfBeing === "undead" ? "void" : "vitality"), ...extra } });
+const spellRoll = (kinds, type, alliance = "party") => ({ actor: { alliance }, rolls: [{ total: 15, kinds: new Set(kinds), instances: [{ type }] }] });
+const whom = (found) => found && [found.heals, found.rows.map(({ actor }) => actor)];
+
+test("a spell nobody rolls for is about those targeted; one with a save has its own card", () => {
+  const [val, gob, zom] = [being("val", "party"), being("gob", "opposition"), being("zom", "party", { modeOfBeing: "undead" })];
+  const spell = (save = null) => ({ type: "spell", system: { defense: save && { save } } });
+  assert.deepEqual(whom(unrolled(spellRoll(["damage"], "force"), spell(), [gob, gob])), [false, ["gob"]]);
+  assert.equal(unrolled(spellRoll(["damage"], "fire"), spell({ basic: true }), [gob]), null);
+  assert.equal(unrolled(spellRoll(["damage"], "force"), { type: "weapon" }, [gob]), null);
+  assert.equal(unrolled(spellRoll(["damage"], "force"), spell(), []), null);
+  assert.deepEqual(whom(unrolled(spellRoll(["healing"], "untyped"), spell(), [val])), [true, ["val"]]);
+  assert.deepEqual(whom(unrolled(spellRoll(["damage", "healing"], "vitality"), spell({ basic: true }), [val, gob, zom])), [true, ["val"]], "Heal: not the enemy, nor the undead");
+  assert.deepEqual(whom(unrolled(spellRoll(["damage", "healing"], "void"), spell({ basic: true }), [val, zom])), [true, ["zom"]], "Harm");
+});
+
+test("healing stops at the maximum, and says what was healed", () => {
+  const { total, hp } = healedOf(spellRoll(["healing"], "untyped"), { token: being("val", "party") });
+  assert.deepEqual([total, hp], [15, { now: 10, then: 20, max: 20 }]);
+  const heal = { ...card, heals: true, total: 15 };
+  const row = { actor: "val", name: "Valeros", heals: true, hp: { now: 10, max: 20 }, shares: [out(15, hp)] };
+  const html = dealtCard(heal, { caster: "Seoni", rolled: "15 healing", rows: [row] });
+  assert.match(html, /docker-in-heals.*data-share="-1"[^>]*>.*Heal\(15\)/s);
+  assert.doesNotMatch(html, /HalfOf|DoubleOf/);
+  assert.match(dealtCard(heal, { caster: "", rolled: "", rows: [{ ...row, taken: true, lost: -10, undo: true }] }), /HealedOf\(10\)/);
+});
+
+test("a player's waiting damage is a line with a reminder, and nothing that opens it by itself", async () => {
+  const { mainButton, onlyWaits } = await import("../scripts/domain/fold.js");
+  const html = owedCard({ ...card, id: "owed-d1" }, gob(), { caster: "Crocodile" });
+  assert.match(html, /Owed\(9\).*data-in="remind" data-actor="gob"/s);
+  assert.ok(onlyWaits(html, "owed"));
+  assert.equal(mainButton(html), 0);
+  assert.match(html, /data-in="apply" data-share="1"/);
+  assert.doesNotMatch(owedCard(card, gob({ taken: true, lost: 9 }), { caster: "" }), /data-in="remind"/);
 });

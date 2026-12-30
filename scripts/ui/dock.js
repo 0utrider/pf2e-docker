@@ -13,7 +13,10 @@ import { discardHeroAction, heroActionToChat, useHeroAction } from "../foundry/h
 import { drawFor, openHeroGive, openHeroHand, openHeroTrade } from "./hero-windows.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, combaterEditsIntel, editCombaterIntel, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, combaterWaiting, rejoinCombater, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
-import { mayEndTurn, openReadied, readiedNow } from "./incoming.js";
+import { blockWaiting, mayEndTurn, openReadied, readiedNow } from "./incoming.js";
+import { answerReaction } from "./reactions.js";
+import { payableSteps } from "../domain/plan.js";
+import { dockShows } from "./next-up.js";
 import { delayOffer, delayWaiting, isDelaying, jumpIn, startDelay } from "../foundry/delay.js";
 import { coinsOf, give, receivers } from "../foundry/give.js";
 import { afflictionChoices, afflictionList, handleAffliction } from "../foundry/afflictions.js";
@@ -24,8 +27,10 @@ import { acAgainst, attackChoices, exploreShown, nextAttack } from "../domain/ba
 import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
-  castSpell, changeCondition, setDead, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
+  castSpell, changeCondition, setDead, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction, askTargetsWith,
 } from "../foundry/use.js";
+import { rollersOf } from "../foundry/incoming.js";
+import { letGoOf, letGoOfFallen, withTarget } from "./strike-target.js";
 import { rollRecoveryAndApply } from "../foundry/recovery.js";
 import { escapeWith } from "../foundry/escape.js";
 import { startRepair } from "../foundry/repair.js";
@@ -183,6 +188,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     actions: {
       // Not "tab": ApplicationV2 reserves that action name for its own tab groups.
       dockTab: Dock.#tab,
+      openStrikes: Dock.#openStrikes,
       tabsMore: Dock.#tabsMore,
       pickMember: Dock.#pickMember,
       ...crowdActions,
@@ -412,6 +418,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       itemAction: async (event, target) => {
         const actor = Dock.instance?.actor;
         const { id } = target.dataset;
+        // Its card is waiting: this is the same as Use there.
+        const answered = answerReaction(actor, id, target, event);
+        if (answered !== undefined) return answered;
+        if (actor?.items.get(id)?.slug === "shield-block" && (await blockWaiting(actor))) return true;
         // Quick Alchemy asks what to make: its view does. A macro of the table's own goes first.
         if (!actor || !brewActions(actor).some((item) => item.id === id) || (await hasLinkedMacro(actor.items.get(id)))) return useItemAction(actor, id, event);
         Dock.instance.showGear("alchemy");
@@ -552,6 +562,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (this.ui.tab === "exploration" && !exploreShown(data)) this.ui.tab = null;
     data.acting = data.moment === "wait" ? this.#actingName() : null;
     data.upNext = data.moment === "wait" && upNext(actor);
+    // Initiative is rolled, but nobody's turn has come yet.
+    data.notBegun = data.moment === "wait" && !game.combat?.started;
     data.showsImages = Boolean(game.user?.isGM);
     // A GM's click on a token selects it, so its card is a click away here.
     data.editsIntel = combaterEditsIntel(actor);
@@ -584,6 +596,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.planTools = combaterPlanTools(combatant);
     // Planning ahead of its turn, for the actions it will have then.
     data.planAhead = data.planTools?.ownTurn === false ? { total: record.live && !record.live.ownTurn ? record.live.total : null } : null;
+    // What was used outside the plan has left fewer actions for it.
+    if (!data.planAhead && record.live?.ownTurn) {
+      const left = Math.max(0, record.live.total - record.live.spent);
+      data.plan = payableSteps(data.plan, left);
+      // Nothing left to plan with.
+      if (!left && data.planTools) data.planTools = { ...data.planTools, autoFill: false, next: false, clear: data.plan.some(({ status }) => status !== "done") };
+    }
     data.planDetails = this.planDetails;
     data.tactic = this.tactic;
     this.wantsPlan = data.plan.length > 0;
@@ -610,20 +629,23 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   async delay() {
     const combatant = combatantFor(this.actor);
     if (!(await mayEndTurn()) || !(await startDelay(combatant))) return null;
-    await this.followTurn(combatant.combat);
     return true;
   }
 
   async endTurn(combat) {
     if (!combat || !(await mayEndTurn())) return;
     await combat.nextTurn();
-    await this.followTurn(combat);
   }
 
-  /** The GM's dock goes on to the next monster. */
+  /**
+   * The GM's dock goes on to the monster whose turn starts, whoever ended the one before, and a player's to another of
+   * their characters; not in the middle of something.
+   */
   async followTurn(combat) {
-    const next = game.user?.isGM ? combat.combatant : null;
-    if (next?.actor && !next.actor.hasPlayerOwner && next.actor !== this.actor) await this.lookAt(next.actor.uuid);
+    if (!setting("dockFollowTurn") || !combat?.started || combat !== game.combat) return;
+    const busy = this.showsCrowd || document.querySelector(".docker-menu") || canvas.tokens?.preview?.children?.length || this.element?.querySelector("input:focus");
+    const next = busy ? null : combat.combatant;
+    if (next?.actor && next.actor !== this.actor && (game.user.isGM ? !next.actor.hasPlayerOwner : next.actor.isOwner && rollersOf(next.actor).includes(game.user))) await this.lookAt(next.actor.uuid);
   }
 
   /** Whether a change to this actor can show here: a monster's bar is kept on the actor its token comes from. */
@@ -661,6 +683,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     void this.render();
   }
 
+  /** Opens a tab, unfolding the dock. */
+  openTab(tab) {
+    if (this.fold.open()) saveFolded(false);
+    this.ui.tab = tab;
+    this.scheduleRefresh();
+  }
+
   /** Show another creature from the faces above the dock. */
   async lookAt(uuid) {
     this.show(await fromUuid(uuid));
@@ -693,6 +722,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       this.barTurning = null;
       return;
     }
+    // The creature card would lie over it.
+    if (this.ui.tab && this.ui.tab !== this.tabShown) Hooks.callAll(`${MODULE_ID}.tabOpened`);
+    this.tabShown = this.ui.tab;
     this.place?.apply();
     this.restoreScroll();
     rpDocked(this.element);
@@ -741,6 +773,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.settled = setTimeout(() => { this.settling = false; }, 100);
     const held = this.keys?.held();
     content.innerHTML = result;
+    dockShows(this.data?.moment && content.querySelector(".docker-status") ? this.actor?.uuid ?? null : null);
     closeLostHints(() => this.hideDetails?.ifGone());
     for (const element of content.querySelectorAll(DRAGGABLE)) element.draggable = true;
     if (this.verdicts.size) decorateVerdicts(content, this.actor, this.verdicts, t);
@@ -1343,6 +1376,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.stripWatch?.disconnect();
     this.unchangedRender = false;
     document.body.classList.remove("docker-rp-docked");
+    dockShows(null);
     clearTimeout(this.refreshTimer);
     clearTimeout(this.verdictTimer);
     this.hold(null);
@@ -1367,6 +1401,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         void this.render();
       },
     });
+  }
+
+  static #openStrikes() {
+    this.openTab("strikes");
   }
 
   static #collapse() {
@@ -1445,11 +1483,24 @@ export function registerDock() {
     if (doc.key?.startsWith("pf2e-toolbelt.heroActions.")) dock.scheduleRefresh();
   });
   onCombaterChange(() => dock.scheduleRefresh());
+  // From the card of a player who is next.
+  Hooks.on(`${MODULE_ID}.openActions`, (actor) => {
+    dock.show(actor);
+    dock.openTab("strikes");
+  });
   onRpChange(() => dock.scheduleRefresh());
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, (item) => refreshFor(item.parent));
   // Foundry's own statuses, Dead among them: only the view of several creatures shows it.
   for (const hook of ["createActiveEffect", "deleteActiveEffect"]) Hooks.on(hook, (effect) => dock.showsCrowd && refreshFor(effect.parent));
   for (const hook of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"]) Hooks.on(hook, () => dock.scheduleRefresh());
+  askTargetsWith(withTarget);
+  // Only the blow that fells it: a corpse targeted later stays so.
+  Hooks.on("updateActor", (actor, change) => change.system?.attributes?.hp?.value === 0 && letGoOfFallen(actor));
+  Hooks.on("updateCombatant", (combatant, change) => change.defeated && letGoOfFallen(combatant.actor));
+  Hooks.on("combatTurnChange", (combat, prior) => {
+    letGoOf(combat, prior);
+    void dock.followTurn(combat);
+  });
   Hooks.on("canvasReady", update);
   // The sidebar opened or closed: a wide drawer has less or more room.
   Hooks.on(`${MODULE_ID}.layout`, () => dock.rendered && dock.place?.apply());

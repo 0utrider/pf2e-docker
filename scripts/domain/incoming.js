@@ -86,16 +86,19 @@ export const undecided = (card, row, { rerolls, known }) => Boolean(rerolls && r
 export const cardDone = (card, rows = card.rows) => rows.every((row) => stepOf(card, row) === "done");
 
 /**
- * The hits from attacks, oldest first: [{ …hit, taken }]. A damage fact with a `hit` ({ actor, … }) is one. Damage taken
+ * The hits from attacks, oldest first: [{ …hit, taken, takes }]. A damage fact with a `hit` ({ actor, … }) is one. Damage taken
  * from the chat doesn't say which roll it was: it goes to the latest hit of that item not taken yet.
  */
 export function hitsOf(facts) {
   const hits = [];
   for (const fact of facts) {
-    if (fact.kind === "damage" && fact.hit) hits.push({ ...fact.hit, id: fact.id, item: fact.item, taken: (fact.applied ?? []).includes(fact.hit.actor) });
+    if (fact.kind === "damage" && fact.hit) hits.push({ ...fact.hit, id: fact.id, item: fact.item, taken: (fact.applied ?? []).includes(fact.hit.actor), takes: [] });
     else if (fact.kind === "taken") {
       const hit = fact.damage ? hits.find((h) => h.id === fact.damage && h.actor === fact.actor) : hits.findLast((h) => !h.taken && h.actor === fact.actor && h.item === fact.item);
-      if (hit) hit.taken = true;
+      if (hit) {
+        hit.taken = true;
+        if (fact.message) hit.takes.push(fact.message);
+      }
     }
   }
   return hits;

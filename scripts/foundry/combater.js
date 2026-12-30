@@ -200,6 +200,22 @@ export const clearInCombater = (combatant) => turnApi()?.clearReadied?.(combatan
 /** Tells it about an Aid prepared here. */
 export const prepareAidInCombater = async (combatant, ally) => (combaterHolds(combatant) ? turnApi().prepareAid(combatant.id, ally) : false);
 
+/** Whether PF2e Combater is on: it then asks about reactions itself, in the chat, whatever is shared here. */
+export const combaterRuns = () => Boolean(globalThis.game?.modules?.get?.(COMBATER_ID)?.active);
+/** Its reaction prompts of the turn under way (Combater 3.20): [{ id, combatantId, state, usedName, sentence, asked, options, at }]. An older one keeps them in the chat. */
+export function combaterPrompts() {
+  if (!setting("combaterEnabled")) return [];
+  try {
+    return (turnApi()?.reactionPrompts?.() ?? []).map((prompt) => ({ ...prompt, id: `${prompt.messageId}:${prompt.combatantId}`, at: globalThis.game.messages.get(prompt.messageId)?.timestamp ?? 0, own: false }));
+  } catch (error) {
+    console.warn("pf2e-docker | Combater reaction prompts failed", error);
+    return [];
+  }
+}
+/** Uses one as its card in the chat does. Null when nothing came of it. */
+export const useCombaterPrompt = async ({ messageId, combatantId }, { reactionId, strikeId, event }) => ((await turnApi()?.useReactionPrompt?.(messageId, combatantId, reactionId, { strikeId, event })) ? true : null);
+export const skipCombaterPrompt = ({ messageId, combatantId }) => turnApi()?.skipReactionPrompt?.(messageId, combatantId);
+
 /**
  * Combater's Recall Knowledge: its question, one secret roll against every skill, and the GM's ruling, which fills in
  * what the party knows. { blocked, attempts, hint } for this creature, or null when it isn't offered.
@@ -252,7 +268,7 @@ export async function editCombaterIntel(actor) {
 
 /** Run `refresh` when Combater's count or one of its settings changes, or its window opens, closes or shows other parts. */
 export function onCombaterChange(refresh) {
-  for (const hook of [`${COMBATER_ID}.turnStateChanged`, `${COMBATER_ID}.minimalPartsChanged`, `${COMBATER_ID}.componentsChanged`, "closeCombaterPanel"]) Hooks.on(hook, refresh);
+  for (const hook of [`${COMBATER_ID}.turnStateChanged`, `${COMBATER_ID}.minimalPartsChanged`, `${COMBATER_ID}.componentsChanged`, "closeCombaterPanel", `${COMBATER_ID}.reactionPromptsChanged`]) Hooks.on(hook, refresh);
   // Who may plan, what players get and which parts are on all come from its settings.
   const changed = (key) => { if (key?.startsWith(`${COMBATER_ID}.`)) refresh(); };
   Hooks.on("clientSettingChanged", changed);

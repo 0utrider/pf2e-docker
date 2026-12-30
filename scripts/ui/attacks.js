@@ -1,0 +1,59 @@
+// The card of a Strike that hit, with its damage roll, and of one that missed, while a Hero Point can still change it. It
+// stands with the others above the dock (ui/incoming.js).
+import { I18N } from "../constants.js";
+import { attackOffer, isHit, missedBy } from "../domain/attacks.js";
+import { attacks, rollAttackDamage, rollsDamageItself } from "../foundry/attacks.js";
+import { rerollsOf, seesDc, seesDegree } from "../foundry/incoming.js";
+import { setting } from "../settings.js";
+import { esc } from "./dock-view.js";
+import { reactionUsedBy } from "./reactions.js";
+import { act, icon, inCards, row, turnCard } from "./turn-card.js";
+
+const say = (key, data) => (data ? game.i18n.format(`${I18N}.Attack.${key}`, data) : game.i18n.localize(`${I18N}.Attack.${key}`));
+/** Hit or Miss, as the system's own card says it. */
+const degreeName = (outcome) => game.i18n.localize(`PF2E.Check.Result.Degree.Attack.${outcome}`);
+const REROLL_ICONS = { "hero-points": "hand-sparkles", "mythic-points": "star" };
+
+/** `view`: { offer, known, by, from, to, rerolls, mine }: `by` is how much it missed by, where that may be known. */
+export function attackCard(card, attack, { offer, known, by, from, to, rerolls, mine }) {
+  const hit = isHit(attack.outcome);
+  const mark = attack.rerolled ? `<i class="fa-solid fa-${REROLL_ICONS[attack.rerolledWith] ?? "dice"} docker-in-rerolled" inert></i>` : "";
+  // Its color would tell what they may not know.
+  const total = known ? `<b class="docker-in-${hit ? "good" : "bad"}">${mark}${esc(attack.total)} ${esc(degreeName(attack.outcome))}</b>` : `<b>${mark}${esc(attack.total)}</b>`;
+  const left = ({ resource, left: n }) => inCards(`Left.${resource}.${n === 1 ? "One" : "Many"}`, { n });
+  const does = [
+    total,
+    offer.damage ? act("rollDamage", `${icon("dice-d20")}${esc(inCards("RollDamage"))}`, "docker-in-go") : "",
+    ...(offer.reroll ? [
+      ...rerolls.map((entry) => act("reroll", `${icon(REROLL_ICONS[entry.resource])}${esc(inCards(`Reroll.${entry.resource}`))}`, "docker-in-go", `data-resource="${esc(entry.resource)}"`)),
+      act("dismiss", esc(inCards("Keep"))), `<small>${esc(rerolls.map(left).join(" · "))}</small>`,
+    ] : []),
+  ].join("");
+  return turnCard({ kind: known ? "attack" : "attack-hidden", card, img: attack.img, title: attack.reactionName || attack.name || inCards("AHit"), about: to ? inCards("At", { who: from, target: to }) : from, chip: known && by ? say("MissedBy", { n: by }) : attack.reaction ? say("AsReaction") : inCards("AHit"), mine, tone: known && hit ? "good" : "", rows: [row(does)] });
+}
+
+export function attackEntries(shows, answers) {
+  const mode = setting("strikeRerolls");
+  const known = seesDegree();
+  const everyHit = Boolean(setting("hitDamage")) && !rollsDamageItself();
+  return attacks().flatMap((found) => {
+    const { actor, token, target, message } = found;
+    if (!answers(actor)) return [];
+    const attack = { ...found, reaction: found.reaction && Boolean(setting("reactionCards")) };
+    const rerolls = mode === "off" || !message.isRerollable ? [] : rerollsOf({ token: { actor }, save: { message, rerolled: attack.rerolled } });
+    const offer = attackOffer({ ...attack, rerolled: attack.rerolled && mode !== "off" }, { known, rerolls: rerolls.length, always: mode === "always", everyHit });
+    if (!offer) return [];
+    const card = { id: `attack-${attack.id}`, actor: actor.uuid, message };
+    const key = `${card.id}:${actor.uuid}`;
+    const settled = !offer.reroll && !offer.damage;
+    if (!shows(key, settled, String(attack.outcome))) return [];
+    const nameOf = (side) => (!side ? "" : game.user.isGM || side.token.playersCanSeeName !== false ? side.token.name : "");
+    if (attack.reaction) attack.reactionName = reactionUsedBy(actor);
+    const does = (action, event, button) => {
+      if (action === "rollDamage") return rollAttackDamage(attack, event);
+      return action === "reroll" ? game.pf2e.Check.rerollFromMessage(message, { resource: button.dataset.resource }) : undefined;
+    };
+    const by = seesDc({ caster: target?.actor }) ? missedBy(attack) : null;
+    return [{ key, card, rows: [{ actor: actor.uuid, token }], does, settled, html: attackCard(card, attack, { offer, known, by, from: nameOf({ token }) || token.name, to: nameOf(target), rerolls, mine: !game.user.isGM }) }];
+  });
+}

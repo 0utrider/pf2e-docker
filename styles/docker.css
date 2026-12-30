@@ -372,7 +372,7 @@
   font-family: var(--font-sans, "Signika", sans-serif);
 }
 #pf2e-docker-dock:has(.docker-paged) { --docker-max: 754px; }
-#pf2e-docker-dock:has(.docker-folded) { --docker-max: 980px; }
+#pf2e-docker-dock:has(.docker-folded) { --docker-max: 1180px; }
 #pf2e-docker-dock:has(.docker-names) { --docker-max: 1160px; --docker-hero-w: 282px; --docker-rail-w: 186px; }
 /* no side panel and no bar either: only then is the dock narrower. With a bar it keeps its width from creature to creature, the bar taking the panel's room */
 #pf2e-docker-dock:has(.docker-no-rail):has(.docker-no-bar) { --docker-spare: 170px; }
@@ -488,7 +488,8 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-act.docker-lost { opacity: 0.25; pointer-events: none; }
 .docker-readonly > .docker-act, .docker-react.docker-readonly { cursor: default; }
 .docker-over { padding: 0 4px; color: var(--docker-bad) !important; font-weight: 700; cursor: context-menu; }
-.docker-upnext { padding: 2px 10px; border: 1px solid var(--docker-brass); border-radius: 6px; background: var(--docker-brass-lo); color: var(--docker-brass); font-weight: 600; white-space: nowrap; }
+.docker-wrap button.docker-upnext { width: auto; height: auto; min-height: 0; margin: 0; line-height: inherit; padding: 2px 10px; border: 1px solid var(--docker-brass); border-radius: 6px; background: var(--docker-brass-lo); color: var(--docker-brass); font-weight: 600; white-space: nowrap; }
+.docker-wrap button.docker-upnext:hover { background: var(--docker-raise-hi); }
 .docker-upnext i { font-size: 12px; }
 .docker-bond { font-size: 13px; white-space: nowrap; color: var(--docker-pale); }
 .docker-bond i { font-size: 11px; color: var(--docker-muted); }
@@ -506,7 +507,8 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-fold-me { display: flex; align-items: center; gap: 7px; }
 .docker-fold-me .docker-face { width: 30px; height: 30px; }
 .docker-fold-me .docker-hp { font-size: 16px; }
-.docker-foldend { display: flex; min-width: 0; align-items: center; gap: 6px; margin-left: auto; }
+/* the names shorten before the line breaks in two */
+.docker-foldend { display: flex; flex: 1 1 min-content; justify-content: flex-end; min-width: 0; align-items: center; gap: 6px; margin-left: auto; }
 .docker-dying { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .docker-dying-pip { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--docker-bad); }
 .docker-dying-pip.docker-on { background: var(--docker-bad); }
@@ -519,11 +521,19 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-planned, .docker-planned > .docker-plan { flex-wrap: nowrap; }
 .docker-planned > .docker-plan-tool { flex: none; }
 .docker-folded .docker-aim { flex-wrap: nowrap; }
+/* folded, the plan's tools are icons: the reactions need the room */
+.docker-folded .docker-plan-tool > span { display: none; }
 .docker-plan-sep { flex: none; font-size: 10px; color: var(--docker-dim); }
 .docker-wrap .docker-plan-step { display: inline-flex; align-items: center; gap: 6px; max-width: 170px; padding: 3px 10px; border: 1px solid var(--docker-line); border-radius: 999px; background: var(--docker-panel-2); font-weight: 600; }
 .docker-wrap .docker-planned .docker-plan-step { flex: 0 1 auto; min-width: 0; max-width: none; }
 .docker-wrap .docker-planned .docker-plan-step.docker-next { flex-shrink: 0; }
-.docker-planned .docker-plan-step span:not(.action-glyph) { max-width: 125px; }
+.docker-planned .docker-plan-step span:not(.action-glyph) { max-width: 150px; }
+/* the other Strikes of an activity: named once it is their turn */
+.docker-planned .docker-part { flex: none; }
+.docker-planned .docker-part:not(.docker-next) > span:not(.action-glyph) { display: none; }
+/* what is done needs no name in a long plan */
+.docker-plan-long .docker-plan-step.docker-done { flex: none; }
+.docker-plan-long .docker-done > span:not(.action-glyph) { display: none; }
 .docker-plan-step > :is(i, small, .action-glyph) { flex: none; }
 .docker-plan-step span:not(.action-glyph) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docker-wrap .docker-plan-step:hover { border-color: var(--docker-line-hi); }
@@ -540,7 +550,7 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-wrap .docker-plan-tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 6px; color: var(--docker-muted); }
 .docker-tactic span { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* a long plan needs the room: its steps before the tactic's name */
-.docker-plan-row:has(.docker-plan-step:nth-of-type(4)) .docker-tactic span { display: none; }
+.docker-plan-row:has(.docker-plan-step:nth-of-type(3)) .docker-tactic span { display: none; }
 .docker-wrap .docker-plan-tool:hover { color: var(--docker-fg); background: var(--docker-panel-2); }
 
 /* the bar's row */
@@ -856,18 +866,27 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rail-on { color: var(--docker-good); }
 .docker-foldend .docker-hb kbd { position: static; }
 /* several reactions share one line: their names give way, the buttons don't */
-.docker-foldend .docker-hb { flex: 0 1 auto; min-width: 84px; grid-template-columns: auto 24px minmax(0, auto) auto; gap: 6px; padding: 3px 8px 3px 6px; max-width: 260px; }
+.docker-foldend .docker-hb { flex: 0 1 auto; min-width: 110px; grid-template-columns: auto 24px minmax(0, auto) auto; gap: 6px; padding: 3px 8px 3px 6px; max-width: 260px; }
 .docker-foldend > :not(.docker-hb) { flex: none; }
 .docker-foldend .docker-hb-name { grid-column: auto; }
 .docker-foldend .docker-hb > .docker-art { grid-row: auto; width: 24px; height: 24px; }
-.docker-foldend .docker-hb-name { -webkit-line-clamp: 1; }
+/* cut anywhere: "Reactive Shi…", as two reactions can start with the same word */
+.docker-foldend .docker-hb-name { -webkit-line-clamp: 1; word-break: break-all; }
 .docker-foldend .docker-hb-sub:not(:has(b, span:not(.action-glyph))) { display: none; }
-.docker-foldend .docker-hb-sub { grid-column: auto; }
+/* a number is never cut */
+.docker-foldend .docker-hb-sub { grid-column: auto; min-width: max-content; overflow: visible; }
 
-/* with a plan: the turn and what is on you on top, then the plan with the target and End turn beside it, so neither wraps onto a line of its own */
+/* the planning tools without a plan, beside End turn: one line with the rest, or the next one together */
+.docker-end:has(> .docker-end-tools) { display: contents; }
+.docker-end-tools { display: flex; flex: 1 1 auto; align-items: center; gap: 14px; }
+.docker-end-tools > :last-child { margin-left: auto; }
+/* with a plan: the turn, what is on you and the target on top, then the plan with End turn beside it, so nothing wraps onto a line of its own */
 .docker-status:has(> .docker-planned)::after { content: ""; order: 1; flex-basis: 100%; height: 0; margin-top: -6px; }
 .docker-status > .docker-planned { order: 2; flex: 1 1 0; }
-.docker-status:has(> .docker-planned) > .docker-end { order: 3; }
+.docker-status:has(> .docker-planned) > .docker-end { display: contents; }
+.docker-status:has(> .docker-planned) > .docker-end > :not(.docker-aim, .docker-aim-group) { order: 3; margin-left: auto; }
+/* many effects take a second row of their own there, and leave the target its place */
+.docker-status:has(> .docker-planned) > .docker-conds { flex: 1 1 116px; }
 /* the tabs: one strip on the dock's top edge, which an open drawer stands on */
 .docker-tabs { display: flex; min-width: 0; pointer-events: auto; background: var(--docker-panel); border: 1px solid var(--docker-line); border-bottom: 0; border-radius: 8px 8px 0 0; }
 /* held to be dragged elsewhere on the strip */
@@ -1581,7 +1600,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 #pf2e-docker-party.docker-from-bottom { display: flex; flex-direction: column-reverse; }
 #pf2e-docker-party.docker-from-bottom .docker-party { display: flex; flex-direction: column-reverse; }
 #pf2e-docker-party.docker-from-bottom .docker-pc { margin-top: 5px; margin-bottom: 0; }
-#pf2e-docker-party.docker-from-bottom .docker-scale-grip { top: 2px; bottom: auto; }
+#pf2e-docker-party.docker-from-bottom .docker-scale-grip { top: -8px; bottom: auto; }
 .docker-pm { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 8px; margin: 0; padding: 5px 10px 5px 6px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 8px; cursor: pointer; }
 .docker-pm:hover { border-color: var(--docker-line-hi); }
 .docker-pm.docker-pm-active { background: var(--docker-panel-2); border-color: var(--docker-line-hi); }
@@ -1807,6 +1826,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-clock-pass button { flex: 1; justify-content: center; text-align: center; min-width: 0; padding-inline: 4px; white-space: nowrap; }
 
 /* dice tray */
+/* the chat's pop-ups and its input, above the dice tray instead of under it */
+#chat-notifications { padding-bottom: var(--docker-chat-lift, 0px); }
 #pf2e-docker-dice { bottom: calc(8px + var(--docker-dice-lift, 0px)); right: var(--docker-right, 320px); }
 .docker-dice { display: grid; gap: 4px; padding: 6px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 10px; }
 .docker-dice-row { display: flex; gap: 3px; }
@@ -1919,14 +1940,26 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .chat-message .docker-xp-card li b, .docker-xp-card li b { white-space: nowrap; }
 
 /* Saves asked of targeted creatures: cards above the dock */
-.docker-incoming { display: grid; justify-items: center; gap: 6px; max-width: calc(100vw - 16px); }
+.docker-incoming { display: grid; justify-items: center; gap: 6px; /* no wider than a card gets, or the grip isn't at its corner */ max-width: min(620px, calc((100vw - 16px) / var(--docker-zoom, 1))); }
+.docker-incoming > .docker-in-card { cursor: default; }
 .docker-in-card { pointer-events: auto; display: grid; gap: 8px; box-sizing: border-box; min-width: 340px; max-width: min(620px, 100%); padding: 9px 11px; background: var(--docker-panel); border: 1px solid var(--docker-line-hi); border-top: 3px solid var(--in); border-radius: 9px; box-shadow: 0 4px 16px #0009; }
+/* Its handle takes no room: it shows over the cards while the mouse is on them, or below them at the top of the screen. */
+.docker-in-grip { position: absolute; left: 50%; bottom: calc(100% - 1px); display: grid; place-items: center; width: 56px; height: 16px; transform: translateX(-50%); border: 1px solid var(--docker-line-hi); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--docker-panel); color: var(--docker-dim); font-size: 12px; cursor: grab; touch-action: none; opacity: 0; pointer-events: none; }
+.docker-incoming > .docker-in-size { position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--docker-line-hi); border-radius: 5px; background: var(--docker-panel); color: var(--docker-dim); font-size: 8px; cursor: nwse-resize; touch-action: none; opacity: 0; pointer-events: none; }
+.docker-in-size > i { transform: rotate(90deg); }
+.docker-in-high > .docker-in-grip { top: calc(100% - 1px); bottom: auto; border-bottom: 1px solid var(--docker-line-hi); border-top: 0; border-radius: 0 0 8px 8px; }
+.docker-incoming:is(:hover, :focus-within, .docker-moving) > :is(.docker-in-grip, .docker-in-size) { opacity: 1; pointer-events: auto; }
+:is(.docker-in-grip, .docker-incoming > .docker-in-size):hover { color: var(--docker-fg); }
+.docker-moving > .docker-in-grip { cursor: grabbing; }
+@media (hover: none) { .docker-incoming > :is(.docker-in-grip, .docker-in-size) { opacity: 1; pointer-events: auto; } }
 /* The card's color says what it is about; a line's, its damage type; a button's, what it does. */
 .docker-in-card { --in: var(--docker-arcane); }
 .docker-in-card:is([data-kind="hit"], [data-kind="dealt"]) { --in: var(--docker-bad); }
 .docker-in-card[data-kind="end"] { --in: var(--docker-warn); }
 .docker-in-card[data-kind="sustain"] { --in: var(--docker-aura); }
-.docker-in-card[data-kind="loot"] { --in: var(--docker-brass); }
+.docker-in-card:is([data-kind="loot"], [data-kind="next"]) { --in: var(--docker-brass); }
+.docker-in-card[data-kind="react"] { --in: var(--docker-aura); }
+.docker-in-card[data-kind="attack"] { --in: var(--docker-bad); }
 .docker-in-mine { border-color: var(--in); }
 .docker-in-call { animation: docker-glow 0.5s ease-in-out 6 alternate; outline: 2px solid var(--docker-brass); }
 .docker-in-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
@@ -1963,9 +1996,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-in-card :is([data-in="take"], [data-in="takeRow"], [data-in="rollDamage"], [data-in="settle"], [data-in="unblocked"], [data-in="hurt"]) { --b: var(--docker-bad); }
 .docker-in-card :is([data-in="roll"], [data-in="npcs"], [data-in="block"]) { --b: var(--docker-arcane); }
 .docker-in-card [data-in="helped"] { --b: var(--docker-good); }
-.docker-in-card :is([data-in="calm"], [data-in="sustain"]) { --b: var(--docker-aura); }
+.docker-in-card :is([data-in="calm"], [data-in="sustain"], [data-in="useReaction"]) { --b: var(--docker-aura); }
+.docker-in-card [data-in="openActions"] { --b: var(--docker-brass); }
 .docker-in-card :is([data-in="reroll"], [data-in="all"], [data-in="remind"], [data-in="everyone"], [data-in="give"], [data-in="undoResult"]) { --b: var(--docker-brass); }
 .docker-incoming .docker-in-card button:is([data-in="take"], [data-in="takeRow"], [data-in="rollDamage"], [data-in="everyone"], [data-in="settle"], [data-in="unblocked"], [data-in="hurt"], [data-in="roll"], [data-in="npcs"], [data-in="block"], [data-in="helped"], [data-in="calm"], [data-in="sustain"], [data-in="reroll"], [data-in="all"], [data-in="remind"]) { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); background: color-mix(in srgb, var(--b) 10%, var(--docker-panel)); color: color-mix(in srgb, var(--b) 50%, var(--docker-fg)); }
+.docker-incoming .docker-in-card button.docker-in-go:is([data-in="useReaction"], [data-in="openActions"]) { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); color: color-mix(in srgb, var(--b) 50%, var(--docker-fg)); }
 .docker-incoming .docker-in-card button.docker-in-go[data-in] { background: color-mix(in srgb, var(--b) 24%, var(--docker-panel)); }
 .docker-incoming .docker-in-card button[data-in]:not(.docker-in-x, [data-in="dismiss"], [data-in="letgo"]):hover { background: color-mix(in srgb, var(--b) 36%, var(--docker-panel)); color: var(--docker-fg); }
 .docker-incoming .docker-in-card button:focus-visible { outline: 2px solid var(--docker-brass); }
@@ -2020,6 +2055,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-scale-grip { position: absolute; right: 2px; bottom: 2px; width: 14px; height: 14px; display: grid; place-items: center; font-size: 8px; color: var(--docker-muted, #9a9789); background: #0f1115cc; border-radius: 4px; cursor: nwse-resize; opacity: 0; transition: opacity 0.15s; z-index: 5; }
 #pf2e-docker-ribbon:hover .docker-scale-grip, #pf2e-docker-party:hover .docker-scale-grip { opacity: 1; }
 .docker-scale-grip:hover { color: #f3cf7c; }
+/* The frames are full to the edge: the grip hangs off their corner, or it would cover the last one's Hit Points. */
+#pf2e-docker-party .docker-scale-grip { right: -8px; bottom: -8px; }
 
 /* Aid menu: strikes after the skills, with a sword mark */
 .docker-menu .docker-aid-strike { border: 1px solid #8a3b33; }
@@ -2629,12 +2666,18 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-incoming > .docker-in-card.docker-in-folded { grid-template-columns: minmax(0, 1fr); width: 0; min-width: max(100%, min(460px, calc(100vw - 32px))); padding: 4px 8px; border-top-width: 1px; border-left: 3px solid var(--in); cursor: pointer; }
 .docker-incoming:has(> .docker-in-folded) > .docker-in-card:not(.docker-in-folded) { justify-self: stretch; max-width: none; }
 .docker-in-folded > :not(:first-child) { display: none; }
+.docker-incoming > button.docker-in-more { pointer-events: auto; justify-self: stretch; display: flex; align-items: center; justify-content: center; gap: 7px; width: auto; height: auto; min-height: 0; margin: 0; padding: 4px 10px; border: 1px solid var(--docker-brass); border-radius: 8px; background: var(--docker-panel); color: var(--docker-brass-hi); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.docker-incoming > button.docker-in-more:hover { background: var(--docker-raise); }
+.docker-incoming > button.docker-in-more:focus-visible { outline: 2px solid var(--docker-brass); }
 .docker-in-folded > .docker-in-row { flex-wrap: nowrap; }
 .docker-in-card.docker-in-folded > .docker-in-row > :is(img, i) { flex: none; width: 24px; height: 24px; font-size: 16px; line-height: 24px; text-align: center; }
 .docker-in-folded .docker-in-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .docker-in-folded .docker-in-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docker-in-folded .docker-in-name > b { flex: 0 1 auto; font-size: 14px; }
 .docker-in-folded .docker-in-name > small { flex: 1 1 0; }
+/* Whom it hits matters more than with what: the weapon's name gives way first. */
+.docker-in-folded:is([data-kind="dealt"], [data-kind="hit"], [data-kind="owed"]) .docker-in-name > b { flex: 0 1000 auto; min-width: 30px; }
+.docker-in-folded:is([data-kind="dealt"], [data-kind="hit"], [data-kind="owed"]) .docker-in-name > small { flex: 1 1 auto; }
 .docker-in-folded .docker-in-row > :is(button, .docker-in-chip) { flex: none; white-space: nowrap; }
 .docker-in-folded:is([data-kind="dealt"], [data-kind="ready"]):has(.docker-in-go, [data-in="remind"]) .docker-in-chip { display: none; }
 .docker-incoming .docker-in-folded button[data-in="remind"] { gap: 0; font-size: 0; }
@@ -2716,6 +2759,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 
 /* the GM's damage card: hit points now and after, then full, half and double */
 .docker-in-card[data-kind="dealt"] { --b: var(--docker-bad); min-width: min(400px, 100%); }
+.docker-in-card[data-kind="owed"] { --in: var(--docker-bad); --b: var(--docker-bad); min-width: min(400px, 100%); }
+.docker-in-card.docker-in-card.docker-in-heals { --in: var(--docker-good); --b: var(--docker-good); }
+.docker-in-heals .docker-in-change b { color: var(--docker-good); }
+.docker-in-heals .docker-in-hp > u { background: repeating-linear-gradient(45deg, var(--docker-good) 0 3px, transparent 3px 6px), color-mix(in srgb, var(--docker-good) 35%, transparent); }
+.docker-incoming .docker-in-card button.docker-in-other[data-in] { border-color: var(--docker-line); background: none; color: var(--docker-pale); }
 .docker-incoming .docker-in-card[data-kind="dealt"] button.docker-in-go { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); }
 .docker-in-change > span:first-child { color: var(--docker-pale); font-size: 14px; font-variant-numeric: tabular-nums; }
 .docker-in-change s { color: var(--docker-dim); text-decoration: none; }

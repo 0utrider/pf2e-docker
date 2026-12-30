@@ -80,7 +80,7 @@ test("a player's card shows the DC and what is needed only when they may know", 
 
 test("after rolling: the degree and the damage it leaves, or every choice when the degree is hidden", () => {
   const [card] = incomingCards([fireball("m1"), save("val", "success"), damage("d1")]);
-  assert.match(playerCard(card, card.rows[0], view), /Degree\.success.*data-share="0\.5".*Take\.Half\(11\)/s);
+  assert.match(playerCard(card, card.rows[0], view), /Degree\.success.*data-share="0\.5".*Apply\(11\)|data-share="0\.5".*Take\(11\)/s);
   const hidden = playerCard(card, card.rows[0], { ...view, known: false, amounts: [1, 0.5, 2].map((share) => ({ share, total: 5 })) });
   assert.doesNotMatch(hidden, /Degree|docker-in-good/);
   assert.equal(hidden.split('data-in="take"').length, 4);
@@ -88,7 +88,7 @@ test("after rolling: the degree and the damage it leaves, or every choice when t
 
 test("the GM's card counts, rolls for NPCs, damages them and reminds players", () => {
   const names = { val: "<Val>", dog: "Dog" };
-  const about = { dog: { img: "", conditions: [], amounts: [{ share: 1, total: 21 }], took: null, undoable: false } };
+  const about = { dog: { img: "", conditions: [], amounts: [[1, 21], [0.5, 10], [2, 42]].map(([share, total]) => ({ share, total, why: [], sure: true, hp: { now: 6, then: 0, max: 6 } })), took: null, undoable: false } };
   const gm = (facts, waitingFor = []) => gmCard(incomingCards(facts)[0], { caster: "Ogre", names, npcs: new Set(["dog"]), waitingFor, about });
   const start = gm([fireball("m1")], [{ actor: "val", name: "<Val>" }]);
   assert.match(start, /Count\(0\|2\)/);
@@ -98,6 +98,8 @@ test("the GM's card counts, rolls for NPCs, damages them and reminds players", (
   const later = gm([fireball("m1"), save("dog", "failure"), damage("d1")]);
   assert.match(later, /Count\(1\|2\)/);
   assert.match(later, /data-in="takeRow" data-row="dog" data-share="1"/);
+  assert.match(later, /6 → 0 Hp/);
+  assert.match(later, /data-share="0\.5"[^>]*HalfOf\(10\)[^>]*>½.*data-share="2"[^>]*DoubleOf\(42\)[^>]*>×2/s);
   assert.doesNotMatch(later, /data-in="npcs"/);
 });
 
@@ -133,10 +135,13 @@ test("a hit is taken once: by the roll the dock names, else the latest one of th
 test("the hit's card offers the block and says what it does to the shield", () => {
   const [hit] = hitsOf([{ kind: "damage", id: "a", item: "jaws", hit: { actor: "val", total: 15, name: "Jaws", img: null } }]);
   const shield = { name: "<Steel>", hardness: 5, hp: 20, bt: 10 };
-  const html = hitCard(hit, { caster: "Dog", name: "Valeros", shield, spent: false });
-  assert.match(html, /data-in="block".*Block\(10\).*data-in="unblocked".*Take\.Full\(15\).*ShieldHp\(5\|20\|10\).*ShieldBroken/s);
+  const shares = [[1, 15], [0.5, 7], [2, 30]].map(([share, total]) => ({ share, total, why: [], sure: true, hp: { now: 40, then: 40 - total, max: 50 } }));
+  const more = { shares, after: (loss) => 40 - loss };
+  const html = hitCard(hit, { caster: "Dog", name: "Valeros", shield, spent: false, ...more });
+  assert.match(html, /40 <s>→<\/s> <b>30<\/b>/, "what the block leaves");
+  assert.match(html, /data-in="block".*Block\(10\).*data-in="unblocked".*(?:Take|Apply)\(15\).*HalfOf\(7\).*DoubleOf\(30\).*ShieldHp\(5\|20\|10\).*ShieldBroken/s);
   assert.doesNotMatch(html, /<Steel>|ReactionSpent/);
-  assert.match(hitCard(hit, { caster: "", name: "Valeros", shield, spent: true }), /ReactionSpent/);
+  assert.match(hitCard(hit, { caster: "", name: "Valeros", shield, spent: true, ...more }), /ReactionSpent/);
   assert.doesNotMatch(hitCard({ ...hit, taken: true }, { caster: "Dog", name: "Valeros", shield: null }), /data-in="(block|unblocked)"/);
 });
 

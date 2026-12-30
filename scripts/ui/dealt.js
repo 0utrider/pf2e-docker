@@ -1,7 +1,7 @@
-// The card for an attack's damage, above the dock, for whoever answers for the creature: what it does to whom, full, half or double, and back again.
+// The card for an attack's damage, or a spell's damage or healing that nobody rolls for, above the dock, for whoever answers for the creature: what it does to whom, full, half or double, and back again.
 import { I18N } from "../constants.js";
 import { dealtDone } from "../domain/incoming.js";
-import { lost, mayUndo, outcomeOf, rolledText } from "../foundry/dealt.js";
+import { healedOf, lost, mayUndo, outcomeOf, rolledText } from "../foundry/dealt.js";
 import { applyOptions, casterName } from "../foundry/incoming.js";
 import { namesakeNumbers, tokensSetNames } from "../foundry/creature.js";
 import { encounterEntry } from "../foundry/moment.js";
@@ -15,30 +15,46 @@ const SHARES = [[1, "Apply"], [0.5, "HalfOf"], [2, "DoubleOf"]];
 // A longer list of kinds is told on hover.
 const SHORT = 28;
 
-const about = (what) => (what.sure ? what.why.map(({ kind, label }) => say(`Why.${kind}`, { what: label })).join(", ") : say("NotSure"));
+export const about = (what) => (what.sure ? what.why.map(({ kind, label }) => say(`Why.${kind}`, { what: label })).join(", ") : say("NotSure"));
 const down = () => `<small>${esc(say("Down"))}</small>`;
-const notes = (row) => [about(row.shares[0])].filter(Boolean).map((text) => `<em>${esc(text)}</em>`).join("");
-const apply = (row, [share, key], at) => button("apply", `${share === 1 ? icon("droplet") : ""}${esc(say(key, { n: row.shares[at].total }))}`, { cls: share === 1 ? "docker-in-go" : "", attrs: `data-share="${share}" data-row="${esc(row.actor)}"` });
+const notes = (what) => [about(what)].filter(Boolean).map((text) => `<em>${esc(text)}</em>`).join("");
+/** What was rolled, by kind, or only how much when that is long. */
+export function rolledShort(message) {
+  const text = rolledText(message, [0], typeName);
+  return text && text.length <= SHORT ? text : say("Damage", { n: message.rolls[0].total });
+}
+/** What the main button says: players take, the GM applies. */
+export const mainText = (n) => say(game.user?.isGM === false ? "Take" : "Apply", { n });
+const apply = (row, [share, key], at) => button("apply", `${share === 1 && !row.owed ? icon("droplet") : ""}${esc(share === 1 ? mainText(row.shares[at].total) : say(key, { n: row.shares[at].total }))}`, { cls: share === 1 && !row.owed ? "docker-in-go" : "", attrs: `data-share="${share}" data-row="${esc(row.actor)}"` });
+const heal = (row) => button("apply", `${row.owed ? "" : icon("heart")}${esc(say("Heal", { n: row.shares[0].total }))}`, { cls: row.owed ? "" : "docker-in-go", attrs: `data-share="-1" data-row="${esc(row.actor)}"` });
 const undo = (row, text) => (row.undo ? button("undo", `${icon("rotate-left")}${text ? esc(text) : ""}`, { attrs: `data-row="${esc(row.actor)}" ${text ? "" : `aria-label="${esc(say("Undo"))}" data-tooltip="${esc(say("Undo"))}"`}` }) : "");
-const took = (row) => `<b class="${row.lost > 0 ? "docker-in-bad" : ""}">${esc(row.lost > 0 ? say("TookOf", { n: row.lost }) : say("TookNone"))}</b>`;
+const took = (row) => (row.heals ? `<b class="${row.lost < 0 ? "docker-in-good" : ""}">${esc(row.lost < 0 ? say("HealedOf", { n: -row.lost }) : say("HealedNone"))}</b>`
+  : `<b class="${row.lost > 0 ? "docker-in-bad" : ""}">${esc(row.lost > 0 ? say("TookOf", { n: row.lost }) : say("TookNone"))}</b>`);
+/** What happened to a creature, what it has left, and the way back. */
+export const over = (row) => `<div class="docker-in-row">${took(row)}<small class="docker-in-grow">${row.hp ? esc(say("HpLeft", { hp: row.hp.now, max: row.hp.max })) : ""}</small>${undo(row, say("Undo"))}</div>`;
 
+/** Hit points now and after, with a bar; what is on its way is striped. */
 function change({ hp }) {
   if (!hp) return "";
+  const low = Math.min(hp.now, hp.then);
   const part = (n) => `${Math.max(0, Math.min(100, (n / hp.max) * 100)).toFixed(1)}%`;
-  return `<span>${hp.now} <s>→</s> <b>${hp.then}</b> ${esc(say("Hp"))}</span><span class="docker-in-hp" aria-hidden="true"><i style="width:${part(hp.then)}"></i><u style="left:${part(hp.then)};width:${part(hp.now - hp.then)}"></u></span>`;
+  return `<span>${hp.now} <s>→</s> <b>${hp.then}</b> ${esc(say("Hp"))}</span><span class="docker-in-hp" aria-hidden="true"><i style="width:${part(low)}"></i><u style="left:${part(low)};width:${part(Math.abs(hp.now - hp.then))}"></u></span>`;
 }
 
+/** The row that says what taking it would do: `what` as outcomeOf() has it. */
+export const forecast = (what) => (what?.hp ? `<div class="docker-in-row docker-in-change">${change(what)}${notes(what)}</div>` : "");
+
 function one(row) {
-  if (row.taken) return `<div class="docker-in-row">${took(row)}<small class="docker-in-grow">${row.hp ? esc(say("HpLeft", { hp: row.hp.now, max: row.hp.max })) : ""}</small>${undo(row, say("Undo"))}</div>`;
+  if (row.taken) return over(row);
   if (row.down) return `<div class="docker-in-row">${down()}</div>`;
-  const does = SHARES.map((share, at) => apply(row, share, at)).join("");
-  return `<div class="docker-in-row docker-in-change">${change(row.shares[0])}${notes(row)}</div><div class="docker-in-row">${does}</div>`;
+  const does = row.heals ? heal(row) : SHARES.map((share, at) => apply(row, share, at)).join("");
+  return `<div class="docker-in-row docker-in-change">${change(row.shares[0])}${notes(row.shares[0])}</div><div class="docker-in-row">${does}</div>`;
 }
 
 function line(row) {
   const under = row.taken || row.down ? (row.hp ? say("HpLeft", { hp: row.hp.now, max: row.hp.max }) : "") : [row.shares[0].hp ? `${row.shares[0].hp.now} → ${row.shares[0].hp.then} ${say("Hp")}` : "", about(row.shares[0])].filter(Boolean).join(" · ");
-  const does = row.taken ? `${took(row)}${undo(row)}` : row.down ? down()
-    : `${button("apply", esc(row.shares[0].total), { cls: "docker-in-go", attrs: `data-share="1" data-row="${esc(row.actor)}" aria-label="${esc(say("Apply", { n: row.shares[0].total }))}"` })}${button("apply", esc(say("HalfOnly")), { attrs: `data-share="0.5" data-row="${esc(row.actor)}" data-tooltip="${esc(say("HalfOf", { n: row.shares[1].total }))}"` })}`;
+  const does = row.taken ? `${took(row)}${undo(row)}` : row.down ? down() : row.heals ? heal(row)
+    : `${button("apply", esc(row.shares[0].total), { cls: "docker-in-go", attrs: `data-share="1" data-row="${esc(row.actor)}" aria-label="${esc(mainText(row.shares[0].total))}"` })}${button("apply", esc(say("HalfOnly")), { attrs: `data-share="0.5" data-row="${esc(row.actor)}" data-tooltip="${esc(say("HalfOf", { n: row.shares[1].total }))}"` })}`;
   return `<div class="docker-in-row docker-in-who">${row.img ? `<img src="${esc(row.img)}" alt="">` : icon("burst")}<span>${esc(row.name)}<small>${esc(under)}</small></span>${does}</div>`;
 }
 
@@ -51,23 +67,52 @@ export function dealtCard(card, view) {
   const long = view.rolled.length > SHORT;
   const chip = `<span class="docker-in-chip"${long ? ` data-tooltip="${esc(view.rolled)}"` : ""}>${esc(long ? say("Damage", { n: card.total }) : view.rolled)}</span>`;
   const left = rows.filter((row) => !row.taken && !row.down).length;
-  const all = !single && left > 1 ? `<div class="docker-in-row">${button("applyAll", `${icon("droplet")}${esc(say("ApplyAll"))}`, { cls: "docker-in-go" })}</div>` : "";
+  const all = !single && left > 1 ? `<div class="docker-in-row">${button("applyAll", `${icon(card.heals ? "heart" : "droplet")}${esc(say("ApplyAll"))}`, { cls: "docker-in-go" })}</div>` : "";
   const close = button("dismiss", icon("xmark"), { cls: "docker-in-x", attrs: `aria-label="${esc(say("Dismiss"))}" data-tooltip="${esc(say("DismissHint"))}"` });
-  return `<article class="docker-in-card${view.mine ? " docker-in-mine" : ""}" data-kind="dealt" data-card="${esc(card.id)}"><div class="docker-in-row">${card.img ? `<img src="${esc(card.img)}" alt="">` : icon("burst")}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(whom)}</small></div>${chip}${close}</div>${single ? one(rows[0]) : rows.map(line).join("")}${all}</article>`;
+  return `<article class="docker-in-card${view.mine ? " docker-in-mine" : ""}${card.heals ? " docker-in-heals" : ""}" data-kind="dealt" data-card="${esc(card.id)}"${single ? ` data-target="${esc(rows[0].name)}"` : ""}><div class="docker-in-row">${card.img ? `<img src="${esc(card.img)}" alt="">` : icon("burst")}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(whom)}</small></div>${chip}${close}</div>${single ? one(rows[0]) : rows.map(line).join("")}${all}</article>`;
+}
+
+/** A player's damage or healing they haven't taken yet, for the GM: one line, with the rest a click away. `row`: as dealtCard() has it. */
+export function owedCard(card, row, { caster }) {
+  const close = button("dismiss", icon("xmark"), { cls: "docker-in-x", attrs: `aria-label="${esc(say("Dismiss"))}" data-tooltip="${esc(say("DismissHint"))}"` });
+  const remind = row.taken || row.down ? "" : `<em>${esc(say("Owed", { n: row.shares[0].total }))}</em>${button("remind", `${icon("bell")}${esc(say("Remind", { name: row.name }))}`, { attrs: `data-actor="${esc(row.actor)}"` })}`;
+  return `<article class="docker-in-card${card.heals ? " docker-in-heals" : ""}" data-kind="owed" data-target="${esc(row.name)}" data-card="${esc(card.id)}" data-actor="${esc(row.actor)}"><div class="docker-in-row">${card.img ? `<img src="${esc(card.img)}" alt="">` : icon("burst")}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(say("At", { who: caster || say("AHit"), target: row.name }))}</small></div>${remind}${close}</div>${one({ ...row, owed: true })}</article>`;
+}
+
+/** A creature's name on a card: numbered like the encounter does when several share it. */
+export function cardName({ actor, name }) {
+  const number = namesakeNumbers(game.combat, game.user, { tokenNames: tokensSetNames() }).get(encounterEntry(actor)?.id);
+  return number ? `${name} ${number}` : name;
+}
+
+const hpOf = (actor) => (actor.hitPoints?.max ? { now: actor.hitPoints.value, max: actor.hitPoints.max } : null);
+
+/** What over() needs of a row whose damage was taken, by `takes`: the messages that say so. */
+export const overView = (message, { actor, token }, takes) => ({ actor, hp: hpOf(token.actor), lost: lost(takes), undo: mayUndo(message, { token, taken: takes }) });
+
+const foreseen = new Map();
+/** Forgets what damage would do: something about a creature changed. */
+export const forgetForecasts = () => foreseen.clear();
+/** What each of `shares` of a damage roll would do to a creature: [{ share, total, why, sure, hp }]. Kept, as cards are drawn often. */
+export function foresee(message, { actor, token, rolls = [0] }, shares) {
+  const key = [message.id, token.uuid, rolls, shares].join("|");
+  if (!foreseen.has(key)) {
+    const { rollOptions } = applyOptions(message, token);
+    foreseen.set(key, shares.map((share) => ({ share, ...outcomeOf(message, { actor, token, rolls }, share, rollOptions) })));
+  }
+  return foreseen.get(key);
 }
 
 function rowView(card, row) {
-  const { actor, name, texture } = row.token;
-  const hp = actor.hitPoints?.max ? { now: actor.hitPoints.value, max: actor.hitPoints.max } : null;
-  const number = namesakeNumbers(game.combat, game.user, { tokenNames: tokensSetNames() }).get(encounterEntry(actor)?.id);
-  const own = { actor: row.actor, name: number ? `${name} ${number}` : name, down: Boolean(actor.isDead), img: stillImage(texture?.src), hp, taken: Boolean(row.taken), splash: !row.rolls.includes(0) };
+  const { actor, texture } = row.token;
+  const hp = hpOf(actor);
+  const own = { actor: row.actor, name: cardName(row.token), heals: card.heals, down: Boolean(actor.isDead), img: stillImage(texture?.src), hp, taken: Boolean(row.taken), splash: !row.rolls.includes(0) };
   if (row.taken) return { ...own, lost: lost(row.taken), undo: mayUndo(card.message, row) };
   if (own.down) return own;
-  const { rollOptions } = applyOptions(card.message, row.token);
-  return { ...own, shares: SHARES.map(([share]) => outcomeOf(card.message, row, share, rollOptions)) };
+  return { ...own, shares: card.heals ? [healedOf(card.message, row)] : foresee(card.message, row, SHARES.map(([share]) => share)) };
 }
 
-export const dealtView = (card) => ({ mine: !game.user.isGM, caster: casterName(card), rolled: rolledText(card.message, [0], typeName), rows: card.rows.map((row) => rowView(card, row)) });
+export const dealtView = (card) => ({ mine: !game.user.isGM, caster: casterName(card), rolled: card.heals ? say("Healing", { n: card.total }) : rolledText(card.message, [0], typeName), rows: card.rows.map((row) => rowView(card, row)) });
 
 /** Settled, and what to show anew after an undo or more damage. */
 export const dealtState = (card) => ({ done: dealtDone(card), mark: card.rows.map((row) => row.taken?.map(({ id }) => id).join() ?? "").join("|") });

@@ -588,6 +588,8 @@ class CreatureCard {
       this.close({ keepSpots: onMap });
       this.closed = actor;
     }, { capture: true });
+    // A drawer of the dock opens where the card lies.
+    Hooks.on(`${MODULE_ID}.tabOpened`, () => this.element && this.close());
     document.addEventListener("pointerup", (event) => {
       if (!press) return;
       const { x, y, token } = press;

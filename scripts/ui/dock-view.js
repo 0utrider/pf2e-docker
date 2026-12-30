@@ -7,6 +7,7 @@ import { exploreShown, isNextStep, oddsOf, ownActions, railOf, slotFace, spellFa
 import { timeLeft } from "../domain/duration.js";
 import { lostActions } from "../domain/economy.js";
 import { shortLeft } from "../domain/medicine.js";
+import { stepNames } from "../domain/plan.js";
 import { filterSkill, hasAbilities, isUntrained, pickedFilter, skillGroups } from "../domain/skills.js";
 import { pickedView, spellViews } from "../domain/spell-views.js";
 import { readyingIndex } from "../domain/weapon.js";
@@ -217,6 +218,7 @@ function attackNote(data, t) {
 
 function momentText(data, t) {
   if (data.moment === "wait" && data.waiting) return data.waiting.label;
+  if (data.notBegun) return t("Moment.NotBegun");
   if (data.moment === "wait") {
     if (!data.acting) return data.upNext ? "" : t("Moment.Wait");
     // The initiative tracker already says it.
@@ -228,8 +230,8 @@ function momentText(data, t) {
   return data.economy || !data.endTurn ? "" : t("Moment.Yours");
 }
 
-/** Said to whoever acts after this turn, so they can plan. */
-const nextNote = (data, t) => (data.moment === "wait" && data.upNext ? `<b class="docker-upnext"><i class="fa-solid fa-forward-step"></i> ${esc(t(data.isNpc ? "Moment.NextNpc" : "Moment.Next"))}</b>` : "");
+/** Said to whoever acts after this turn, so they can plan: a click opens their Strikes. */
+const nextNote = (data, t) => (data.moment === "wait" && data.upNext ? `<button type="button" class="docker-upnext" data-action="openStrikes" ${tip(t("Moment.NextOpen"))}><i class="fa-solid fa-forward-step" inert></i> ${esc(t(data.isNpc ? "Moment.NextNpc" : "Moment.Next"))}</button>` : "");
 
 /** Why a turn has fewer actions than usual. An eidolon's turn is its summoner's, whose conditions aren't shown here. */
 function lostNote(data, t) {
@@ -271,16 +273,17 @@ function planStrip(steps, details, t, ahead = false) {
   if (!steps?.length) return "";
   // Ahead of its turn nothing runs yet, so no step is the next one.
   const first = ahead ? null : steps.find((s) => s.status !== "done");
-  return `<div class="docker-plan" aria-label="${esc(t("Plan.Title"))}">${steps.map((s) => {
+  const names = stepNames(steps);
+  return `<div class="docker-plan${steps.length > 3 ? " docker-plan-long" : ""}" aria-label="${esc(t("Plan.Title"))}">${steps.map((s, at) => {
     const done = s.status === "done";
     const more = details?.steps?.[s.instanceId] ?? null;
     // Details from before the step ran (or was undone) no longer say what a click does.
     const d = more && (more.click === "revert-step") === done ? more : null;
-    const state = [done ? "docker-done" : s === first ? "docker-next" : "", d?.needsChoice ? "docker-needs" : "", d?.blocked ? "docker-blocked" : "", s.status === "failed" ? "docker-failed" : ""].filter(Boolean).join(" ");
+    const state = [names[at].part ? "docker-part" : "", done ? "docker-done" : s === first ? "docker-next" : "", d?.needsChoice ? "docker-needs" : "", d?.blocked ? "docker-blocked" : "", s.status === "failed" ? "docker-failed" : ""].filter(Boolean).join(" ");
     const hint = d?.tooltip || [s.label, s.target, t(done ? "Plan.Undo" : ahead ? "Plan.AheadHint" : "Plan.Run")].filter(Boolean).join("\n");
     const icons = done ? `<i class="docker-step-done fa-solid fa-check"></i><i class="docker-step-undo fa-solid fa-rotate-left"></i>`
       : `${glyph(["F", "1", "2", "3"][s.cost] ?? "")}${d?.needsChoice ? `<i class="fa-solid ${esc(d.icon)}"></i>` : ""}`;
-    return `<button type="button" class="docker-plan-step ${state}" data-action="planStep" data-step="${esc(s.instanceId)}" ${done ? "" : `draggable="true"`} ${tip(hint)}>${icons}<span>${esc(s.label)}</span>${d?.map ? `<small>${esc(d.map)}</small>` : ""}</button>`;
+    return `<button type="button" class="docker-plan-step ${state}" data-action="planStep" data-step="${esc(s.instanceId)}" aria-label="${esc(s.label)}" ${done ? "" : `draggable="true"`} ${tip(hint)}>${icons}<span>${esc(names[at].name)}</span>${d?.map ? `<small>${esc(d.map)}</small>` : ""}</button>`;
   }).join(`<i class="docker-plan-sep fa-solid fa-chevron-right"></i>`)}</div>`;
 }
 
@@ -331,7 +334,10 @@ export function statusRow(data, ui, t) {
   // Off your turn the reactions wait for a trigger: in reach, but not asking to be used.
   const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t))).join("") : "";
   const me = ui.folded ? `<div class="docker-fold-me">${withRpMark(portrait(data, t, `${data.name}: ${t("OpenSheet")}`), data.rp, t)}${hitPoints(data, t)}${woundsNote(data.life, t)}</div>` : "";
-  return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${nextNote(data, t)}${dyingPips(data.life, t)}${bondNote(data, t)}${pips(data, t)}${lostNote(data, t)}${attackNote(data, t)}${planRow(data, t)}${ui.folded ? `${targetNote(data.target, t)}<div class="docker-foldend">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : `${stateChips(data, t)}<div class="docker-end">${targetNote(data.target, t)}${endTurnButton(data, t)}</div>`}</div>`;
+  // Tools without a plan stay with End turn: when the line is full they go to the next one together, and the target stays.
+  const plan = planRow(data, t);
+  const loose = Boolean(plan) && !data.plan?.length && !ui.folded;
+  return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${nextNote(data, t)}${dyingPips(data.life, t)}${bondNote(data, t)}${pips(data, t)}${lostNote(data, t)}${attackNote(data, t)}${loose ? "" : plan}${ui.folded ? `${targetNote(data.target, t)}<div class="docker-foldend">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : `${stateChips(data, t)}<div class="docker-end">${targetNote(data.target, t)}${loose ? `<div class="docker-end-tools">${plan}${endTurnButton(data, t)}</div>` : endTurnButton(data, t)}</div>`}</div>`;
 }
 
 /* ---------- the creature ---------- */

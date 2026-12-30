@@ -45,6 +45,16 @@ export function lineStep(line) {
   return line.check || line.gone ? "done" : "check";
 }
 
+/**
+ * What a card is remembered by: its turn when there is one, as the roll's message can go. The turn is forgotten a round
+ * later, though, and the card is still the same one then: `known` (a Map, kept by the caller) has the key it had.
+ */
+export function endKey(card, known) {
+  const [byTurn, byRoll] = [card.fright, card.lines[0]].map((one) => (one ? `end:${one.id}` : null));
+  if (byTurn && byRoll) known.set(byRoll, byTurn);
+  return { key: byTurn ?? known.get(byRoll) ?? byRoll, byRoll };
+}
+
 /** What Frightened goes down to: by `step`, and no lower than `min`. */
 export const calmed = (from, { step = 1, min = 0 } = {}) => Math.min(from, Math.max(from - step, min, 0));
 
