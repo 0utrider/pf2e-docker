@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.34.0
 
 - **Flat checks on the attack's card.** A Strike from the dock at a concealed or hidden target rolls its flat check along with it, and one card shows both. If the check fails, the hit is crossed out and there is no damage to roll.
   - For an attack rolled from the sheet, or a spell attack, the card has a button for the check.
