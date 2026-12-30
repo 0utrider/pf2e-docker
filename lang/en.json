@@ -466,6 +466,10 @@
         "Name": "Damage card",
         "Hint": "When an attack's damage is rolled against a target, show a card above the dock to apply it: full, half or double, with the hit points before and after, and Undo. Healing from a spell, and fast healing and regeneration as a turn starts, get a card too. A player who is logged in gets it for their own character, the GM for everyone else. Needs the saves, hits and turn reminders."
       },
+      "damageDying": {
+        "Name": "Dying and waking up",
+        "Hint": "When damage applied from Docker reduces a character to 0 Hit Points, give it Dying as well: 1, or 2 from a critical hit or a critical failure, plus its Wounded value. Nonlethal damage knocks it out instead. Damage while dying raises Dying, and healing wakes it up and raises Wounded. The cards say so before you click, let you leave it out, and Undo takes it all back. Damage applied from the chat is not included. Leaves each part to PF2e Workbench when that does it."
+      },
       "reactionCards": {
         "Name": "Reactions",
         "Hint": "When something happens that a creature's reaction can answer, show a card above the dock to use it or skip it. The GM sees which players are still deciding. With PF2e Combater these are its reaction prompts, for every reaction it knows, and follow its settings (needs Combater 3.20.0 and sharing with it on). Without it, only Reactive Strike is offered, and nothing with PF2e Reaction active. Needs the saves, hits and turn reminders."
@@ -1939,6 +1943,17 @@
       "HitCount": "{n} hit",
       "SplashCount": "{n} splashed",
       "Down": "Already dead",
+      "WakesUp": "Wakes up",
+      "Dies": "{what}: dies",
+      "LeaveOut": "Click to leave this out, when something prevents it",
+      "PutIn": "Left out. Click to put it back in.",
+      "LeftOut": "left out",
+      "LifeWhy": {
+        "Critical": "critical",
+        "Nonlethal": "nonlethal",
+        "Massive": "massive damage",
+        "Death": "death effect"
+      },
       "NotSure": "As rolled: resistances may change it",
       "Why": {
         "Immune": "Immune to {what}",

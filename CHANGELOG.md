@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Dying and waking up.** When damage applied from Docker reduces a character to 0 Hit Points, it gains Dying as well: 1, or 2 from a critical hit or a critically failed save, plus its Wounded value. Nonlethal damage knocks it unconscious instead.
+  - Damage while dying raises Dying. Healing wakes the character up, and raises Wounded if it was dying.
+  - The cards say so before you click. Click the condition to leave it out, when something such as Orc Ferocity prevents it.
+  - Undo, on the card or in the chat, takes the conditions back along with the hit points.
+  - It also counts for Treat Wounds, Battle Medicine and the hit points box in the dock. Damage applied from the chat is not included.
+  - Each part is left to PF2e Workbench while its own setting for it is on. The new setting **Dying and waking up** turns it off.
+
 ## 1.35.0
 
 - **A card for fast healing and regeneration.** When a turn starts with either, a card above the dock shows how much it heals and the hit points before and after, with one click to heal and Undo. For regeneration it also says what deactivates it.

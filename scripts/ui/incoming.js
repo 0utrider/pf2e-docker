@@ -13,6 +13,7 @@ import { readPrompt } from "../foundry/afflictions.js";
 import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
 import { noteRecovery, noteRecoveryRoll } from "../foundry/recovery.js";
 import { canUndo, lost, undoDamage } from "../foundry/dealt.js";
+import { becameOf, foreseeLife, howOf, leaveOut, leftOut, registerLife } from "../foundry/life.js";
 import { keepHealing } from "../foundry/fast-healing.js";
 import { hpAfter } from "../foundry/iwr.js";
 import { conditionsFor, giveCondition, openConditions, takeBackConditions } from "../foundry/save-results.js";
@@ -26,7 +27,7 @@ import { registerAid } from "../foundry/held-actions.js";
 import { noteRepairRoll, registerRepair } from "../foundry/repair.js";
 import { setting, playersUseDocker, usesDocker } from "../settings.js";
 import { breakEntries } from "./break.js";
-import { about as aboutDamage, cardName, dealtCard, dealtState, dealtView, forecast, foresee, forgetForecasts, mainText, over, overView, owedCard, rolledShort } from "./dealt.js";
+import { about as aboutDamage, cardName, dealtCard, dealtState, dealtView, forecast, foresee, forgetForecasts, lifeChips, lifeText, mainText, over, overView, owedCard, rolledShort } from "./dealt.js";
 import { attackEntries } from "./attacks.js";
 import { createCardsPlace } from "./cards-place.js";
 import { esc } from "./dock-view.js";
@@ -122,18 +123,18 @@ export function playerCard(card, row, view) {
     const left = ({ resource, left: n }) => say(`Left.${resource}.${n === 1 ? "One" : "Many"}`, { n });
     if (!row.taken) does += view.rerolls.map((entry) => button("reroll", `${icon(REROLL_ICONS[entry.resource])}${esc(say(`Reroll.${entry.resource}`))}`, { cls: open ? "docker-in-go" : "", attrs: `data-resource="${esc(entry.resource)}" data-tooltip="${esc(left(entry))}"` })).join("");
     if (open) does += `${button("dismiss", esc(say("Keep")))}<small>${esc(view.rerolls.map(left).join(" · "))}</small>`;
-    does += conditionsHtml(conditions, row.actor) + (view.undoable ? undoButton(row.actor) : "");
+    does += lifeChips(view.became) + conditionsHtml(conditions, row.actor) + (view.undoable ? undoButton(row.actor) : "");
   }
-  return `<article class="docker-in-card docker-in-mine" data-kind="save" data-card="${esc(card.id)}" data-actor="${esc(row.actor)}">${head(card, about, `<span class="docker-in-chip">${esc(asks(save, view.dc))}</span>`)}${step === "take" && view.known && save.basic ? forecast(view.amounts[0]) : ""}<div class="docker-in-row">${does}</div></article>`;
+  return `<article class="docker-in-card docker-in-mine" data-kind="save" data-card="${esc(card.id)}" data-actor="${esc(row.actor)}">${head(card, about, `<span class="docker-in-chip">${esc(asks(save, view.dc))}</span>`)}${step === "take" && view.known && save.basic ? forecast(view.amounts[0], row.actor) : ""}<div class="docker-in-row">${does}</div></article>`;
 }
 
-/** A hit that a raised shield can block. `view`: { caster, name, shield, spent, shares, after, over }: `shares` as foresee() has them, `after` the hit points left after losing so much; once it is taken no `shield`, but `over`. */
+/** A hit that a raised shield can block. `view`: { caster, name, shield, spent, shares, after, over }: `shares` as foresee() has them, `after` what losing so much does: { hp, life }; once it is taken no `shield`, but `over`. */
 export function hitCard(hit, view) {
   let does;
   if (!hit.taken) {
     const [full, ...others] = view.shares;
     const { left, shieldHp, fate } = blockedDamage(full.total, view.shield);
-    does = `${forecast({ ...full, hp: full.hp && { ...full.hp, then: view.after(left) } })}<div class="docker-in-row">${[
+    does = `${forecast({ ...full, ...view.after(left) }, hit.actor)}<div class="docker-in-row">${[
       button("block", `${icon("shield-halved")}${esc(say("Block", { n: left }))}`, { cls: "docker-in-go", attrs: `data-tooltip="${esc(say("BlockHint", { shield: view.shield.name }))}"` }),
       button("unblocked", esc(mainText(full.total)), { attrs: 'data-share="1"' }),
       ...others.map(({ share, total }, at) => button("unblocked", esc(say(OTHERS[at], { n: total })), { cls: "docker-in-other", attrs: `data-share="${share}"` })),
@@ -151,12 +152,12 @@ const TYPE_ICONS = { fire: "fire", bleed: "droplet", acid: "flask", cold: "snowf
 const typeName = (type) => (CONFIG.PF2E.damageTypes?.[type] ? game.i18n.localize(CONFIG.PF2E.damageTypes[type]) : type ?? "");
 
 /** One persistent damage: what is left of it, or how it went. `auto`: { damage, check } another module is about to do. */
-function endLine(line, auto, gm) {
+function endLine(line, auto, gm, life = "") {
   const step = lineStep(line);
   const name = `${esc(typeName(line.type))} ${esc(line.taken ? "" : line.formula)}`;
   const attrs = `data-line="${esc(line.id)}"`;
   const checks = !line.check && !line.gone;
-  const notes = [line.taken ? say("Took", { n: line.total }) : "", step !== "done" && checks && line.dc ? say("FlatDc", { dc: line.dc }) : ""].filter(Boolean).join(" · ");
+  const notes = [line.taken ? say("Took", { n: line.total }) : "", life, step !== "done" && checks && line.dc ? say("FlatDc", { dc: line.dc }) : ""].filter(Boolean).join(" · ");
   const result = line.check ? `<b class="${GOOD.has(line.check.outcome) ? "docker-in-good" : "docker-in-bad"}">${esc(say(GOOD.has(line.check.outcome) ? "Ends" : "GoesOn", { n: line.check.total }))}</b>` : step === "done" ? `<b class="docker-in-good">${esc(say("Gone"))}</b>` : "";
   let does = "";
   if (step === "take" ? !auto.damage : step === "check" && !auto.check) {
@@ -170,7 +171,7 @@ function endLine(line, auto, gm) {
 /** What the end of a turn leaves to do. `view`: { name, auto, all }: `all` adds the GM's button for everything at once. */
 export function endCard(card, view) {
   const { fright } = card;
-  const lines = card.lines.map((line) => endLine(line, view.auto, view.all));
+  const lines = card.lines.map((line) => endLine(line, view.auto, view.all, view.life?.(line)));
   if (fright) {
     const settled = fright.now !== undefined;
     const does = settled ? `<b class="docker-in-good">${esc(fright.now ? say("NowAt", { n: fright.now }) : say("Gone"))}</b>` : button("calm", esc(fright.to ? say("LowerTo", { n: fright.to }) : say("EndIt")));
@@ -202,8 +203,8 @@ function resultRow(card, row, name, about) {
     return at ? button("takeRow", at === 1 ? "½" : "×2", { cls: "docker-in-small docker-in-other", attrs: `${attrs} aria-label="${text}" data-tooltip="${text}"` }) : button("takeRow", esc(mainText(total ?? "")), { cls: "docker-in-go", attrs });
   }).join("") : "";
   const [what] = about.amounts;
-  const after = takes && saveOf(card, row).basic && what?.hp ? [`${what.hp.now} → ${what.hp.then} ${say("Hp")}`, aboutDamage(what)].filter(Boolean).join(" · ") : "";
-  return `<div class="docker-in-row docker-in-who docker-in-result" ${whose(row.actor)}>${picture(about.img)}<span>${nameLink(name)}<small>${degree(row.save, true)}${after ? ` · ${esc(after)}` : ""}</small></span><div class="docker-in-does">${takes}${tookHtml(about.took)}${conditionsHtml(about.conditions, row.actor)}${about.undoable ? undoButton(row.actor) : ""}</div></div>`;
+  const after = takes && saveOf(card, row).basic && what?.hp ? [`${what.hp.now} → ${what.hp.then} ${say("Hp")}`, lifeText(what.life), aboutDamage(what)].filter(Boolean).join(" · ") : "";
+  return `<div class="docker-in-row docker-in-who docker-in-result" ${whose(row.actor)}>${picture(about.img)}<span>${nameLink(name)}<small>${degree(row.save, true)}${after ? ` · ${esc(after)}` : ""}</small></span><div class="docker-in-does">${takes}${tookHtml(about.took)}${lifeChips(about.became)}${conditionsHtml(about.conditions, row.actor)}${about.undoable ? undoButton(row.actor) : ""}</div></div>`;
 }
 
 const FEW = 3;
@@ -359,7 +360,7 @@ class Incoming {
       const auto = wait > 0 ? automated() : {};
       // It didn't do it after all: the buttons come.
       if (auto.damage) setTimeout(() => this.scheduleRefresh(), wait + 50);
-      return [{ key, card, rows: [card], html: endCard(card, { name: card.token.name, auto, all: game.user.isGM }) }];
+      return [{ key, card, rows: [card], html: endCard(card, { name: card.token.name, auto, all: game.user.isGM, life: persistentLife }) }];
     });
   }
 
@@ -598,7 +599,8 @@ class Incoming {
       const npcs = rows.filter((row) => gmRolls(card, row));
       const save = card.saves?.[Number(target.dataset.save) || 0];
       const rowAt = () => rows.find((row) => row.actor === target.dataset.row);
-      if (entry.recovers && action !== "remind") await recoveryClick(entry, action, event);
+      if (action === "leaveOut") leaveOut((card.damage?.message ?? card.message).id, target.dataset.row, target.dataset.slug);
+      else if (entry.recovers && action !== "remind") await recoveryClick(entry, action, event);
       else if (entry.does && action !== "remind") await entry.does(action, event, target);
       else if (entry.ask) await hazardClick(entry, action, event);
       else if (action === "settle" || action === "helped") await settleLine(line, { helped: action === "helped" });
@@ -707,11 +709,22 @@ const answersFor = (actor) => (game.user.isGM ? !rollersOf(actor).length : isMin
 const actsFor = (actor) => (game.user.isGM && !playersUseDocker()) || answersFor(actor);
 const isMine = (actor) => Boolean(actor?.isOwner) && rollersOf(actor).includes(game.user);
 
+/** What a line of persistent damage does, or did, to a character at 0 hit points, in words. */
+const persistentLife = (line) => lifeText(line.taken ? becameOf(line.takes ?? []) : foresee(line.message, { actor: line.actor, token: line.token }, [1])[0].life);
+
+/** What losing `loss` to a hit does: { hp, life }. */
+function foretell(hit, loss) {
+  const hp = hpAfter(hit.token.actor, loss);
+  const life = hp && foreseeLife(hit.token.actor, { hp, loss, ...howOf(hit.message) });
+  const out = leftOut(hit.message.id, hit.actor);
+  return { hp, life: life && { ...life, marks: life.marks.map((mark) => ({ ...mark, out: out.has(mark.slug) })) } };
+}
+
 function hitView(hit, shield) {
   const shares = hit.taken ? null : foresee(hit.message, hit, [1, 0.5, 2]);
   return {
     caster: casterName(hit), name: cardName(hit.token), rolled: rolledShort(hit.message), shield, spent: reactionSpent(hit.token.actor), shares,
-    after: (loss) => hpAfter(hit.token.actor, loss)?.then ?? 0,
+    after: (loss) => foretell(hit, loss),
     over: hit.takes.length ? overView(hit.message, hit, hit.takes) : null,
   };
 }
@@ -742,6 +755,7 @@ function playerView(card, row) {
     rerolls: rerollsOf(row),
     conditions,
     undoable: undoableFor(row, conditions),
+    became: becameOf(row.takes ?? []),
     stage: card.now === "gone" ? say("Recovered") : card.now ? stageText(card.now) : "",
   };
 }
@@ -757,7 +771,8 @@ function aboutOf(card, row) {
     img: row.token.texture?.src ?? row.token.actor?.img ?? null,
     conditions,
     amounts: amountsOf(card, row, own),
-    took: row.takes?.length ? Math.max(0, lost(row.takes)) : null,
+    became: becameOf(row.takes ?? []),
+    took: row.takes?.length ? Math.max(0, lost(row.takes) || becameOf(row.takes).loss) : null,
     undoable: undoableFor(row, conditions),
   };
 }
@@ -812,6 +827,7 @@ export function registerIncoming() {
   registerRepair();
   registerSince(answersFor);
   registerFightTally();
+  registerLife();
   CONFIG.queries[QUERY] = ({ key, name, what, reminder }) => {
     // Without Docker there is no card to point at, but the GM's word still comes.
     if (!cards.on && usesDocker()) return false;

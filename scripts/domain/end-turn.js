@@ -24,7 +24,10 @@ export function endCards(facts, turns = []) {
       card.lines.push({ ...fact, taken: false, check: null });
     } else if (fact.kind === "taken") {
       const line = fact.damage ? lines().find((l) => l.id === fact.damage) : lines().findLast((l) => mine(l) && !l.taken);
-      if (line) line.taken = true;
+      if (line) {
+        line.taken = true;
+        if (fact.message) line.takes = [...(line.takes ?? []), fact.message];
+      }
     } else if (fact.kind === "flat") {
       const line = lines().findLast(mine);
       if (line) line.check = fact;

@@ -8,6 +8,8 @@ import { beside, struck, unrolled } from "./dealt.js";
 import { scaled } from "./scaled.js";
 import { endedTurns, flatFact, persistentFact } from "./end-turn.js";
 import { healingFact } from "./fast-healing.js";
+import { expectedLoss } from "./iwr.js";
+import { expectLife, howOf } from "./life.js";
 import { isTracking, readRecord } from "./economy-store.js";
 import { runUntracked } from "./untracked.js";
 import { pay } from "./use.js";
@@ -352,24 +354,34 @@ export async function takeDamage(card, row, share, { block = false, index = 0 } 
   const { message } = card.damage;
   const button = helperButton(message, row.token, `${index ? `[data-target-roll-index="${index}"] ` : ""}[data-multiplier="${share}"]`);
   if (button) {
+    announce(message, row.token, share, { index, save: row.save });
     // It reads the chat's own Shield Block switch as it is clicked.
     CONFIG.PF2E.chatDamageButtonShieldToggle = block;
     press(button);
     CONFIG.PF2E.chatDamageButtonShieldToggle = false;
     return;
   }
-  await takeShare(message, row.token, share, { block, index });
+  await takeShare(message, row.token, share, { block, index, save: row.save });
   // Toolbelt has no button for a quarter: its row is marked as its own buttons do it.
   const helper = helperOf(message);
   if (helper?.targets?.includes(row.token.uuid) && message.canUserModify(game.user, "update")) await message.update({ [`flags.${TOOLBELT}.targetHelper.applied.${row.token.id}.${index}`]: true });
 }
 
+/** What is about to be applied, for what it does to a character at 0 hit points. */
+function announce(message, token, share, { index = 0, save = null, options = null } = {}) {
+  const roll = message.rolls[index];
+  if (token.actor?.type !== "character" || typeof roll?.alter !== "function") return;
+  const loss = share < 0 ? share * roll.total : expectedLoss(token.actor, scaled(roll, share), options ?? applyOptions(message, token).rollOptions).total;
+  expectLife(token.actor, { loss, message: message.id, ...howOf(message, { save, index }) });
+}
+
 /** The same without Toolbelt's own button. A `share` of -1 heals, as the chat's button for it does. */
-export async function takeShare(message, token, share, { block = false, index = 0 } = {}) {
+export async function takeShare(message, token, share, { block = false, index = 0, save = null } = {}) {
   const { actor } = token;
   const roll = message.rolls[index];
   if (!actor?.isOwner || typeof roll?.alter !== "function") return;
   const { clone, rollOptions } = applyOptions(message, token);
+  announce(message, token, share, { index, save, options: rollOptions });
   await clone.applyDamage({
     damage: share < 0 ? share * roll.total : scaled(roll, share),
     skipIWR: share < 0,

@@ -44,6 +44,8 @@ const SETTINGS = {
   incomingShow: { scope: "client", type: Boolean, default: true },
   // An attack's damage, to apply from a card above the dock: see ui/dealt.js.
   incomingDamage: { scope: "world", type: Boolean, default: true },
+  // Dying and the like, along with damage and healing applied from Docker: see foundry/life.js.
+  damageDying: { scope: "world", type: Boolean, default: true },
   // When the GM's cards with nothing left to do leave: in a few seconds, as the turn ends, or when closed.
   handledCards: { scope: "world", type: String, default: "soon", choices: ["soon", "turn", "closed"] },
   // What a skill action's result does, from a card above the dock: see ui/skill-results.js.

@@ -2739,6 +2739,12 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-in-does { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
 .docker-incoming .docker-in-card button.docker-in-cond { display: inline-flex; align-items: center; gap: 5px; border-color: color-mix(in srgb, var(--docker-brass) 60%, var(--docker-panel)); }
 .docker-in-card .docker-in-cond img, .docker-in-card .docker-in-did img { flex: none; width: 16px; height: 16px; border: 0; border-radius: 3px; }
+/* what damage or healing does to a character at 0 hit points */
+.docker-in-card span.docker-in-cond { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 4px 8px; font-size: 13px; border: 1px solid color-mix(in srgb, var(--docker-brass) 60%, var(--docker-panel)); border-radius: 6px; }
+.docker-in-card .docker-in-life { flex: none; white-space: nowrap; }
+.docker-incoming .docker-in-card .docker-in-life.docker-in-grave { border-color: var(--docker-bad); }
+.docker-incoming .docker-in-card button.docker-in-life[aria-pressed="false"] { border-color: var(--docker-line, var(--docker-track)); color: var(--docker-muted); text-decoration: line-through; }
+.docker-in-card .docker-in-life[aria-pressed="false"] img { opacity: 0.4; }
 .docker-in-card .docker-in-did { display: inline-flex; flex: none; align-items: center; gap: 5px; font-size: 13px; white-space: nowrap; color: var(--docker-muted); }
 .docker-in-card .docker-in-did > i { font-size: 11px; color: var(--docker-good); }
 .docker-incoming .docker-in-card button.docker-in-identify { border-color: color-mix(in srgb, var(--docker-brass) 60%, var(--docker-panel)); color: var(--docker-brass-hi); }

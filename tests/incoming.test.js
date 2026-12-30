@@ -136,7 +136,7 @@ test("the hit's card offers the block and says what it does to the shield", () =
   const [hit] = hitsOf([{ kind: "damage", id: "a", item: "jaws", hit: { actor: "val", total: 15, name: "Jaws", img: null } }]);
   const shield = { name: "<Steel>", hardness: 5, hp: 20, bt: 10 };
   const shares = [[1, 15], [0.5, 7], [2, 30]].map(([share, total]) => ({ share, total, why: [], sure: true, hp: { now: 40, then: 40 - total, max: 50 } }));
-  const more = { shares, after: (loss) => 40 - loss };
+  const more = { shares, after: (loss) => ({ hp: { now: 40, then: 40 - loss, max: 50 }, life: null }) };
   const html = hitCard(hit, { caster: "Dog", name: "Valeros", shield, spent: false, ...more });
   assert.match(html, /40 <s>→<\/s> <b>30<\/b>/, "what the block leaves");
   assert.match(html, /data-in="block".*Block\(10\).*data-in="unblocked".*(?:Take|Apply)\(15\).*HalfOf\(7\).*DoubleOf\(30\).*ShieldHp\(5\|20\|10\).*ShieldBroken/s);

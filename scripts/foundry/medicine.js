@@ -3,6 +3,7 @@
 // another player's character, so what they do to someone they don't own is sent to the GM, who applies it.
 import { I18N, MODULE_ID } from "../constants.js";
 import { noteChoice } from "./break.js";
+import { applyWithLife } from "./life.js";
 import { assuranceTotal, battleStatus, conditionShift, levelDc, treatableConditions, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, treatment } from "../domain/medicine.js";
 
 const SOCKET = `module.${MODULE_ID}`;
@@ -267,9 +268,9 @@ async function applyHere({ target, heal, harm, immunity }) {
   const token = await fromUuid(target);
   const actor = token?.actor;
   if (!actor) return;
-  // Through the system, so dying and wounded follow the rules and the change can be undone from chat.
-  if (harm > 0) await actor.applyDamage({ damage: harm, token });
-  if (heal > 0) await actor.applyDamage({ damage: -heal, token });
+  // Through the system, so the change can be undone from chat; the one who is healed wakes up.
+  if (harm > 0) await applyWithLife(actor, { damage: harm, token });
+  if (heal > 0) await applyWithLife(actor, { damage: -heal, token });
   if (immunity) {
     // The new one replaces any before it, run out or not.
     const old = list(actor.itemTypes?.effect).filter((effect) => effect.name === immunity.name).map((effect) => effect.id);

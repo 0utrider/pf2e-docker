@@ -1,6 +1,7 @@
 // GM tools: secret party checks, quick damage and healing, encounter difficulty.
 import { I18N, MODULE_ID } from "../constants.js";
 import { storyPoints } from "./actor-data.js";
+import { applyWithLife } from "./life.js";
 
 import { dispositionFor } from "../domain/sides.js";
 
@@ -180,7 +181,7 @@ export async function applyHp(tokens, amount, type = "") {
       damage = new DamageRoll(`{${amount}[${type}]}`);
       await damage.evaluate();
     }
-    await actor.applyDamage({ damage, token: token.document ?? token });
+    await applyWithLife(actor, { damage, token: token.document ?? token });
   }
 }
 
