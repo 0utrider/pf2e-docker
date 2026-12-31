@@ -12,6 +12,7 @@ import { openMedicine } from "../ui/medicine-window.js";
 import { openTreatCondition } from "../ui/treat-condition-window.js";
 import { postRecallCard, recallTracks } from "../ui/recall-card.js";
 import { areaOf, storyPoints } from "./actor-data.js";
+import { npcReload, setLoaded, strikeAuxiliaries, strikeReady } from "./npc-weapons.js";
 import { rechargeOf } from "./recharge.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
 import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
@@ -108,6 +109,9 @@ function strikeAt(actor, index, alt) {
 export async function rollStrike(actor, index, variant, event, alt) {
   const strike = strikeAt(actor, index, alt);
   if (!strike?.variants?.[variant]) return;
+  // A monster's empty or sheathed weapon: the system would roll it all the same.
+  const [first] = strike.item?.type === "melee" && !strikeReady(strike) ? strikeAuxiliaries(strike) : [];
+  if (first) return void ui.notifications.warn(game.i18n.format(`${I18N}.Warn.NotReady`, { name: strike.label, action: first.label }));
   // Some NPC attacks stand outside the multiple attack penalty. Starfinder's Area Fire takes two actions, and counts as an attack.
   const attack = strike.item?.system?.subjectToMAP !== false;
   const area = areaOf(strike);
@@ -128,7 +132,7 @@ export async function rollDamage(actor, index, critical, event, alt) {
 /** Draw, Sheathe, Drop, Change grip and the like, through the system's own auxiliary action. */
 export async function useAuxiliary(actor, index, auxIndex, selection = null) {
   const strike = actor.system?.actions?.[index];
-  const aux = strike?.auxiliaryActions?.[auxIndex];
+  const aux = strikeAuxiliaries(strike)[auxIndex];
   if (!aux) return;
   const cost = aux.actions ? { type: "action", value: Number(aux.actions) } : null;
   await pay(actor, cost, { label: aux.label, kind: aux.action === "raise-a-shield" ? aux.action : "interact" }, () => aux.execute({ selection }));
@@ -136,13 +140,18 @@ export async function useAuxiliary(actor, index, auxIndex, selection = null) {
 
 /** Which of a strike's buttons gets the weapon in hand, when it isn't ready; -1 when it is, or nothing does. */
 export function drawIndex(strike) {
-  return strike?.ready === false ? readyingIndex([...(strike.auxiliaryActions ?? [])], Number(strike.item?.system?.usage?.hands) || 1) : -1;
+  return strike && !strikeReady(strike) ? readyingIndex(strikeAuxiliaries(strike), Number(strike.item?.system?.usage?.hands) || 1) : -1;
 }
 
 /** Load one piece of ammunition, the way the sheet's reloader does, paying the weapon's reload cost. */
 export async function reloadWeapon(actor, index, ammoId) {
   const strike = actor?.system?.actions?.[index];
   const weapon = strike?.item;
+  const npc = strike ? npcReload(strike) : null;
+  if (npc) {
+    if (!npc.loaded) await pay(actor, { type: "action", value: npc.cost }, { label: game.i18n.localize("PF2E.Actions.Interact.Reload.Title"), kind: "interact" }, () => setLoaded(strike, true));
+    return;
+  }
   const ammo = actor?.items?.get(ammoId);
   if (!weapon?.attach || !ammo) return;
   if ((strike.ammunition?.remaining ?? 1) <= 0) {
@@ -169,6 +178,7 @@ export async function reloadWeapon(actor, index, ammoId) {
 export async function unloadWeapon(actor, index) {
   const strike = actor?.system?.actions?.[index];
   const weapon = strike?.item;
+  if (strike && npcReload(strike)?.loaded) return void (await setLoaded(strike, false));
   for (const loaded of strike?.ammunition?.loaded ?? []) {
     await weapon?.subitems?.get(loaded.id)?.detach?.({ skipConfirm: true });
   }

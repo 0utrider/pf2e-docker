@@ -221,6 +221,15 @@ test("pictures alone tell the roll on hover", () => {
   assert.match(html(false), /data-tooltip="Stealth"/);
 });
 
+test("what a click does first shows what it costs", () => {
+  const slot = (auxiliary) => drawSlots({
+    hotbar: [{ action: "strikeAny", dataset: { index: "0" }, label: "Pistol", glyph: "1" }], moment: "turn", economy: { budget: 3, spent: 1 },
+    strikes: [{ index: 0, label: "Pistol", ready: false, hands: 1, auxiliary, variants: [] }],
+  }, (k) => k);
+  assert.match(slot([{ index: 0, annotation: "reload", hands: 1, glyph: "2" }]), /docker-hb-sub"><span class="[^"]*docker-cost[^>]*>2<\/span><span class="docker-hb-text[^>]*>Slot\.ReloadFirst/);
+  assert.doesNotMatch(slot([]), /docker-cost/, "nothing a click could do");
+});
+
 test("a slot too small for its reason says it on hover", () => {
   const hotbar = [{ action: "basicAction", dataset: { slug: "stride" }, now: { slug: "stride" }, label: "Stride", glyph: "1" }, { action: "skill", dataset: { slug: "gone" }, label: "Lore" }];
   const html = drawSlots({ hotbar, moment: "turn", economy: { budget: 3, spent: 3 }, basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }], skills: [] }, (k) => k);

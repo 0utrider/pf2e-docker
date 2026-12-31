@@ -478,6 +478,10 @@
         "Name": "Recharging abilities",
         "Hint": "After an ability such as a Breath Weapon, count the rounds until it can be used again. The dock dims it and shows how many are left, the GM can change them with a right-click, and a card says when it is back. Players see it for their own characters. Uses the count PF2e Combater or PF2e Workbench keeps, if one of them does."
       },
+      "npcHands": {
+        "Name": "Monsters use the weapons they hold",
+        "Hint": "A monster can only Strike with a weapon in its hands, like a character. The others show Draw, or Swap when its hands are full. Until it holds one, its first Strike in a fight picks the weapon. Claws, jaws and other natural attacks are always ready. PF2e Combater has a switch of its own for its plans."
+      },
       "lowerStunned": {
         "Name": "Lower Stunned as a turn starts",
         "Hint": "Stunned goes down by the actions it takes, and those stay lost for the turn. Stunned that lasts for a time is left alone. Left to PF2e Workbench if its setting for this is on."
@@ -716,6 +720,7 @@
       "NotYourTurnTold": "It isn't this token's turn. The move goes through, and the GM is told.",
       "MovedOutOfTurn": "{user} moved {token} outside its turn.",
       "Loaded": "{weapon} is already fully loaded.",
+      "NotReady": "{name} isn't ready. First: {action}.",
       "SlotGone": "{name} isn't available right now.",
       "NotHere": "{name} has no token on this scene",
       "PageFull": "That page is full.",
@@ -825,6 +830,7 @@
       "Slot": {
         "BlastChoices": "Damage type and more…",
         "DrawFirst": "Draw first",
+        "ReloadFirst": "Reload first",
         "PickUpFirst": "Pick up first",
         "TakeOutFirst": "Take out first",
         "BothHandsFirst": "Both hands first",
@@ -1091,6 +1097,7 @@
         "Exploration": "Exploration activities"
       },
       "Reload": "Reload",
+      "SwapFor": "Swap with {name}",
       "NoAmmo": "No ammunition",
       "LoadedHint": "Loaded ammunition. Right-click to unload.",
       "SelectAmmoHint": "Ammunition to shoot. Click to choose.",
@@ -1180,6 +1187,7 @@
         "Invest": "Invest",
         "Uninvest": "Stop investing",
         "Broken": "Broken",
+        "OneHand": "One hand",
         "TwoHands": "Two hands",
         "Move": "Move",
         "UseHint": "Click to use. Right-click to move it. Shift-click to open its sheet.",

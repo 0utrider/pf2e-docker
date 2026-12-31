@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Reload for monsters.** After a monster fires a weapon with reload in a fight, its Strike gives way to a Reload button that costs the weapon's reload in actions. Shots from the sheet count too, deleting the attack's card takes the shot back, and the GM can right-click the loaded count behind the Strike's arrow to empty it.
+- **Monsters use the weapons they hold.** A Strike with a weapon that isn't in hand gives way to Draw, or Swap when the hands are full (an action for each thing put away), and a weapon in hand can be sheathed or dropped. Most monsters don't say what they hold, so until they do, their first Strike in a fight picks the weapon. Natural attacks are always ready. The GM can switch it off: "Monsters use the weapons they hold".
+- A bar slot that says "Draw first" or "Reload first" shows how many actions that takes.
+- Held items in the Inventory tab say "One hand" as well as "Two hands", for monsters and characters.
+
 ## 1.39.1
 
 - **Starfinder: saves against Area Fire, Auto-Fire and grenades.** They now get the save card, for whoever is targeted or stands in the placed area. Damage from the attack goes on the same card, by each creature's result.

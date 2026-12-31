@@ -1,6 +1,7 @@
 // A small + on the dock's strikes, spells, items and actions that adds them to PF2e Combater's plan instead
 // of using them now. One floating button serves them all, so the dock's own buttons keep their markup.
 import { addCombaterStep, canPlanFromDock, combaterAddOptions } from "../foundry/combater.js";
+import { strikeAuxiliaries, weaponBehind } from "../foundry/npc-weapons.js";
 import { drawIndex } from "../foundry/use.js";
 import { openMenu } from "./menu.js";
 import { tipHtml } from "./dock-view.js";
@@ -32,8 +33,8 @@ export function planKey(element, actor) {
   }
   if (element.dataset.action === "auxiliary") {
     const strike = strikes[Number(element.dataset.index)];
-    const slug = WEAPON_STEPS[strike?.auxiliaryActions?.[Number(element.dataset.aux)]?.annotation];
-    return slug && strike.item?.id ? { kind: "weapon", itemId: strike.item.id, slug } : null;
+    const slug = WEAPON_STEPS[strikeAuxiliaries(strike)[Number(element.dataset.aux)]?.annotation];
+    return slug && strike.item?.id ? { kind: "weapon", itemId: weaponBehind(strike.item)?.id ?? strike.item.id, slug } : null;
   }
   // The Inventory tab is for handling gear; what can be used in a turn is planned from the bar.
   if (element.closest?.(".docker-item")) return null;
@@ -44,7 +45,7 @@ export function planKey(element, actor) {
   if (kind === "strike" && element.dataset.does === "strikeAny") {
     const strike = strikes[Number(id)];
     if (!strike?.item?.id) return null;
-    return strike.auxiliaryActions?.[drawIndex(strike)]?.annotation === "draw" ? { kind: "weapon", itemId: strike.item.id, slug: "draw" } : { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: altUsage(strike, element.dataset.alt) };
+    return strikeAuxiliaries(strike)[drawIndex(strike)]?.annotation === "draw" ? { kind: "weapon", itemId: weaponBehind(strike.item)?.id ?? strike.item.id, slug: "draw" } : { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: altUsage(strike, element.dataset.alt) };
   }
   return kind === "action" && id ? { kind, slug: id } : null;
 }

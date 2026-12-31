@@ -10,6 +10,7 @@ import { abilityArt, isStockArt, strikeArt } from "../domain/strike-art.js";
 import { barFor } from "../ui/hotbar.js";
 import { activationList } from "./activations.js";
 import { alchemyData, hasExpired } from "./alchemy.js";
+import { npcReload, strikeAuxiliaries, strikeReady } from "./npc-weapons.js";
 import { rechargeOf } from "./recharge.js";
 import { resourceList } from "./resources.js";
 import { blastList, readBlasts } from "./blasts.js";
@@ -221,7 +222,7 @@ function variantList(strike) {
 
 /** Draw, Sheathe, Drop, Change grip, Raise a Shield… as the system offers them for this weapon right now. */
 function auxiliaryList(strike) {
-  return values(strike.auxiliaryActions).map((aux, index) => ({
+  return strikeAuxiliaries(strike).map((aux, index) => ({
     index,
     label: aux.label,
     annotation: aux.annotation ?? null,
@@ -287,6 +288,9 @@ function altUsageList(strike, actor) {
 /** Ammunition for weapons that use it: what is loaded, and what could be. */
 function ammoInfo(strike) {
   const ammo = strike.ammunition;
+  // An NPC has nothing to load with: it is loaded or it isn't.
+  const npc = npcReload(strike);
+  if (npc) return { requiresReload: true, glyph: String(npc.cost), capacity: 1, loaded: Number(npc.loaded), selected: null, compatible: [{ id: "", label: "" }] };
   if (!ammo) return null;
   const capacity = num(ammo.capacity, 0);
   return {
@@ -367,7 +371,7 @@ export function strikeList(actor) {
       img: strikeImage(strike),
       thrown,
       count: countOf(strike.item, thrown),
-      ready: strike.ready !== false,
+      ready: strikeReady(strike),
       // A bomb from Quick Alchemy that is no longer potent.
       expired: Boolean(strike.item) && hasExpired(strike.item),
       hands: num(strike.item?.system?.usage?.hands, 1),

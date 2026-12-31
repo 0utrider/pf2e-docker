@@ -568,7 +568,7 @@ function line(f, t) {
   const text = f.text ? `<span class="docker-hb-text ${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
   // "Needs" is followed by the cost it can't pay.
   const short = f.dim && f.text === t("Slot.NeedsActions");
-  const cost = f.dim && f.text ? "" : glyph(f.glyph);
+  const cost = f.dim && f.text && !f.pays ? "" : glyph(f.glyph);
   return cost || roll || text ? `<span class="docker-hb-sub">${cost}${roll}${text}${short ? glyph(f.glyph) : ""}</span>` : "";
 }
 
@@ -1019,7 +1019,7 @@ const carryIcon = (i) => (i.carry === "held" ? heldIcon(i.hands) : CARRY_ICONS[i
 
 /** One thing carried: a click uses a consumable and moves anything else; the small buttons stand beside it. */
 function gearItem(i, group, t) {
-  const sub = [i.expired ? `<span class="docker-bad">${esc(t("Alchemy.Expired"))}</span>` : "", i.broken ? `<span class="docker-bad">${esc(t("Gear.Broken"))}</span>` : "", i.hp ? `<span class="${i.broken ? "docker-bad" : "docker-warn"}">${esc(t("Gear.Hp").replace("{n}", i.hp.value).replace("{max}", i.hp.max))}</span>` : "", i.carry === "held" && i.hands === 2 ? esc(t("Gear.TwoHands")) : "", i.uses ? `${i.uses.value}/${i.uses.max}` : ""].filter(Boolean).join(" · ");
+  const sub = [i.expired ? `<span class="docker-bad">${esc(t("Alchemy.Expired"))}</span>` : "", i.broken ? `<span class="docker-bad">${esc(t("Gear.Broken"))}</span>` : "", i.hp ? `<span class="${i.broken ? "docker-bad" : "docker-warn"}">${esc(t("Gear.Hp").replace("{n}", i.hp.value).replace("{max}", i.hp.max))}</span>` : "", i.carry === "held" ? esc(t(i.hands === 2 ? "Gear.TwoHands" : "Gear.OneHand")) : "", i.uses ? `${i.uses.value}/${i.uses.max}` : ""].filter(Boolean).join(" · ");
   // Bulk beside the amount, so a long name still fits in two rows and the picture stays whole.
   // On the weight when it fits there (L, 1, 4L); a longer one, a container's, beside it.
   const on = String(i.bulk ?? "").length <= 2;

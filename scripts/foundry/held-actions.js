@@ -7,6 +7,7 @@ import { outcomeOf } from "../domain/recovery.js";
 import { lastTurnRound, mapIndex } from "../domain/economy.js";
 import { combaterHolds, clearInCombater, prepareAidInCombater, readiedInCombater, useReadiedInCombater } from "./combater.js";
 import { isTracking, readRecord, turnFor } from "./economy-store.js";
+import { strikeReady } from "./npc-weapons.js";
 import { aidWithStrike, pay, useBasicAction, useItemAction } from "./use.js";
 
 const AID = "aid";
@@ -31,7 +32,7 @@ export function preparing(actor) {
 const strikesOf = (actor) => (actor.system?.actions ?? []).filter((strike) => strike?.type === "strike" && strike.variants?.length);
 /** What the multiple attack penalty takes off a Strike, or off another attack. */
 const penalty = (map, strike) => map * (strike?.item?.traits?.has?.("agile") || strike?.item?.system?.traits?.value?.includes("agile") ? 4 : 5);
-const readyStrikes = (actor) => strikesOf(actor).filter((strike) => strike.ready !== false && strike.visible !== false);
+const readyStrikes = (actor) => strikesOf(actor).filter((strike) => strikeReady(strike) && strike.visible !== false);
 
 /* Aid */
 

@@ -2,6 +2,7 @@
 import { acAgainst, needed } from "../domain/bar.js";
 import { bestSpellcasting } from "./actor-data.js";
 import { readBlasts } from "./blasts.js";
+import { strikeReady } from "./npc-weapons.js";
 import { rangeCheck } from "./range-finder.js";
 
 const isFist = (strike) => ["fist", "basic-unarmed"].includes(strike.slug ?? strike.item?.slug);
@@ -23,7 +24,7 @@ export function reaches(from, target, item, actionIndex) {
 function strikesOn(from, target, attacks) {
   return values(from.actor.system?.actions).map((strike, index) => ({ strike, index }))
     // Starfinder's Area Fire has a DC instead of an attack roll.
-    .filter(({ strike }) => strike?.type === "strike" && strike.variants?.length && strike.ready !== false)
+    .filter(({ strike }) => strike?.type === "strike" && strike.variants?.length && strikeReady(strike))
     .sort((a, b) => Number(isFist(a.strike)) - Number(isFist(b.strike)))
     .flatMap(({ strike, index }) => [{ usage: strike, index }, ...values(strike.altUsages).filter((alt) => alt?.variants?.length && alt.ready !== false).map((usage) => ({ usage }))]
       .flatMap(({ usage, index: at }) => {

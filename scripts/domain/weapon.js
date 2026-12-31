@@ -1,7 +1,7 @@
 // Getting a weapon ready to strike with.
 
-// What gets it in hand, the most direct first. "grip" only helps when it adds a hand.
-const READYING = ["draw", "pick-up", "retrieve"];
+// What gets it in hand, the most direct first, then what loads a monster's. "grip" only helps when it adds a hand.
+const READYING = ["draw", "pick-up", "retrieve", "reload"];
 
 /**
  * Which of a weapon's buttons makes it ready: drawn, picked up, or taken out of its container, in as many hands as it

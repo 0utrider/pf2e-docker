@@ -7,6 +7,7 @@ import { setting } from "../settings.js";
 import { combaterPrompts, combaterRuns, skipCombaterPrompt, useCombaterPrompt } from "./combater.js";
 import { isTracking, readRecord } from "./economy-store.js";
 import { withFlatCheck } from "./flat-check.js";
+import { strikeReady } from "./npc-weapons.js";
 import { contextOf, tokenAt } from "./roll-facts.js";
 import { pay } from "./use.js";
 
@@ -35,7 +36,7 @@ const placeOf = ({ x, y, width, height, elevation }) => ({ x, y, width, height, 
 
 /** The melee Strikes at hand, best first: [{ id, label, bonus }]. */
 function strikesFor(actor, gets) {
-  return (actor.system?.actions ?? []).flatMap((strike, at) => (strike?.type === "strike" && strike.item?.isMelee && strike.ready !== false && strike.visible !== false && strike.canAttack !== false && strike.variants?.length && gets(reachOf(actor, strike.item))
+  return (actor.system?.actions ?? []).flatMap((strike, at) => (strike?.type === "strike" && strike.item?.isMelee && strikeReady(strike) && strike.visible !== false && strike.canAttack !== false && strike.variants?.length && gets(reachOf(actor, strike.item))
     ? [{ id: String(at), label: strike.label, bonus: strike.totalModifier ?? null }] : [])).sort((a, b) => (b.bonus ?? 0) - (a.bonus ?? 0));
 }
 

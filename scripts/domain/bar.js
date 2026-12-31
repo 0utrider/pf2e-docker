@@ -8,7 +8,7 @@ const SIZE = 10;
 const HEALING = /heal|elixir of life/i;
 const REACTIVE = /^(reactive-strike|attack-of-opportunity)$/;
 const MAP = [0, -5, -10];
-const READY_FIRST = { draw: "DrawFirst", "pick-up": "PickUpFirst", retrieve: "TakeOutFirst", grip: "BothHandsFirst" };
+const READY_FIRST = { draw: "DrawFirst", "pick-up": "PickUpFirst", retrieve: "TakeOutFirst", grip: "BothHandsFirst", reload: "ReloadFirst" };
 
 const signed = (n) => (n >= 0 ? `+${n}` : `−${-n}`);
 const number = (label) => Number(String(label ?? "").replace("−", "-").match(/[+-]?\d+/)?.[0]);
@@ -115,7 +115,8 @@ function strikeFace(strike, alt, data, tr) {
   if (strike.expired) return { ...face, dim: true, text: tr("Alchemy.Expired") };
   if (strike.ready === false) {
     const first = strike.auxiliary?.[readyingIndex(strike.auxiliary, strike.hands)];
-    return { ...face, dim: true, glyph: first?.glyph, text: tr(`Slot.${READY_FIRST[first?.annotation] ?? "Gone"}`) };
+    // `pays`: the click does this first, so its cost is shown with it.
+    return { ...face, dim: true, pays: Boolean(first), glyph: first?.glyph, text: tr(`Slot.${READY_FIRST[first?.annotation] ?? "Gone"}`) };
   }
   const way = usage ?? strike;
   // Starfinder's Area Fire: the targets save against its DC; there is no roll to hit.

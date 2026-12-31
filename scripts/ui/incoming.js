@@ -14,6 +14,7 @@ import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../
 import { noteRecovery, noteRecoveryRoll } from "../foundry/recovery.js";
 import { canUndo, lost, undoDamage } from "../foundry/dealt.js";
 import { openUnasked } from "../foundry/opening.js";
+import { registerNpcWeapons } from "../foundry/npc-weapons.js";
 import { registerRecharge } from "../foundry/recharge.js";
 import { noteStunned } from "../foundry/stunned.js";
 import { becameOf, chosen, foreseeLife, howOf, leaveOut, registerLife } from "../foundry/life.js";
@@ -834,6 +835,7 @@ export function registerIncoming() {
   registerFightTally();
   registerLife();
   registerRecharge();
+  registerNpcWeapons();
   CONFIG.queries[QUERY] = ({ key, name, what, reminder }) => {
     // Without Docker there is no card to point at, but the GM's word still comes.
     if (!cards.on && usesDocker()) return false;

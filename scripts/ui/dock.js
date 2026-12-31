@@ -60,6 +60,7 @@ import { openDurationInput, openMenu } from "./menu.js";
 import { rechargeMenu } from "./recharge.js";
 import { receiverRows } from "./give-menu.js";
 import { attachPlanAdd } from "./plan-add.js";
+import { strikeReady } from "../foundry/npc-weapons.js";
 import { onUntrackedClick } from "../foundry/untracked.js";
 import { UNTRACKABLE, watchUntrackedKeys } from "./untracked-hint.js";
 import { recallMenu } from "./recall-menu.js";
@@ -1139,7 +1140,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   static #statisticMenu(anchor, actor, { slug, statistic, tab, use = (event, picked) => useBasicAction(actor, slug, event, picked) }) {
     let choices = statisticChoices(actor, slug, statistic);
     if (slug === "aid") {
-      const strikes = (actor.system?.actions ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s?.type === "strike" && s?.variants?.length && s.ready !== false);
+      const strikes = (actor.system?.actions ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s?.type === "strike" && s?.variants?.length && strikeReady(s));
       choices = [...choices, ...strikes.map(({ s, i }) => ({ value: `strike:${i}`, label: `${s.label} ${s.totalModifier >= 0 ? "+" : ""}${s.totalModifier}`, icon: "fa-solid fa-sword", cls: "docker-aid-strike" }))];
     }
     openMenu(anchor, {
@@ -1173,7 +1174,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (!strike) return undefined;
     const draw = drawIndex(strike);
     if (draw >= 0) return useAuxiliary(actor, index, draw);
-    if (strike.ready === false) return void ui.notifications.warn(game.i18n.format(`${I18N}.Warn.SlotGone`, { name: strike.label }));
+    if (!strikeReady(strike)) return void ui.notifications.warn(game.i18n.format(`${I18N}.Warn.SlotGone`, { name: strike.label }));
     const { variants } = (alt === undefined ? strike : strike.altUsages?.[alt]) ?? {};
     return rollStrike(actor, index, nextAttack(variants, isTracking(actor) ? readRecord(actor)?.attacks : 0), event, alt);
   }
@@ -1212,7 +1213,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   attackItems(index, alt = undefined) {
     const actor = this.actor;
     const strike = actor?.system?.actions?.[index];
-    if (!strike || strike.ready === false) return [];
+    if (!strike || !strikeReady(strike)) return [];
     const usage = alt === undefined ? strike : strike.altUsages?.[alt];
     // Area Fire has one way to go: no attacks to choose between.
     if (usage?.type && usage.type !== "strike") return [];

@@ -110,6 +110,20 @@ test("a number to change only where counting makes sense", () => {
   assert.deepEqual(of, { potion: [true, null], arrows: [true, null], daggers: [true, null], sword: [false, null], backpack: [false, null], wand: [true, { value: 3, max: 5 }] });
 });
 
+test("what is held says in how many hands, for a monster too", () => {
+  const gear = gearData(hero([
+    item("pistol", "weapon", { carry: "held", hands: 1 }),
+    item("axe", "weapon", { carry: "held", hands: 2 }),
+    item("rope", "equipment"),
+  ], { type: "npc" }));
+  const html = dockHtml({ name: "Kael", hp: { value: 5, max: 10, ratio: 0.5 }, saves: [], conditions: [], strikes: [], actions: [], basicActions: [], skills: [], spells: [], inventory: [], gear }, { tab: "inventory" });
+  const row = (name) => html.split('<div class="docker-item"').find((part) => part.includes(`data-name="${name}"`));
+  const names = Object.fromEntries(gear.groups.flatMap((g) => g.items).map((i) => [i.id, i.name]));
+  assert.match(row(names.pistol), /Gear\.OneHand/);
+  assert.match(row(names.axe), /Gear\.TwoHands/);
+  assert.doesNotMatch(row(names.rope), /Gear\.(One|Two)Hand/);
+});
+
 test("the carry menu offers what fits the item, and marks how it is carried now", () => {
   const pack = backpack();
   const pouch = item("pouch", "backpack", { usage: { type: "worn" }, contents: { size: 0 } });
