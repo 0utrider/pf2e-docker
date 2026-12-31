@@ -5,7 +5,7 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { basicShare, blockedDamage, cardDone, dieNeeded, keeps, saveOf, stepOf, stillUp, undecided } from "../domain/incoming.js";
 import { endKey, leftToDo, lineStep } from "../domain/end-turn.js";
-import { mainButton, onlyWaits, openCard } from "../domain/fold.js";
+import { listRoom, mainButton, onlyWaits, openCard } from "../domain/fold.js";
 import { signed } from "../foundry/actor-data.js";
 import { blockingShield, casterName, damageOf, damageRoller, incoming, keepRemedy, keepSplashed, keepTargets, reactionSpent, targetArea, readSaves, reroll, rerollsOf, rollDamage, rollSave, rollersOf, seesDc, seesDegree, shieldBlock, takeDamage } from "../foundry/incoming.js";
 import { automated, calm, canBeHelped, noteTurnEnd, settleLine } from "../foundry/end-turn.js";
@@ -76,6 +76,8 @@ const AUTOMATION = 5000;
 // How long a player gets to take their damage before the GM is told it waits.
 const OWED = 10000;
 const GAP = 8;
+// A list of loot shows at least two of its rows, however little room there is.
+const LEAST_LIST = 84;
 const OTHERS = ["HalfOf", "DoubleOf"];
 /** The buttons for a save's damage: what its result leaves, or all of it when that isn't known, then half and double that. */
 const sharesOf = (own) => [own ?? 1, (own ?? 1) / 2, (own ?? 1) * 2];
@@ -552,6 +554,7 @@ class Incoming {
     };
     const dock = seen("#pf2e-docker-dock .docker-wrap");
     const under = dock ?? seen("#hotbar");
+    if (!this.spot?.at(this.box.getBoundingClientRect())) this.fitList(under?.top ?? window.innerHeight, seen("#pf2e-docker-ribbon"));
     const size = this.box.getBoundingClientRect();
     const moved = this.spot?.at(size);
     const middle = under ? under.left + under.width / 2 : window.innerWidth / 2;
@@ -562,6 +565,21 @@ class Incoming {
     this.box.style.left = `calc(${Math.round(left)}px / var(--docker-zoom, 1))`;
     this.box.style.top = `calc(${Math.round(top)}px / var(--docker-zoom, 1))`;
     this.box.classList.toggle("docker-in-high", Boolean(this.spot?.high(top)));
+  }
+
+  /** Several cards with a long list of loot can reach under the tracker: the list gives way, and scrolls. */
+  fitList(bottom, tracker) {
+    const list = this.box.querySelector(".docker-loot-list");
+    if (!list) return;
+    const box = this.box.getBoundingClientRect();
+    const now = list.getBoundingClientRect().height;
+    const zoom = list.offsetHeight ? now / list.offsetHeight : 1;
+    // As tall as its style lets it be; the same limit as in the stylesheet.
+    const natural = Math.min(list.scrollHeight, 420, window.innerHeight * 0.44) * zoom;
+    const above = tracker && tracker.top < window.innerHeight / 3 && tracker.left < box.right && tracker.right > box.left;
+    const room = listRoom({ natural, rest: box.height - now, ceiling: (above ? tracker.bottom : 0) + GAP, floor: bottom - GAP, least: LEAST_LIST * zoom });
+    const limit = room < natural ? `${Math.floor(room / zoom)}px` : "";
+    if (list.style.maxHeight !== limit) list.style.maxHeight = limit;
   }
 
   /** Opens a card that is folded; the one that was open folds. */

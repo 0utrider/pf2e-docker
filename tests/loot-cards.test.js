@@ -30,7 +30,9 @@ test("the GM's ticks: all of it, one creature's, and a dash for some", () => {
   assert.match(all(gmLoot(pile([entry("a"), entry("b")]), { open: true })), / checked/);
   assert.match(all(gmLoot(pile([entry("a"), entry("b", { on: false })]), { open: true })), / data-some/);
   assert.match(all(gmLoot(pile([entry("a", { to: { name: "Seoni" } })]), { open: true })), / disabled/);
-  assert.match(gmLoot(pile([entry("a")]), { open: true }), /data-in="tickAll" data-from="a"/);
+  assert.doesNotMatch(gmLoot(pile([entry("a")]), { open: true }), /docker-loot-from/, "one creature: \"Select all\" is enough");
+  const two = pile([entry("a")], { sources: [{ actor: "a", name: "Goblin" }, { actor: "b", name: "Ogre" }] });
+  assert.match(gmLoot(two, { open: true }), /data-in="tickAll" data-from="a"/);
 });
 
 test("taken: who has it, with Undo for the GM only", () => {

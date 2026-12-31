@@ -178,12 +178,13 @@ export function actionFace({ slug, statistic, lost }, data, tr = (key) => key) {
   return { ...face, mod: signed(mod), value: mod, need: Number.isFinite(dc) ? needed(mod, dc) : "" };
 }
 
-/** A spell's line: "Reflex 22" for a save, the attack bonus for a spell attack, nothing for the rest. */
+/** A spell's line: "Reflex 22" for a save ("Ref 22" on the bar, as `brief`), the attack bonus for a spell attack, nothing for the rest. */
 export function spellFace(spell, group, data, tr = (key) => key) {
   const face = { label: spell.name, img: spell.img };
   if (spell.expended) return { ...face, dim: true, text: tr("Slot.Spent") };
   if (group?.uses && group.uses.value <= 0) return { ...face, dim: true, text: tr(group.uses.kind === "focus" ? "Slot.NoFocus" : "Slot.NoSlots") };
-  if (spell.save) return { ...face, text: `${spell.saveLabel ?? spell.save} ${spell.dc ?? ""}`.trim(), good: data.target?.lowSave === spell.save };
+  const saved = (name) => `${name} ${spell.dc ?? ""}`.trim();
+  if (spell.save) return { ...face, text: saved(spell.saveLabel ?? spell.save), brief: saved(tr(`Slot.Save.${spell.save}`)), good: data.target?.lowSave === spell.save };
   if (!spell.attack || !Number.isFinite(spell.mod)) return spell.uses ? { ...face, text: fill(tr("Slot.Left"), { n: spell.uses.value }) } : face;
   const mod = spell.mod + MAP[attacks(data)];
   const ac = acAgainst(data.target, spell.ranged);

@@ -20,6 +20,12 @@ export function mainButton(html) {
   return found?.at ?? null;
 }
 
+/**
+ * How tall the list on a card may be, so that the cards end below `ceiling`: its own height when there is room.
+ * `rest`: the height of all but the list; `floor`: where the cards end at the bottom; `least`: never less than this.
+ */
+export const listRoom = ({ natural, rest, ceiling, floor, least }) => Math.max(Math.min(least, natural), Math.min(natural, floor - ceiling - rest));
+
 /** Whether a card only waits for someone else: nothing to press but a reminder. */
 export function onlyWaits(html, kind) {
   // Whose turn is next is never more than a line.

@@ -1,4 +1,5 @@
 // The bar: what it starts with, what each slot says, and what the panel beside it offers.
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { attackChoices, defaultBar, isNextStep, needed, oddsOf, railOf, slotFace } from "../scripts/domain/bar.js";
@@ -96,7 +97,9 @@ test("spells say the save and DC, green when it's the target's weakest; spent on
   const groups = [{ id: "3", uses: null, spells: [spell("fb", "Fireball", { save: "reflex", saveLabel: "Reflex", dc: 22, prepared: true })] }, { id: "4", uses: { value: 0, max: 2 }, spells: [spell("fly", "Fly")] }];
   const d = data({ spells: [{ id: "e", name: "Arcane", groups }], target: { name: "Ogre", lowSave: "reflex" } });
   const slot = { action: "spell", dataset: { entry: "e", id: "fb", group: "3", slot: "0" }, label: "Fireball", glyph: "2" };
-  assert.deepEqual([face(slot, d).text, face(slot, d).good], ["Reflex 22", true]);
+  assert.deepEqual([face(slot, d).text, face(slot, d).brief, face(slot, d).good], ["Reflex 22", "Slot.Save.reflex 22", true]);
+  const { Save } = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")).PF2E_DOCKER.Dock.Slot;
+  assert.deepEqual(Save, { fortitude: "Fort", reflex: "Ref", will: "Will" });
   groups[0].spells[0].expended = true;
   assert.deepEqual([face(slot, d).dim, face(slot, d).text], [true, "Slot.Spent"]);
   assert.equal(face({ action: "spell", dataset: { entry: "e", id: "fly", group: "4", slot: "0" }, label: "Fly" }, d).text, "Slot.NoSlots");

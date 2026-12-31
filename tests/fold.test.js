@@ -1,10 +1,18 @@
 // Several cards above the dock: one open, the others a line each.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mainButton, onlyWaits, openCard } from "../scripts/domain/fold.js";
+import { listRoom, mainButton, onlyWaits, openCard } from "../scripts/domain/fold.js";
 
 const button = (does, { go = false, off = false } = {}) => `<button type="button" class="${go ? "docker-in-go" : ""}" data-in="${does}" ${off ? "disabled" : ""}>x</button>`;
 const go = { go: true };
+
+test("a long list gives way so the cards stay below the tracker", () => {
+  const at = (more) => listRoom({ natural: 300, rest: 400, ceiling: 150, floor: 900, least: 84, ...more });
+  assert.equal(at({}), 300, "there is room for all of it");
+  assert.equal(at({ rest: 550 }), 200);
+  assert.equal(at({ rest: 900 }), 84, "two rows at least");
+  assert.equal(at({ rest: 900, natural: 40 }), 40, "never more than it has");
+});
 
 test("a line keeps the button to press next", () => {
   const dealt = [button("dismiss"), button("apply", go), button("apply"), button("apply")].join("");

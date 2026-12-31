@@ -844,6 +844,11 @@
         "Movement": "Change movement",
         "QuickHp": "Change hit points",
         "NoFocus": "No focus points",
+        "Save": {
+          "fortitude": "Fort",
+          "reflex": "Ref",
+          "will": "Will"
+        },
         "NeedsActions": "Costs {cost} actions, {n} left",
         "NoActions": "No actions left",
         "Left": "{n} left",

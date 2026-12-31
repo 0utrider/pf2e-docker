@@ -84,10 +84,11 @@ test("blasts stand with the strikes, and the plain Elemental Blast action steps 
   assert.match(closed, /data-action="blast" data-element="fire" data-melee="1"/, "from near without opening it");
   assert.match(closed, /data-blast-drag="fire" data-melee="1"[^]*?fa-sword/);
   assert.doesNotMatch(closed, /blastType/);
+  assert.match(closed, /docker-strike-name[^]*?class="docker-on" data-action="blastToggle"[^>]*data-value="2"[^]*?docker-strike-does/, "how many actions, under the name");
   const open = dockHtml(data, { tab: "strikes", openStrike: "blast:fire" });
   assert.match(open, /data-action="blast" data-element="fire" data-melee="1"/);
   assert.match(open, /data-action="blastType"[^>]*data-value="cold"/);
-  assert.match(open, /class="docker-on" data-action="blastToggle"[^>]*data-value="2"/);
+  assert.equal(open.match(/data-action="blastToggle"[^>]*data-value="2"/g).length, 1, "and only there");
   const tab = dockHtml(data, { tab: "actions" });
   assert.match(tab, /Other/);
   assert.doesNotMatch(tab, /Elemental Blast/);

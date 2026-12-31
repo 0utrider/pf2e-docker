@@ -565,7 +565,7 @@ function line(f) {
   // A recharging ability: the rounds left are what matters.
   if (f.wait) return `<span class="docker-hb-sub docker-hb-wait"><i class="fa-solid fa-hourglass-half" inert></i>${f.wait}</span>`;
   const roll = f.mod ? `<b>${esc(f.mod)}</b>${needHtml(f.need)}` : "";
-  const text = f.text ? `<span class="docker-hb-text ${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
+  const text = f.text ? `<span class="docker-hb-text ${f.good ? "docker-good" : ""}">${esc(f.brief ?? f.text)}</span>` : "";
   const cost = f.dim && f.text && !f.pays && !f.short ? "" : glyph(f.glyph);
   return cost || roll || text ? `<span class="docker-hb-sub">${cost}${roll}${text}</span>` : "";
 }
@@ -714,7 +714,7 @@ const rowSpan = (choices) => 1 + Math.ceil(choices.split("<div><span>").slice(1)
 
 const moreButton = (key, open, t) => `<button type="button" class="docker-more" data-action="strikeMore" data-index="${esc(key)}" aria-expanded="${open}" aria-label="${esc(t("Choices.Hint"))}"><i class="fa-solid fa-chevron-${open ? "up" : "down"}"></i></button>`;
 
-/** An elemental blast: a line for each way to use it, and its damage type, actions and infusions behind the arrow. */
+/** An elemental blast: a line for each way to use it, how many actions it takes under its name, and its damage type and infusions behind the arrow. */
 function blastRow(b, next, t, ui) {
   const open = ui.openStrike === `blast:${b.element}`;
   const element = `data-element="${esc(b.element)}"`;
@@ -733,13 +733,13 @@ function blastRow(b, next, t, ui) {
   // The sheet's own choices for a blast: how many actions, and what an infusion adds.
   const toggle = (x, text, name = "") => `<button type="button" class="${x.selected ? "docker-on" : ""}" data-action="blastToggle" data-domain="${esc(x.domain)}" data-option="${esc(x.option)}" data-item="${esc(x.item)}" data-value="${esc(x.value)}"${name ? ` aria-label="${esc(name)}"` : ""}>${text}</button>`;
   const choices = b.ready ? row(t("Choices.Type"), pick(b.types.map((x) => `<button type="button" class="${x.selected ? "docker-on" : ""}" data-action="blastType" ${element} data-value="${esc(x.value)}">${x.icon ? `<i class="fa-solid fa-${esc(x.icon)}"></i> ` : ""}${esc(x.label)}</button>`)))
-    + row(t("Choices.Actions"), pick(b.costs.map((c) => toggle(c, glyph(c.value), c.value))))
     + (b.infusions ?? []).map((x) => row(x.label, pick(x.options.map((o) => toggle(o, esc(o.label)))))).join("")
     + (b.infuser ? row(t("Choices.Infusion"), `<button type="button" class="docker-aux" data-action="infuse" data-id="${esc(b.infuser.id)}">${esc(b.infuser.label)}${glyph("F")}</button>`) : "") : "";
+  const costs = b.ready && b.costs.length > 1 ? `<span class="docker-versatile docker-blast-cost" role="group" aria-label="${esc(t("Choices.Actions"))}">${b.costs.map((c) => toggle(c, glyph(c.value), c.value)).join("")}</span>` : glyph(b.glyph);
   const channel = b.channel ? `<button type="button" class="docker-go" data-action="itemAction" data-id="${esc(b.channel.id)}">${esc(b.channel.label)}${glyph("1")}</button>` : `<span class="docker-strike-dmg">${esc(t("Slot.ChannelFirst"))}</span>`;
   return `<div class="docker-strike docker-blast ${b.ready ? "" : "docker-unready"} ${open ? "docker-open" : ""}"${open && choices ? ` style="grid-row: span ${rowSpan(choices)}"` : ""}>
     ${picture(b.img, KIND_ICONS.blastAny)}
-    <div class="docker-strike-name" data-blast-drag="${esc(b.element)}"><b>${esc(b.label)}</b><small>${glyph(b.glyph)}</small></div>
+    <div class="docker-strike-name" data-blast-drag="${esc(b.element)}"><b>${esc(b.label)}</b><small>${costs}</small></div>
     ${choices ? moreButton(`blast:${b.element}`, open, t) : ""}
     <div class="docker-strike-does">${b.ready ? b.ways.map(line).join("") : channel}</div>
     ${open && choices ? `<div class="docker-strike-tools">${choices}</div>` : ""}

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- An Elemental Blast's choice of one or two actions is under its name, without opening the arrow.
+- **A styling pass over the whole module:**
+  - Several cards at once no longer reach under the combat tracker, where the top one's title and close button were hidden. A long list of loot gives way and scrolls instead.
+  - The combat tracker's plates show long names on two lines instead of cutting them short.
+  - A spell on the bar shows its save as "Ref 21" or "Fort 21", which fits the slot, instead of "Reflex…".
+  - Short of room, the folded dock's reactions keep their whole names, so "Reactive Shield" and "Reactive Strike" can be told apart.
+  - Bulk is larger and easier to read in the inventory.
+  - Four spell slots fit on one line. Spell slots, hero points and resource pips are easier to hit.
+  - Search fields and other empty fields show their hint in the dock's own grey instead of brown.
+  - Menus show their titles in normal letters, and a slot's right-click menu lines up on the left.
+  - In the parchment theme, names on the bar are light on their dark picture; they were too dark to read.
+  - Damage and Heal on the target card are red and green, as everywhere else.
+  - The GM's loot card has gold ticks in line with their text, and one creature's loot no longer has a second line to tick all of it.
+  - The search box has no empty strip under it, a strike with nothing to say under its name has no empty line, and the note about pinning journals takes one line instead of three.
+
 ## 1.42.0
 
 - **Drop items on the dock.** An item dropped on the dock goes to the creature it shows, as if dropped on its token. From another creature, PF2e asks how many, and between players whether it is a trade or a gift. On a slot of the bar it still becomes a shortcut. A card tells the player what their character was given, and the giver gets a short message.

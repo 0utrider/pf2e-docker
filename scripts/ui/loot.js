@@ -65,13 +65,15 @@ export function gmLoot(pile, { open = false, heroes = 0 } = {}) {
   const about = [pile.sources.length > 1 ? say("From", { n: pile.sources.length }) : pile.sources[0]?.name, say(pile.entries.length === 1 ? "Item" : "Items", { n: pile.entries.length }), hasCoins(pile.coins) ? coinText(pile.coins) : ""].filter(Boolean).join(" · ");
   const fold = button("fold", open ? icon("chevron-down") : esc(say("Choose")), open ? tipName(say("Fold")) : "", open ? "docker-in-x" : "docker-in-go");
   if (!open) return `<article class="docker-in-card" data-kind="loot" data-card="${esc(pile.id)}">${head(about, fold, say("CloseHint"))}</article>`;
+  // One creature's things need no line of their own to tick them: "Select all" does the same.
+  const several = pile.sources.length > 1;
   const groups = pile.sources.map(({ actor, name }) => {
     const rows = pile.entries.filter((entry) => entry.actor === actor);
-    return rows.length ? tickAll(freeOf(pile, actor), name, actor) + rows.map(gmRow).join("") : "";
+    return rows.length ? (several ? tickAll(freeOf(pile, actor), name, actor) : "") + rows.map(gmRow).join("") : "";
   }).join("");
   const coins = gmCoins(pile, heroes);
   const everyone = pile.entries.length ? tickAll(ticks, say("SelectAll")) : "";
-  return `<article class="docker-in-card docker-loot" data-kind="loot" data-card="${esc(pile.id)}">${head(about, fold, say("CloseHint"))}${everyone}<div class="docker-loot-list">${groups}${coins}</div>`
+  return `<article class="docker-in-card docker-loot" data-kind="loot" data-card="${esc(pile.id)}">${head(about, fold, say("CloseHint"))}${everyone}<div class="docker-loot-list${several ? "" : " docker-loot-one"}">${groups}${coins}</div>`
     + `<div class="docker-in-row"><span class="docker-in-name"><small>${esc(say("Shown", { n: shownEntries(pile).length, all: pile.entries.length }))}</small></span>${button("show", esc(say(pile.shown ? "Hide" : "Show")), "", "docker-in-go")}</div></article>`;
 }
 
