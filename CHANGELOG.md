@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.41.0
 
 - **A monster's hands can be managed like a character's.** Behind the arrow of its Strikes are now Change Grip, and Draw before its first Strike in a fight as well. A weapon with the two-hand trait can be drawn in one hand or two. A two-handed weapon held in one hand has to be gripped with both before it can Strike.
 
