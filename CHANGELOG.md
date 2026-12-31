@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.42.0
 
 - **Drop items on the dock.** An item dropped on the dock goes to the creature it shows, as if dropped on its token. From another creature, PF2e asks how many, and between players whether it is a trade or a gift. On a slot of the bar it still becomes a shortcut. A card tells the player what their character was given, and the giver gets a short message.
 - **Coins on the GM's loot card.** They have a tick, so the GM can keep them from the players, and buttons to split them or put them in the party stash right there.
