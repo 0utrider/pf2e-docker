@@ -18,6 +18,7 @@ import { gearData } from "./gear.js";
 import { aidPrepares } from "./held-actions.js";
 import { heroActionData } from "./hero-actions.js";
 import { turnEntry } from "./moment.js";
+import { systemFlags } from "./system.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 const loc = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
@@ -47,7 +48,7 @@ export const keptSecret = (item) => item?.type !== "condition" && item?.system?.
 const isTimer = (effect) => effect.system?.tokenIcon?.show === false && effect.system?.rules?.length === 1 && effect.system.rules[0].key === "GrantItem";
 
 const ownConditionItems = (actor) => ownConditions(values(actor.conditions?.active ?? actor.itemTypes?.condition));
-const granterId = (item) => item.flags?.pf2e?.grantedBy?.id;
+const granterId = (item) => systemFlags(item).grantedBy?.id;
 
 export function conditionList(actor) {
   const timers = new Map(values(actor.itemTypes?.effect).filter(isTimer).map((effect) => [effect.id, effect]));

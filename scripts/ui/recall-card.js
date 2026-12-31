@@ -4,6 +4,7 @@ import { tokensSetNames } from "../foundry/creature.js";
 import { setting } from "../settings.js";
 import { esc } from "./dock-view.js";
 import { keepClear } from "./quick-tips.js";
+import { uuidHere } from "../foundry/system.js";
 
 let cardInstance = 0;
 
@@ -37,7 +38,7 @@ export function recallFeats(actor) {
   const items = actor?.itemTypes?.feat ?? [];
   return Object.keys(FEATS).filter((key) => {
     const [slug, id] = FEATS[key];
-    return items.some((item) => !item.suppressed && (item.slug === slug || item.sourceId === `Compendium.pf2e.feats-srd.Item.${id}`));
+    return items.some((item) => !item.suppressed && (item.slug === slug || item.sourceId === uuidHere(`Compendium.pf2e.feats-srd.Item.${id}`)));
   });
 }
 

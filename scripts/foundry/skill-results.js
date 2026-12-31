@@ -14,8 +14,10 @@ import { followUp, holdCard, keepHold, readFollowUp, unkeepHold } from "./follow
 import { FOR_CARD, FOR_DAMAGE, REROLLED, after, rollSave, takeShare } from "./incoming.js";
 import { burnOf, endBurn, readHelp } from "./persistent-help.js";
 import { become, settleStable } from "./recovery.js";
+import { damageByAutomations } from "./automations.js";
 import { DAMAGE, contextOf, damageFor, rollerOf, targetOf } from "./roll-facts.js";
 import { onIt, valueOf, vocabulary } from "./save-results.js";
+import { uuidHere } from "./system.js";
 
 const FLAG = "skillGiven";
 /** On what is made here: { card, key, by, once, against }. */
@@ -59,6 +61,9 @@ function fromText(message, outcome) {
 }
 
 /** A skill action's roll as a card's fact, or null when its result does nothing here: { kind, id, message, action, name, img, outcome, … }. */
+/** Their effects as the running system has them. */
+const here = (parts) => parts?.map((part) => (part.uuid ? { ...part, uuid: uuidHere(part.uuid) } : part));
+
 function readSkill(message) {
   const context = contextOf(message);
   const { outcome } = context ?? {};
@@ -68,7 +73,7 @@ function readSkill(message) {
   const action = skillActionOf(context.options);
   if (!setting(action === STOP_BLEEDING ? "persistentHelp" : "skillResults")) return null;
   const parts = action
-    ? partsOf(action, outcome, { str: roller.abilities?.str?.mod ?? 0, level: roller.level ?? 0, scoundrel: context.options.includes("feature:scoundrel") })
+    ? here(partsOf(action, outcome, { str: roller.abilities?.str?.mod ?? 0, level: roller.level ?? 0, scoundrel: context.options.includes("feature:scoundrel") }))
     : fromText(message, outcome);
   if (!parts) return null;
   const sides = { target: targetOf(message, context.target?.token ?? message.flags[MODULE_ID]?.[AT]), self };
@@ -103,7 +108,8 @@ const madeBy = (effect) => effect?.flags?.[MODULE_ID]?.[MADE] ?? null;
 const effectsOf = (actor) => actor?.itemTypes?.effect ?? [];
 const originOf = (item) => item.system?.context?.origin?.actor ?? null;
 
-const damageMessage = (card, part) => damageFor(card.id, part.key);
+/** A part's damage roll: made from the card, or by PF2e Automations before anyone could. */
+const damageMessage = (card, part) => damageFor(card.id, part.key) ?? damageByAutomations(card.message, card.sides.self.actor, part.formula);
 /** The last save a creature rolled for a card, from its button or from the text in the chat: { total, outcome }, or null. */
 function savedFrom(card, part, actor) {
   const { contents } = game.messages;
@@ -351,7 +357,7 @@ const DOES = {
   async guard(card, part, bearer) {
     const open = card.sides[part.on];
     const name = say(part.on === "self" ? "GuardBack" : "Guard", { action: card.name, who: openName(open.token, open.actor) || say("Creature") });
-    const rule = { key: "EphemeralEffect", affects: "target", selectors: ["melee-attack-roll", "melee-strike-damage"], predicate: [`target:signature:${open.actor.signature}`], uuid: OFF_GUARD };
+    const rule = { key: "EphemeralEffect", affects: "target", selectors: ["melee-attack-roll", "melee-strike-damage"], predicate: [`target:signature:${open.actor.signature}`], uuid: uuidHere(OFF_GUARD) };
     return (await make(card, part, bearer, card.sides.self, { name, img: card.img, system: { tokenIcon: { show: false }, rules: [rule] } }, { lasting: timed(part.lasts, card.sides.self) })) && {};
   },
   async persistent(_card, part, bearer) {

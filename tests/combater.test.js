@@ -85,12 +85,28 @@ test("a use Combater did not see is reported to it", async () => {
 });
 
 test("Area Fire costs its two actions and counts as an attack", async () => {
-  const { actor, spends } = setup({ seesChat: false });
-  const fired = [];
-  actor.system.actions.push({ type: "area-fire", label: "Flamethrower", item: { baseType: "flamethrower" }, statistic: { dc: { value: 20 } }, variants: [{ roll: async () => { fired.push(true); } }] });
-  await rollStrike(actor, 1, 0);
-  assert.equal(fired.length, 1);
-  assert.deepEqual(spends, [2]);
+  for (const seesCard of [false, true]) {
+    const { actor, state, spends } = setup({ seesChat: false });
+    const listeners = new Set();
+    Hooks.on = (_name, listen) => { listeners.add(listen); return listen; };
+    Hooks.off = (_name, listen) => listeners.delete(listen);
+    Object.assign(game, { user: { id: "me" }, system: { id: "sf2e" } });
+    // The system doesn't wait for its card: it comes after the roll is done, and Combater counts it then.
+    const post = () => {
+      if (seesCard) state.spent += 2;
+      for (const listen of listeners) listen({ author: { id: "me" }, flags: { sf2e: { context: { type: "area-fire" } } } });
+    };
+    actor.system.actions.push({ type: "area-fire", label: "Flamethrower", item: { baseType: "flamethrower" }, statistic: { dc: { value: 20 } }, variants: [{ roll: () => { setTimeout(post, 5); } }] });
+    await rollStrike(actor, 1, 0);
+    assert.equal(state.spent, 2, "two actions, whoever counts them");
+    assert.deepEqual(spends, seesCard ? [] : [2]);
+    assert.equal(readRecord(actor).attacks, 1);
+  }
+});
+
+test("Combater's count takes an attack it didn't see", async () => {
+  const { actor } = setup({ seesChat: false });
+  await rollStrike(actor, 0, 0);
   assert.equal(readRecord(actor).attacks, 1);
 });
 

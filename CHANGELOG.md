@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- **Starfinder: saves against Area Fire, Auto-Fire and grenades.** They now get the save card, for whoever is targeted or stands in the placed area. Damage from the attack goes on the same card, by each creature's result.
+- **Starfinder fixes**
+  - Auto-Fire and Area Fire no longer take four actions with PF2e Combater on.
+  - Skill action cards give Off-Guard against a single attacker, as after a Feint, and the effects both games share.
+  - Raise a Shield works for a shield without its own button.
+  - Dying no longer lists Unconscious, Blinded and Prone beside it.
+  - The GM's exploration menu offers every activity, not only those already on the character.
+  - Greater Resolve halves the damage of a failed Will save.
+- The button for a skill action's damage, such as a critical Trip's, says how much it is again.
+- **PF2e Automations**
+  - It now applies what a save does when PF2e Toolbelt's Target Helper rolls it, from Docker's card or from the chat. A reroll takes back what the first roll did.
+  - A critical Trip no longer offers to roll its damage a second time: the card takes the roll PF2e Automations made and has Apply for it.
+
 ## 1.39.0
 
 - **Stances, Rage and more as a fight starts.** After rolling initiative, a player gets a card with what their character can do for free right then: enter a stance (Reflexive Stance, Opening Stance), Rage (Quick-Tempered), Attune, Shift Immanence, and other feats and actions with that trigger.

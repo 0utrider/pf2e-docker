@@ -23,6 +23,7 @@ import { isDisrupted, withFlatCheck } from "./flat-check.js";
 import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
 import { scoutModifiers } from "./exploring.js";
 import { untilPosted } from "./posted.js";
+import { uuidHere } from "./system.js";
 
 const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, data) ?? key;
 
@@ -109,10 +110,14 @@ export async function rollStrike(actor, index, variant, event, alt) {
   if (!strike?.variants?.[variant]) return;
   // Some NPC attacks stand outside the multiple attack penalty. Starfinder's Area Fire takes two actions, and counts as an attack.
   const attack = strike.item?.system?.subjectToMAP !== false;
-  const value = areaOf(strike)?.cost ?? 1;
-  const roll = () => pay(actor, { type: "action", value }, { attack, label: strike.label, kind: value === 1 && attack ? "strike" : null }, () => withFlatCheck(actor, () => strike.variants[variant].roll({ event })));
+  const area = areaOf(strike);
+  const value = area?.cost ?? 1;
+  const fire = () => strike.variants[variant].roll({ event });
+  // The system is done with an Area Fire before its card is in the chat. PF2e Combater counts by the card: without it, both would.
+  const posted = async () => (await untilPosted(fire, (message) => message.author?.id === game.user.id && message.flags?.[game.system.id]?.context?.type === area.kind)).result;
+  const roll = () => pay(actor, { type: "action", value }, { attack, label: strike.label, kind: value === 1 && attack ? "strike" : null }, () => withFlatCheck(actor, area ? posted : fire));
   // Area Fire is aimed with its template.
-  return areaOf(strike) ? roll() : withTarget(actor, strike, { index: Number.isInteger(alt) ? undefined : index, anchor: event?.target?.closest?.("button") ?? null }, roll);
+  return area ? roll() : withTarget(actor, strike, { index: Number.isInteger(alt) ? undefined : index, anchor: event?.target?.closest?.("button") ?? null }, roll);
 }
 
 export async function rollDamage(actor, index, critical, event, alt) {
@@ -198,7 +203,7 @@ async function raiseShield(actor, { free = false } = {}) {
     return free ? strikes[index].auxiliaryActions[auxIndex].execute() : useAuxiliary(actor, index, auxIndex);
   }
   const apply = async () => {
-    const effect = await fromUuid(RAISE_EFFECT_UUID);
+    const effect = await fromUuid(uuidHere(RAISE_EFFECT_UUID));
     if (!effect) return null;
     await actor.createEmbeddedDocuments("Item", [{ ...effect.toObject(), _id: null }]);
     return true;

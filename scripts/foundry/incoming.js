@@ -24,10 +24,14 @@ export const FOR_CARD = "docker:save-for:";
 export const FOR_DAMAGE = "docker:damage-from:";
 // The system's mark on a reroll that cost a point.
 export const REROLLED = "check:reroll:";
-const ASKS = /spell-save|@Check\[|inline-check/;
+const ASKS = /spell-save|roll-area-save|@Check\[|inline-check/;
+// Starfinder's Area Fire and Auto-Fire: a weapon, with a basic Reflex save.
+const AREA_FIRE = new Set(["area-fire", "auto-fire"]);
+const isAreaFire = (message) => AREA_FIRE.has(flagsOf(message).context?.type);
 // Class features by which a legendary save takes half damage on a failure.
-const SPARING = new Set(["TuL0UfqH14MtqYVh", "XFcCeBYqeXgfiA84", "rpLPCkTXCZlQ51SR", "BTpL6XvMk4jvVYYJ", "syEkISIi0F9946zo", "Kj59CmXnMJDKXKWx", "mRobjNNsABQdUUZq", "Hw6Ji7Fgx0XkVkac", "5LOARurr4qWkfS9K", "i3qjbhL7uukg9I80"]
-  .map((id) => `Compendium.pf2e.classfeatures.Item.${id}`));
+const SPARING = new Set(["TuL0UfqH14MtqYVh", "XFcCeBYqeXgfiA84", "rpLPCkTXCZlQ51SR", "BTpL6XvMk4jvVYYJ", "syEkISIi0F9946zo", "Kj59CmXnMJDKXKWx", "mRobjNNsABQdUUZq", "Hw6Ji7Fgx0XkVkac", "5LOARurr4qWkfS9K", "i3qjbhL7uukg9I80",
+  // Starfinder's Greater Resolve.
+  "DZJ6ufkpyIqanf82"]);
 
 const PHYSICAL = new Set(["bludgeoning", "piercing", "slashing"]);
 const BLOCK = "shield-block";
@@ -88,6 +92,7 @@ export function readSaves(message, html) {
   if (!message.rolls?.length) {
     const spell = message.item?.type === "spell" ? message.item : null;
     for (const button of html.querySelectorAll?.('[data-action="spell-save"]') ?? []) add(button.dataset.save, Number(button.dataset.dc || NaN), Boolean(spell?.system.defense?.save?.basic));
+    if (isAreaFire(message) && html.querySelector?.('[data-action="roll-area-save"]')) add("reflex", Number(flagsOf(message).context.dc?.value ?? NaN), true);
     // A spell's text can name its save again: the button counts.
     if (!found.length) for (const link of html.querySelectorAll?.(".message-content .inline-check[data-pf2-check]") ?? []) {
       const { pf2Check, pf2Dc, pf2Adjustment, pf2RollOptions, against, itemUuid, rollerRole, pf2Roller } = link.dataset;
@@ -105,7 +110,7 @@ export function readSaves(message, html) {
 const helperOf = (message) => (game.modules.get(TOOLBELT)?.active ? message.flags?.[TOOLBELT]?.targetHelper ?? null : null);
 
 const sparesFailure = (actor, type, unadjusted) => unadjusted === "failure" && actor?.type === "character" && actor.saves?.[type]?.rank === 4
-  && actor.itemTypes.feat.some((feat) => SPARING.has(feat.sourceId));
+  && actor.itemTypes.feat.some((feat) => SPARING.has(feat.sourceId?.split(".").at(-1)));
 
 const HELPER_REROLLS = { hero: "hero-points", mythic: "mythic-points" };
 
@@ -146,7 +151,7 @@ function cardFact(message) {
   const targets = shown ? [] : targetsOf(message, uuids);
   return {
     kind: "card", id: message.id, message, item: origin?.uuid ?? null, name: item?.name ?? "", img: item?.img ?? caster?.img ?? null,
-    caster, casterToken: message.token ?? null, saves: savesOf(message), targets, damaging: parts.length > 0,
+    caster, casterToken: message.token ?? null, saves: savesOf(message), targets, damaging: parts.length > 0, area: isAreaFire(message),
   };
 }
 
@@ -198,7 +203,7 @@ function factOf(message) {
     // Toolbelt moves its targets and saves from the spell's card to the damage.
     const targets = targetsOf(message, helper?.targets ?? []);
     const dealt = dealtFact(message, helper);
-    return { kind: "damage", id: message.id, message, item, targets, hit: hitOf(message), dealt, applied: targets.filter(({ token }) => done.includes(token.id)).map(({ actor }) => actor) };
+    return { kind: "damage", id: message.id, message, item, targets, strike: context?.sourceType === "attack", hit: hitOf(message), dealt, applied: targets.filter(({ token }) => done.includes(token.id)).map(({ actor }) => actor) };
   }
   // What asks for no save matters too: the item used again on nobody.
   return message.rolls?.length || !item && !savesOf(message).length ? null : cardFact(message);
@@ -296,7 +301,7 @@ function helperButton(message, token, selector) {
 export function damageRoller(card) {
   for (const log of [ui.chat?.element, ui.chat?.popout?.element, document.querySelector("#chat-notifications")]) {
     const message = log?.querySelector(`[data-message-id="${card.id}"]`);
-    const spell = message?.querySelector('[data-action="spell-damage"]');
+    const spell = message?.querySelector('[data-action="spell-damage"], [data-action="roll-area-damage"]');
     if (spell) return { button: spell, formula: "" };
     const links = [...(message?.querySelectorAll("a.inline-roll[data-damage-roll]:not([data-persistent])") ?? [])];
     // Several are for the reader to pick from.

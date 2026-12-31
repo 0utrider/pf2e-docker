@@ -7,6 +7,7 @@ import { counterText, widenScope } from "../domain/counter-text.js";
 import { levelDc } from "../domain/medicine.js";
 import { COUNTER_SLUGS, note, verdicts } from "./counter.js";
 import { patientsOf, tokenOf } from "./medicine.js";
+import { systemFlags } from "./system.js";
 
 const say = (key, data) => (data ? game.i18n.format(`${I18N}.Counteract.${key}`, data) : game.i18n.localize(`${I18N}.Counteract.${key}`));
 const esc = (text) => foundry.utils.escapeHTML(String(text ?? ""));
@@ -37,7 +38,7 @@ function rootOf(item) {
   let at = item;
   while (at && !seen.has(at.id)) {
     seen.add(at.id);
-    const id = at.system?.references?.parent?.id ?? at.flags?.pf2e?.grantedBy?.id;
+    const id = at.system?.references?.parent?.id ?? systemFlags(at).grantedBy?.id;
     const parent = id ? actor.items.get(id) ?? actor.conditions?.get?.(id) : null;
     if (!parent) break;
     if (!isAn(parent, "effect", "condition", "affliction")) return { root: at, natural: true };

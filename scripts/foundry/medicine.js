@@ -5,6 +5,7 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { noteChoice } from "./break.js";
 import { applyWithLife } from "./life.js";
 import { assuranceTotal, battleStatus, conditionShift, levelDc, treatableConditions, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, treatment } from "../domain/medicine.js";
+import { systemFlags } from "./system.js";
 
 const SOCKET = `module.${MODULE_ID}`;
 const say = (key, data) => (data ? game.i18n.format(`${I18N}.Medicine.${key}`, data) : game.i18n.localize(`${I18N}.Medicine.${key}`));
@@ -30,7 +31,7 @@ export function featSlugs(actor) {
     if (!slug) continue;
     out.add(slug);
     if (slug === "assurance") {
-      const picked = Object.values(feat.flags?.pf2e?.rulesSelections ?? {}).find((value) => typeof value === "string");
+      const picked = Object.values(systemFlags(feat).rulesSelections ?? {}).find((value) => typeof value === "string");
       const named = /\(([^)]+)\)/.exec(feat.name)?.[1]?.toLowerCase();
       for (const skill of [picked, named]) if (skill) out.add(`assurance:${skill}`);
     }

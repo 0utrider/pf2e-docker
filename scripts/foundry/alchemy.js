@@ -8,6 +8,7 @@ import { isActing, isTracking, turnFor } from "./economy-store.js";
 import { itemView } from "./gear.js";
 import { runUntracked } from "./untracked.js";
 import { pay } from "./use.js";
+import { systemFile, systemId } from "./system.js";
 
 const FLAG = "potent";
 const QUICK_ALCHEMY = "quick-alchemy";
@@ -120,14 +121,14 @@ async function announce(actor, action, item) {
   const render = foundry.applications.handlebars.renderTemplate;
   const cost = action.actionCost;
   const traits = (action.system.traits?.value ?? []).map((name) => ({ name, label: CONFIG.PF2E.actionTraits?.[name] ?? name, description: CONFIG.PF2E.traitsDescriptions?.[name] ?? "" }));
-  const flavor = await render("systems/pf2e/templates/chat/action/flavor.hbs", { action: { title: action.name, glyph: cost?.type === "action" ? cost.value : actionGlyph(itemCost(action)) }, item: action, traits });
-  const content = await render("systems/pf2e/templates/chat/action/collapsed.hbs", {
+  const flavor = await render(systemFile("templates/chat/action/flavor.hbs"), { action: { title: action.name, glyph: cost?.type === "action" ? cost.value : actionGlyph(itemCost(action)) }, item: action, traits });
+  const content = await render(systemFile("templates/chat/action/collapsed.hbs"), {
     actor, data: await action.getChatData(), selfEffect: false,
     craftedItem: item.toAnchor({ attrs: { draggable: "true" } }).outerHTML,
     activate: item.type === "consumable" ? item : null,
     strike: item.type === "weapon" ? actor.system.actions?.find((strike) => strike.item === item) ?? null : null,
   });
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), flavor, content, flags: { pf2e: { origin: action.getOriginData() } } });
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), flavor, content, flags: { [systemId()]: { origin: action.getOriginData() } } });
 }
 
 // One at a time: a second click before the vial is gone from the first would make two from it.

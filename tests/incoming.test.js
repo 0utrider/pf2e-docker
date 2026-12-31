@@ -175,3 +175,14 @@ test("a save Afflictioner asks for: the creature's next one against a trait, ask
   assert.deepEqual(incomingCards([ask("m1"), roll("failure"), ask("m2"), roll("success")]).map((c) => c.rows[0].save.outcome), ["failure", "success"]);
   assert.deepEqual([incomingCards([ask("m1", { gone: true })]).length, incomingCards([ask("m1", { gone: true }), roll("success")]).length], [0, 1]);
 });
+
+test("Area Fire's save card takes its own damage, not that of a Strike with the same weapon", () => {
+  const fire = fireball("c1", { item: "gun", damaging: false, area: true });
+  const strike = damage("d1", { item: "gun", strike: true });
+  const [waiting] = incomingCards([fire, save("val", "failure", { item: "gun" }), strike]);
+  assert.equal(waiting.damage, null);
+  assert.deepEqual(steps(waiting), { val: "wait", dog: "roll" });
+  const [hurt] = incomingCards([fire, save("val", "failure", { item: "gun" }), damage("d2", { item: "gun", strike: false }), strike]);
+  assert.equal(hurt.damage.id, "d2");
+  assert.deepEqual(steps(hurt), { val: "take", dog: "roll" });
+});

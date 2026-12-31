@@ -28,6 +28,7 @@ import { openMenu } from "./menu.js";
 import { Overlay } from "./overlay.js";
 import { attachRows, rowHint } from "./rows.js";
 import { cardOn } from "./target-card.js";
+import { systemFlags } from "../foundry/system.js";
 
 // The GM lifts a creature to drag it by holding it this long, or by pressing and moving it past the slop at once.
 const HOLD_MS = 250;
@@ -531,7 +532,7 @@ export class Ribbon extends Overlay {
       const line = items.findIndex((li) => li.classList.contains("docker-rb-wrap"));
       const split = line < 0 ? -1 : items.slice(0, line).filter((li) => li.dataset.combatantId).length;
       const order = turnOrder(ids, split).map((id) => combat.combatants.get(id)).filter(Boolean);
-      const priority = (c) => c.overridePriority?.(c.initiative) ?? c.flags?.pf2e?.overridePriority?.[c.initiative] ?? null;
+      const priority = (c) => c.overridePriority?.(c.initiative) ?? systemFlags(c).overridePriority?.[c.initiative] ?? null;
       const updates = reorderInitiative(order.map((c) => ({ id: c.id, initiative: c.initiative, priority: priority(c) })), drag.row.dataset.combatantId, combat.turns.map((c) => c.id));
       try {
         // PF2e's own way also keeps the turn on the creature acting now.

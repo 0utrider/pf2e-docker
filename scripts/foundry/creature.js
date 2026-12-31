@@ -1,6 +1,7 @@
 // What this user may see about a creature: exact HP for its owners and the GM, a health state for everyone else.
 import { healthState, healthStates, healthTone, hpRatio } from "../domain/health.js";
 import { setting } from "../settings.js";
+import { systemFlags } from "./system.js";
 
 /** Whether this user may read the creature's numbers: the GM, its owners, and whoever can open its sheet. */
 export const mayRead = (actor, user = globalThis.game?.user) => Boolean(user?.isGM || actor?.isOwner || actor?.testUserPermission?.(user, "OBSERVER"));
@@ -42,7 +43,7 @@ const severity = (slug) => (WORST_FIRST.indexOf(slug) + 1 || WORST_FIRST.length 
  */
 export function ownConditions(conditions) {
   const ids = new Set(conditions.map((condition) => condition.id).filter(Boolean));
-  return conditions.filter((condition) => !condition.system?.references?.parent?.id && !ids.has(condition.flags?.pf2e?.grantedBy?.id));
+  return conditions.filter((condition) => !condition.system?.references?.parent?.id && !ids.has(systemFlags(condition).grantedBy?.id));
 }
 
 /**

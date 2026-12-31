@@ -33,7 +33,7 @@ const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function marked(html, known) {
   const byId = new Map(known.flatMap(({ slug, name, id }) => [[id, slug], [name.toLowerCase(), slug]]));
   const text = html
-    .replace(/@UUID\[Compendium\.[\w-]+\.conditionitems\.Item\.([^\]]+)\](?:\{([^}]*)\})?(?:\s+(\d+))?/g, (all, id, label = "", after = "") => {
+    .replace(/@UUID\[Compendium\.[\w-]+\.condition(?:item)?s\.Item\.([^\]]+)\](?:\{([^}]*)\})?(?:\s+(\d+))?/g, (all, id, label = "", after = "") => {
       const slug = byId.get(id) ?? byId.get(id.toLowerCase());
       return slug ? `⟦${slug}:${/(\d+)\s*$/.exec(label)?.[1] ?? after}⟧` : label;
     })

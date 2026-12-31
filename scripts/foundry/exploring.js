@@ -3,6 +3,7 @@ import { I18N } from "../constants.js";
 import { ACTIVITIES, initiativeWith, scoutBonus } from "../domain/exploring.js";
 import { moduleDoes } from "./end-turn.js";
 import { partyMembers } from "./members.js";
+import { packHere } from "./system.js";
 
 const PACK = "pf2e.actionspf2e";
 const slugOf = (item) => item.slug ?? game.pf2e.system.sluggify(item.name);
@@ -36,7 +37,7 @@ export async function activityChoices(actor) {
   const active = new Set(activitiesOf(actor).map(({ id }) => id));
   const own = actor.itemTypes.action.filter(isActivity);
   const has = new Set(own.map(slugOf));
-  const index = await game.packs.get(PACK)?.getIndex({ fields: ["system.slug"] }) ?? [];
+  const index = await game.packs.get(packHere(PACK))?.getIndex({ fields: ["system.slug"] }) ?? [];
   return [
     ...own.map((item) => ({ value: item.id, label: item.name, slug: slugOf(item), on: active.has(item.id) })),
     ...[...index].filter(({ system }) => ACTIVITIES.includes(system?.slug) && !has.has(system.slug)).map(({ uuid, name, system }) => ({ value: uuid, label: name, slug: system.slug, on: false })),

@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants.js";
+import { registerAutomations } from "./foundry/automations.js";
 import { registerSettings, setting, usesDocker } from "./settings.js";
 import { Dock, dockActor, registerDock } from "./ui/dock.js";
 import { registerHotbarKeys } from "./ui/hotbar.js";
@@ -160,6 +161,7 @@ Hooks.once("ready", () => {
   if (game.tooltip) quickTips(document.body, game.tooltip);
   watchPictures();
   registerPartyInlineChecks();
+  if (usesDocker()) registerAutomations();
   if (usesDocker()) watchHeroHands();
   void loadHeroDeckPages();
   watchOpenedJournals();

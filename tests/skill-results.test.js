@@ -1,7 +1,7 @@
 // What a skill action's result does: the rules' own list, the card that offers it, and taking it back.
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { linkedEffects, offered, whoGets } from "../scripts/domain/buffs.js";
 import { SPEC_GROUPS, specParts, weaponDice } from "../scripts/domain/crit-spec.js";
 import { followUps, holds } from "../scripts/domain/follow-ups.js";
@@ -412,4 +412,11 @@ test("the card of a critical hit isn't taken for its damage's, from the same mes
   post("w1", hero, goblin, "damage-roll", "criticalSuccess", spec("sword"));
   const [{ card, html }] = entries();
   assert.notEqual(card.id, "w1"); assert.ok(html.includes(`data-card="${card.id}"`));
+});
+
+test("every text the cards borrow from the save cards is there", () => {
+  const files = readdirSync(new URL("../scripts/ui/", import.meta.url)).filter((file) => file.endsWith(".js"));
+  const keys = files.flatMap((file) => [...readFileSync(new URL(`../scripts/ui/${file}`, import.meta.url), "utf8").matchAll(/\binCards\("([\w.]+)"/g)].map(([, key]) => `PF2E_DOCKER.Incoming.${key}`));
+  assert.ok(keys.length > 5);
+  assert.deepEqual(keys.filter((key) => localize(key) === key), []);
 });

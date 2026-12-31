@@ -2,6 +2,7 @@
 // its Strike, critical specialization, a spell's effect, help against persistent damage. The GM's has everyone, a player's
 // their own creatures and the reroll. With the others above the dock (ui/incoming.js).
 import { I18N } from "../constants.js";
+import { mainText } from "./dealt.js";
 import { signed } from "../foundry/actor-data.js";
 import { rerollsOf, seesDc } from "../foundry/incoming.js";
 import { burnText, typeName } from "../foundry/persistent-help.js";
@@ -75,7 +76,7 @@ function partHtml(card, row, part, view) {
   if (part.kind === "damage") {
     if (part.state === "given") return did(esc(part.total ? inCards("TookOf", { n: part.total }) : inCards("TookNone")));
     if (!part.can) return "";
-    return part.state === "open" ? act("rollDamage", `${icon("dice-d20")}${esc(say("RollDamage", { formula: part.formula.replace(/^\(|\)?\[\w+\]$/g, "") }))}`, "docker-in-go", attrs) : act("takeRow", esc(inCards("Take.Full", { n: part.total })), "docker-in-go", attrs);
+    return part.state === "open" ? act("rollDamage", `${icon("dice-d20")}${esc(say("RollDamage", { formula: part.formula.replace(/^\(|\)?\[\w+\]$/g, "") }))}`, "docker-in-go", attrs) : act("takeRow", esc(mainText(part.total)), "docker-in-go", attrs);
   }
   if (part.state === "immune") return did(`${face}${esc(inCards("Why.Immune", { what: part.name ?? part.label ?? conditionName(part.slug) }))}`, false);
   const { text, hint } = partText(part, who, part.state !== "open");

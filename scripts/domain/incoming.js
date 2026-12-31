@@ -43,7 +43,8 @@ export function incomingCards(facts) {
       const card = fact.card ? cards.get(fact.card) : current ?? (fact.trait && !fact.item ? [...cards.values()].findLast((c) => asked(c) && (!asked(c).save || fact.rerolled)) : null);
       const row = rowOf(card, fact.actor);
       if (row && card.saves.some((save) => save.type === fact.type)) row.save = fact;
-    } else if (fact.kind === "damage" && current) {
+    } else if (fact.kind === "damage" && current && !(current.area && fact.strike)) {
+      // (A Strike with the weapon that fired at an area is another matter.)
       current.damage = fact;
       if (fact.targets?.length) current.rows = fact.targets.map((target) => ({ ...target, save: target.save ?? rowOf(current, target.actor)?.save ?? null, taken: false }));
       for (const actor of fact.applied ?? []) {
