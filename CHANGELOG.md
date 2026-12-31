@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.41.2
 
 - The menu behind an empty weapon's Strike shows Reload once for monsters, not twice.
 
