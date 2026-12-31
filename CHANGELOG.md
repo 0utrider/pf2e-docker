@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.41.1
 
 - **A card for potions and elixirs.** Healing from a used item now gets the same card as a healing spell, with the amount and a button to apply it. It is for the allies you target, or for whoever used the item when none is targeted.
 
