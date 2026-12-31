@@ -2,7 +2,7 @@
 // same and a reload loses nothing. Only a GM writes: players ask the active GM, who handles one request at a time, so
 // the first to click gets the item.
 import { MODULE_ID } from "../constants.js";
-import { covers, defeated, freeOf, hasCoins, isFree, isWorthwhile, nextTick, purse, splitCoins, sumCoins } from "../domain/loot.js";
+import { covers, defeated, freeOf, hasCoins, isFree, isWorthwhile, nextTick, purse, refreshed, splitCoins, sumCoins, ticksOf } from "../domain/loot.js";
 import { setting } from "../settings.js";
 import { partyMembers } from "../ui/party.js";
 
@@ -63,6 +63,20 @@ export const addPile = (actors) => inTurn(async () => {
   if (!isWorthwhile(pile)) return null;
   await save([...foundry.utils.deepClone(setting("loot") ?? []), pile]);
   return pile.id;
+});
+
+/** Looks through a pile's bodies again. One that is gone keeps what was found on it. */
+export const refreshPile = (id) => inTurn(async () => {
+  const list = foundry.utils.deepClone(setting("loot") ?? []);
+  const at = list.findIndex((pile) => pile.id === id);
+  if (at < 0) return;
+  const { sources } = list[at];
+  const actors = await Promise.all(sources.map(({ actor }) => find(actor)));
+  const found = gather(actors.filter(Boolean));
+  found.sources.push(...sources.filter((_, i) => !actors[i]));
+  found.coins = sumCoins(found.sources.map(({ coins }) => coins));
+  const next = refreshed(list[at], found);
+  if (JSON.stringify(next) !== JSON.stringify(list[at])) await save(list.with(at, next));
 });
 
 const carried = (data) => {
@@ -163,7 +177,7 @@ const ASKS = {
     return target ? hand(entry, target) : "failed";
   },
   coins: async (pile, { kind }) => {
-    if (!pile.shown || !hasCoins(pile.coins)) return "gone";
+    if (!pile.shown || !hasCoins(pile.coins) || (pile.coinsOff && !pile.coinsTo)) return "gone";
     return pile.coinsTo ? "late" : handCoins(pile, kind === "split" ? "split" : "stash");
   },
 };
@@ -176,10 +190,16 @@ const GM_DOES = {
   },
   tickAll: (pile, { actor }) => {
     const free = freeOf(pile, actor || null);
-    const on = nextTick(free);
+    const on = nextTick(actor ? free : ticksOf(pile));
     for (const entry of free) entry.on = on;
+    if (!actor) pile.coinsOff = !on;
     return "ok";
   },
+  tickCoins: (pile) => {
+    pile.coinsOff = !pile.coinsOff;
+    return "ok";
+  },
+  share: (pile, { kind }) => (pile.coinsTo ? "late" : handCoins(pile, kind)),
   show: (pile) => {
     pile.shown = !pile.shown;
     return "ok";

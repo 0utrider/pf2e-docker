@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allTaken, covers, defeated, freeOf, nextTick, shownEntries, splitCoins, sumCoins, tickState } from "../scripts/domain/loot.js";
+import { allTaken, covers, defeated, freeOf, nextTick, refreshed, shownCoins, shownEntries, splitCoins, sumCoins, tickState, ticksOf } from "../scripts/domain/loot.js";
 
 const pile = (entries, extra = {}) => ({ entries, coins: {}, ...extra });
 
@@ -44,6 +44,24 @@ test("a pile is over once everything shown and the coins have gone", () => {
   assert.equal(allTaken(pile([{ on: true }])), false);
   assert.equal(allTaken(pile([], { coins: { gp: 1 } })), false);
   assert.equal(allTaken(pile([], { coins: { gp: 1 }, coinsTo: { kind: "split" } })), true);
+});
+
+test("coins the GM keeps back are not for the players", () => {
+  const kept = pile([], { coins: { gp: 1 }, coinsOff: true });
+  assert.deepEqual([shownCoins(kept), allTaken(kept), tickState(ticksOf(kept))], [{}, true, "none"]);
+  assert.deepEqual(shownCoins({ ...kept, coinsTo: { kind: "split" } }), { gp: 1 });
+  assert.equal(tickState(ticksOf(pile([{ on: true }], { coins: { gp: 1 }, coinsOff: true }))), "some");
+});
+
+test("looked through again, a body's new things and coins come in", () => {
+  const sword = { actor: "a", item: "1", on: false, to: { name: "Seoni" } };
+  const now = (coins) => ({ sources: [{ actor: "a", coins }], coins, entries: [{ actor: "a", item: "1", on: true }, { actor: "a", item: "2", on: true }] });
+  const old = pile([sword], { coins: { gp: 5 }, sources: [{ actor: "a", coins: { gp: 5 } }], shown: true, coinsTo: null });
+  const next = refreshed(old, now({ gp: 12 }));
+  assert.deepEqual([next.coins, next.sources[0].coins, next.entries.map(({ item, on }) => [item, on])], [{ gp: 12 }, { gp: 12 }, [["1", false], ["2", false]]]);
+  const split = { ...old, coinsTo: { kind: "split" } };
+  assert.deepEqual([refreshed(split, now({})).coins, refreshed(split, now({})).coinsTo], [{ gp: 5 }, { kind: "split" }], "handed out, with its Undo");
+  assert.deepEqual([refreshed(split, now({ sp: 2 })).coins, refreshed(split, now({ sp: 2 })).coinsTo], [{ sp: 2 }, null]);
 });
 
 test("only opponents that went down are looted, each once", () => {

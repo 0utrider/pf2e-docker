@@ -46,6 +46,8 @@ import { summaryEntries } from "./fight-summary.js";
 import { noteFightEnd, putAwayEntries } from "./put-away.js";
 import { openingEntries } from "./opening.js";
 import { rechargeEntries } from "./recharge.js";
+import { registerGiven } from "../foundry/given.js";
+import { givenEntries, givenLine } from "./given.js";
 import { attachPointing, goToName, nameLink, whose } from "./pointing.js";
 import { nextEntries } from "./next-up.js";
 import { reactionEntries } from "./reactions.js";
@@ -344,7 +346,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...openingEntries(shows, actsFor, NEWS_FOR), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...rechargeEntries(shows, answersFor), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...openingEntries(shows, actsFor, NEWS_FOR), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...rechargeEntries(shows, answersFor), ...givenEntries(shows, NEWS_FOR), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -836,6 +838,7 @@ export function registerIncoming() {
   registerLife();
   registerRecharge();
   registerNpcWeapons();
+  registerGiven((entry) => (cards.on ? cards.scheduleRefresh() : ui.notifications.info(givenLine(entry))));
   CONFIG.queries[QUERY] = ({ key, name, what, reminder }) => {
     // Without Docker there is no card to point at, but the GM's word still comes.
     if (!cards.on && usesDocker()) return false;

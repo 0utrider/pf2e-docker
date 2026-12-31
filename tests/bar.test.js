@@ -106,7 +106,7 @@ test("what costs more than is left fades with the reason, only on your turn", ()
   const slot = { action: "itemAction", dataset: { id: "sc" }, label: "Sudden Charge", glyph: "2" };
   const spent = (n, moment = "turn") => data({ moment, economy: { budget: 3, spent: n, attacks: 0 } });
   assert.equal(face(slot, spent(1)).dim, false);
-  assert.equal(face(slot, spent(2)).text, "Slot.NeedsActions");
+  assert.deepEqual([face(slot, spent(2)).text, face(slot, spent(2)).why, face(slot, spent(2)).glyph], ["Slot.Left", "Slot.NeedsActions", "2"]);
   assert.equal(face(slot, spent(3)).text, "Slot.NoActions");
   assert.equal(face(slot, spent(3, "wait")).dim, false);
 });

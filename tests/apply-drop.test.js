@@ -9,8 +9,13 @@ test("effects, conditions, afflictions and persistent damage go on the creature"
   assert.equal(dropKind({ type: "PersistentDamage", formula: "1d6[persistent,fire]" }), "apply");
 });
 
+test("what can be carried is given", () => {
+  assert.equal(dropKind({ type: "Item" }, "weapon", true), "give");
+  assert.equal(dropKind({ type: "Item" }, "kit", true), "give");
+});
+
 test("other items are refused, and anything else is left alone", () => {
-  assert.equal(dropKind({ type: "Item" }, "weapon"), "refuse");
+  assert.equal(dropKind({ type: "Item" }, "feat"), "refuse");
   assert.equal(dropKind({ type: "Item" }, undefined), "refuse");
   assert.equal(dropKind({ type: "Macro" }), null);
   assert.equal(dropKind(null), null);

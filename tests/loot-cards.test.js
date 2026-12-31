@@ -46,6 +46,15 @@ test("the coins say what each gets, and can't be split between nobody", () => {
   assert.doesNotMatch(playerLoot(p, { taker: "Seoni", heroes: 0 }), /data-in="split"/);
 });
 
+test("the GM hands out the coins, or keeps them back", () => {
+  const p = pile([], { coins: { gp: 14 } });
+  const html = gmLoot(p, { open: true, heroes: 4 });
+  assert.match(html, /data-in="tickCoins"[^>]* checked[\s\S]*3 gp, 5 sp each for 4[\s\S]*data-in="shareSplit"[\s\S]*data-in="shareStash"/);
+  assert.doesNotMatch(gmLoot(p, { open: true, heroes: 0 }), /shareSplit/);
+  assert.doesNotMatch(playerLoot({ ...p, coinsOff: true }, { taker: "Seoni", heroes: 4 }), /14 gp/);
+  assert.match(gmLoot({ ...p, coinsTo: { kind: "split" } }, { open: true, heroes: 4 }), /data-in="undoCoins"/);
+});
+
 test("without a character of their own a player can still fill the stash", () => {
   const html = playerLoot(pile([entry("Sword")]), { taker: null });
   assert.doesNotMatch(html, /data-in="take"/);

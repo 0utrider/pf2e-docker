@@ -1,14 +1,19 @@
-// An effect or condition dropped on the dock goes on whoever the dock shows, as if dropped on their token. On a slot it
+// An effect, condition or thing to carry dropped on the dock goes to whoever the dock shows, as if dropped on their token. On a slot it
 // becomes a shortcut instead (hotbar.js); the macros and journals tabs take their own things first.
 import { I18N } from "../constants.js";
 import { crowdTokens } from "../foundry/crowd.js";
+import { giveAndTell } from "../foundry/given.js";
 
 const APPLIES = ["effect", "condition", "affliction"];
 
-/** What a drop means here: "apply"; "refuse" for an item that isn't an effect; null for anything else. */
-export function dropKind(data, itemType) {
+/** Something to carry: a kit too, which comes apart into its items. */
+const isGear = (item) => Boolean(item && (item.type === "kit" || item.isOfType?.("physical")));
+
+/** What a drop means here: "apply"; "give" for gear; "refuse" for any other item, as it would change what a creature can do; null for anything else. */
+export function dropKind(data, itemType, gear = false) {
   if (data?.type === "PersistentDamage") return "apply";
   if (data?.type !== "Item") return null;
+  if (gear) return "give";
   return APPLIES.includes(itemType) ? "apply" : "refuse";
 }
 
@@ -58,12 +63,17 @@ export function attachApplyDrop(dock) {
     const { altKey, shiftKey } = event;
     const actors = receivers(dock, event.target);
     const item = data.type === "Item" ? await Item.implementation.fromDropData(data) : null;
-    const kind = dropKind(data, item?.type);
+    const kind = dropKind(data, item?.type, isGear(item));
     if (kind === "refuse") return void ui.notifications.warn(game.i18n.localize(`${I18N}.Warn.OnlyEffects`));
-    for (const actor of actors) {
-      if (!actor.canUserModify(game.user, "update")) ui.notifications.warn(game.i18n.localize("PF2E.ErrorMessage.NoUpdatePermission"));
-      // Its own effect, dragged from its sheet, is already on it.
-      else if (!item?.actor || item.actor.uuid !== actor.uuid) await applyTo(actor, text, { altKey, shiftKey });
-    }
+    // Someone's own item goes to one creature. The system asks how many, and between players whether to trade.
+    const moves = kind === "give" && Boolean(item.actor);
+    if (moves && actors.length > 1) return void ui.notifications.warn(game.i18n.localize(`${I18N}.Warn.GiveOne`));
+    const able = actors.filter((actor) => moves || actor.canUserModify(game.user, "update"));
+    if (able.length < actors.length) ui.notifications.warn(game.i18n.localize("PF2E.ErrorMessage.NoUpdatePermission"));
+    // Its own effect or item, dragged from its sheet, is already on it.
+    const takers = able.filter((actor) => item?.actor?.uuid !== actor.uuid);
+    const put = (actor) => applyTo(actor, text, { altKey, shiftKey });
+    if (kind === "give") return void (await giveAndTell(takers, item, put));
+    for (const actor of takers) await put(actor);
   });
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Drop items on the dock.** An item dropped on the dock goes to the creature it shows, as if dropped on its token. From another creature, PF2e asks how many, and between players whether it is a trade or a gift. On a slot of the bar it still becomes a shortcut. A card tells the player what their character was given, and the giver gets a short message.
+- **Coins on the GM's loot card.** They have a tick, so the GM can keep them from the players, and buttons to split them or put them in the party stash right there.
+- Opening the loot of a creature again shows what it carries now. Coins and items added after its card came up were missing.
+- A slot on the bar that costs more actions than you have left keeps its cost in the corner, in orange, and says how many are left, such as "1 left". It said "Needs", with the cost below.
+
 ## 1.41.2
 
 - The menu behind an empty weapon's Strike shows Reload once for monsters, not twice.

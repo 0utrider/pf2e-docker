@@ -12,8 +12,8 @@ const GOOD = new Set(["success", "criticalSuccess"]);
 export const result = ({ outcome, total }) => `<b class="${GOOD.has(outcome) ? "docker-in-good" : "docker-in-bad"}">${esc(total ?? "")} ${esc(inCards(`Degree.${outcome}`))}</b>`;
 export const undo = (action) => `<span class="docker-in-grow"></span>${act(action, `${icon("rotate-left")}${esc(inCards("Undo"))}`)}`;
 
-/** `tone`: "good" or "bad" once it is settled. `rows`: HTML, a row each. */
-export const turnCard = ({ kind, card, img, title, about, chip, mine, tone = "", rows }) => `<article class="docker-in-card${mine ? " docker-in-mine" : ""}${tone ? ` docker-in-tone-${tone}` : ""}" data-kind="${kind}" data-card="${esc(card.id)}" data-actor="${esc(card.actor)}"><div class="docker-in-row"><img src="${esc(stillImage(img))}" alt=""><div class="docker-in-name"><b>${esc(title)}</b><small>${esc(about)}</small></div>${chip ? `<span class="docker-in-chip">${esc(chip)}</span>` : ""}${act("dismiss", icon("xmark"), "docker-in-x", tipName(inCards("Dismiss")))}</div>${rows.filter(Boolean).join("")}</article>`;
+/** `tone`: "good" or "bad" once it is settled. `side`: HTML beside the title. `rows`: HTML, a row each. */
+export const turnCard = ({ kind, card, img, title, about, chip, mine, tone = "", side = "", rows }) => `<article class="docker-in-card${mine ? " docker-in-mine" : ""}${tone ? ` docker-in-tone-${tone}` : ""}" data-kind="${kind}" data-card="${esc(card.id)}" data-actor="${esc(card.actor)}"><div class="docker-in-row"><img src="${esc(stillImage(img))}" alt=""><div class="docker-in-name"><b>${esc(title)}</b><small>${esc(about)}</small></div>${chip ? `<span class="docker-in-chip">${esc(chip)}</span>` : ""}${side}${act("dismiss", icon("xmark"), "docker-in-x", tipName(inCards("Dismiss")))}</div>${rows.filter(Boolean).join("")}</article>`;
 export const row = (html) => (html ? `<div class="docker-in-row">${html}</div>` : "");
 
 const seen = new Map();

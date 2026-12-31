@@ -1,8 +1,8 @@
 // The loot cards above the dock: the GM ticks what the party finds and shows it, the players take it, put it in the
 // party's stash or split the coins. Drawn with the other cards (ui/incoming.js).
 import { I18N, MODULE_ID } from "../constants.js";
-import { UNITS, allTaken, coinsLeft, freeOf, hasCoins, isFree, shownEntries, splitCoins, tickState } from "../domain/loot.js";
-import { addPile, ask, closePile, lootable, piles, sharers } from "../foundry/loot.js";
+import { UNITS, allTaken, coinsLeft, freeOf, hasCoins, isFree, shownCoins, shownEntries, splitCoins, tickState, ticksOf } from "../domain/loot.js";
+import { addPile, ask, closePile, lootable, piles, refreshPile, sharers } from "../foundry/loot.js";
 import { setting } from "../settings.js";
 import { Dock } from "./dock.js";
 import { esc, tipName } from "./dock-view.js";
@@ -43,9 +43,25 @@ function gmRow(entry) {
   return `<div class="docker-in-row docker-loot-row"><label>${tick}${picture(entry.img)}<span class="${entry.on ? "" : "docker-loot-off"}">${esc(entry.name)}${times(entry)}<small>${esc(under)}</small></span></label>${does}</div>`;
 }
 
-/** The GM's card. `open`: the list to tick, not only what there is. */
-export function gmLoot(pile, { open = false } = {}) {
-  const free = freeOf(pile);
+/** What each of `heroes` gets of the coins, and what is left over; "" when they can't be split. */
+function sharesOf(coins, heroes) {
+  const { each, rest } = splitCoins(coins, heroes);
+  return heroes && hasCoins(each) ? [say("Each", { coins: coinText(each), n: heroes }), hasCoins(rest) ? say("Rest", { coins: coinText(rest) }) : ""].filter(Boolean).join(", ") : "";
+}
+
+/** The GM's line for the coins: a tick for what the players see, and buttons to hand them out here. */
+function gmCoins(pile, heroes) {
+  if (!hasCoins(pile.coins)) return "";
+  const text = esc(coinText(pile.coins));
+  if (pile.coinsTo) return `<div class="docker-in-row docker-loot-row">${icon("coins")}<span>${text}</span>${coinsWent(pile.coinsTo)}${button("undoCoins", esc(say("Undo")))}</div>`;
+  const shares = sharesOf(pile.coins, heroes);
+  const tick = `<input type="checkbox" data-in="tickCoins" aria-label="${text}"${pile.coinsOff ? "" : " checked"}>`;
+  return `<div class="docker-in-row docker-loot-row"><label>${tick}${icon("coins")}<span class="${pile.coinsOff ? "docker-loot-off" : ""}">${text}<small>${esc(shares)}</small></span></label>${shares ? button("shareSplit", esc(say("Split"))) : ""}${button("shareStash", esc(say("Stash")))}</div>`;
+}
+
+/** The GM's card. `open`: the list to tick, not only what there is. `heroes`: how many would share the coins. */
+export function gmLoot(pile, { open = false, heroes = 0 } = {}) {
+  const ticks = ticksOf(pile);
   const about = [pile.sources.length > 1 ? say("From", { n: pile.sources.length }) : pile.sources[0]?.name, say(pile.entries.length === 1 ? "Item" : "Items", { n: pile.entries.length }), hasCoins(pile.coins) ? coinText(pile.coins) : ""].filter(Boolean).join(" · ");
   const fold = button("fold", open ? icon("chevron-down") : esc(say("Choose")), open ? tipName(say("Fold")) : "", open ? "docker-in-x" : "docker-in-go");
   if (!open) return `<article class="docker-in-card" data-kind="loot" data-card="${esc(pile.id)}">${head(about, fold, say("CloseHint"))}</article>`;
@@ -53,8 +69,8 @@ export function gmLoot(pile, { open = false } = {}) {
     const rows = pile.entries.filter((entry) => entry.actor === actor);
     return rows.length ? tickAll(freeOf(pile, actor), name, actor) + rows.map(gmRow).join("") : "";
   }).join("");
-  const coins = hasCoins(pile.coins) ? `<div class="docker-in-row docker-loot-row">${icon("coins")}<span>${esc(coinText(pile.coins))}</span>${pile.coinsTo ? coinsWent(pile.coinsTo) + button("undoCoins", esc(say("Undo"))) : ""}</div>` : "";
-  const everyone = pile.entries.length ? tickAll(free, say("SelectAll")) : "";
+  const coins = gmCoins(pile, heroes);
+  const everyone = pile.entries.length ? tickAll(ticks, say("SelectAll")) : "";
   return `<article class="docker-in-card docker-loot" data-kind="loot" data-card="${esc(pile.id)}">${head(about, fold, say("CloseHint"))}${everyone}<div class="docker-loot-list">${groups}${coins}</div>`
     + `<div class="docker-in-row"><span class="docker-in-name"><small>${esc(say("Shown", { n: shownEntries(pile).length, all: pile.entries.length }))}</small></span>${button("show", esc(say(pile.shown ? "Hide" : "Show")), "", "docker-in-go")}</div></article>`;
 }
@@ -70,13 +86,12 @@ export function playerLoot(pile, { taker = null, heroes = 0 } = {}) {
     return `<div class="docker-in-row docker-loot-row">${picture(entry.img)}<span class="${isFree(entry) ? "" : "docker-loot-off"}">${esc(entry.name)}${times(entry)}<small>${esc(typeName(entry.type))}</small></span>${does}</div>`;
   }).join("");
   let coins = "";
-  if (hasCoins(pile.coins)) {
-    const { each, rest } = splitCoins(pile.coins, heroes);
-    const shares = heroes && hasCoins(each) ? [say("Each", { coins: coinText(each), n: heroes }), hasCoins(rest) ? say("Rest", { coins: coinText(rest) }) : ""].filter(Boolean).join(", ") : "";
+  if (hasCoins(shownCoins(pile))) {
+    const shares = sharesOf(pile.coins, heroes);
     const does = pile.coinsTo ? coinsWent(pile.coinsTo) : (shares ? button("split", esc(say("Split")), "", "docker-in-go") : "") + stash("stashCoins", "");
     coins = `<div class="docker-in-row docker-loot-row">${icon("coins")}<span>${esc(coinText(pile.coins))}<small>${esc(pile.coinsTo ? "" : shares)}</small></span>${does}</div>`;
   }
-  const left = entries.filter(isFree).length + (coinsLeft(pile) ? 1 : 0);
+  const left = entries.filter(isFree).length + (coinsLeft(pile) && !pile.coinsOff ? 1 : 0);
   return `<article class="docker-in-card docker-in-mine docker-loot" data-kind="loot" data-card="${esc(pile.id)}">${head(say("Left", { n: left }), "", say("DismissHint"))}<div class="docker-loot-list">${rows}${coins}</div></article>`;
 }
 
@@ -93,10 +108,10 @@ export function takerOf(user = game.user, docked = Dock.instance?.actor) {
 /** For the cards above the dock. `shows(key, done, mark)`: whether a card is still up for a player. */
 export function lootEntries(shows) {
   const entry = (pile, html) => ({ key: `loot:${pile.id}`, card: { id: pile.id, time: pile.at }, rows: [], pile, html });
-  if (game.user.isGM) return piles().map((pile) => entry(pile, gmLoot(pile, { open: unfolded.has(pile.id) }))).slice(-MAX_CARDS);
+  if (game.user.isGM) return piles().map((pile) => entry(pile, gmLoot(pile, { open: unfolded.has(pile.id), heroes: sharers().length }))).slice(-MAX_CARDS);
   const view = { taker: takerOf()?.name ?? null, heroes: sharers().length };
   // Shown again, a dismissed card comes back only when there is more to take.
-  return piles().filter((pile) => pile.shown && (shownEntries(pile).length || hasCoins(pile.coins)))
+  return piles().filter((pile) => pile.shown && (shownEntries(pile).length || hasCoins(shownCoins(pile))))
     .filter((pile) => shows(`loot:${pile.id}`, allTaken(pile), JSON.stringify(shownEntries(pile).map(({ to }) => to?.uuid))))
     .map((pile) => entry(pile, playerLoot(pile, view))).slice(-MAX_CARDS);
 }
@@ -116,6 +131,9 @@ export async function lootClick({ pile }, { action, key, from }) {
     stashCoins: { does: "coins", kind: "stash" },
     tick: { does: "tick", key },
     tickAll: { does: "tickAll", actor: from },
+    tickCoins: { does: "tickCoins" },
+    shareSplit: { does: "share", kind: "split" },
+    shareStash: { does: "share", kind: "stash" },
     show: { does: "show" },
     undo: { does: "undo", key },
     undoCoins: { does: "undoCoins" },
@@ -138,6 +156,8 @@ export async function openLoot() {
   const known = piles().findLast((pile) => !actors.length || actors.some(({ uuid }) => pile.sources.some(({ actor }) => actor === uuid)));
   const id = known?.id ?? (actors.length ? await addPile(actors) : null);
   if (!id) return void ui.notifications.info(say(actors.length ? "Empty" : "Nothing"));
+  // It may carry something else by now.
+  if (known) await refreshPile(id);
   unfolded.add(id);
   redraw();
 }

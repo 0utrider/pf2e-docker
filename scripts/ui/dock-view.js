@@ -332,7 +332,7 @@ const woundsNote = (life, t) => [["wounded", "WoundedShort"], ["doomed", "Doomed
 export function statusRow(data, ui, t) {
   const text = momentText(data, t);
   // Off your turn the reactions wait for a trigger: in reach, but not asking to be used.
-  const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t))).join("") : "";
+  const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i))).join("") : "";
   const me = ui.folded ? `<div class="docker-fold-me">${withRpMark(portrait(data, t, `${data.name}: ${t("OpenSheet")}`), data.rp, t)}${hitPoints(data, t)}${woundsNote(data.life, t)}</div>` : "";
   // Tools without a plan stay with End turn: when the line is full they go to the next one together, and the target stays.
   const plan = planRow(data, t);
@@ -561,15 +561,13 @@ const kindOf = (s) => (s.macro || s.doc ? "macros" : KIND_OF[s.action] ?? (s.dat
 const needHtml = (need) => (need ? `<span class="docker-need" data-need="${parseInt(need, 10)}" data-odds="${oddsOf(need)}">${esc(need)}</span>` : "");
 
 /** The short line under a name: cost, then the bonus and roll needed, or a word on why not. */
-function line(f, t) {
+function line(f) {
   // A recharging ability: the rounds left are what matters.
   if (f.wait) return `<span class="docker-hb-sub docker-hb-wait"><i class="fa-solid fa-hourglass-half" inert></i>${f.wait}</span>`;
   const roll = f.mod ? `<b>${esc(f.mod)}</b>${needHtml(f.need)}` : "";
   const text = f.text ? `<span class="docker-hb-text ${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
-  // "Needs" is followed by the cost it can't pay.
-  const short = f.dim && f.text === t("Slot.NeedsActions");
-  const cost = f.dim && f.text && !f.pays ? "" : glyph(f.glyph);
-  return cost || roll || text ? `<span class="docker-hb-sub">${cost}${roll}${text}${short ? glyph(f.glyph) : ""}</span>` : "";
+  const cost = f.dim && f.text && !f.pays && !f.short ? "" : glyph(f.glyph);
+  return cost || roll || text ? `<span class="docker-hb-sub">${cost}${roll}${text}</span>` : "";
 }
 
 /** What the hover card of a slot shows; empty for rolls and macros, which keep a plain tooltip. */
@@ -641,30 +639,30 @@ export function slotsHtml(data, t) {
     const next = !f.dim && data.moment !== "wait" && isNextStep(f.label, data.plan);
     const detail = detailOf(s.action, s.now);
     // The reason also goes into the hover: a small slot has little room for it, and "no actions left" is on all of them.
-    const why = f.dim ? f.text : "";
+    const why = f.dim ? f.why ?? f.text : "";
     // Pictures only: the roll is on the hover too.
     const roll = data.iconsOnly && !f.dim ? [f.mod, f.need, f.text].filter(Boolean).join(" · ") : "";
     // Only why it can't be used: the clicks are on the wiki.
     const hint = why || "";
-    const state = [f.dim ? "docker-dim" : "", f.wait ? "docker-recharging" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? `docker-hb-named ${longName(f.label)}`.trim() : ""].filter(Boolean).join(" ");
+    const state = [f.dim ? "docker-dim" : "", f.wait ? "docker-recharging" : "", f.short ? "docker-short" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? `docker-hb-named ${longName(f.label)}`.trim() : ""].filter(Boolean).join(" ");
     const name = f.way ? `${f.label} · ${f.way}` : f.label;
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : tip([name, f.does, roll, hint].filter(Boolean).join("\n"));
-    return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${from + i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(name)}">${key}${KIND_MARKS[f.kind] ? strikePicture(f) : barPicture(s.action, s.now ?? s.dataset, (s.macro || s.doc) && !f.img ? { ...f, icon: s.doc ? "book-open" : "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${f.count && !f.dim ? `<span class="docker-hb-count">${esc(f.count)}</span>` : ""}${line(f, t)}</a>`;
+    return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${from + i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(name)}">${key}${KIND_MARKS[f.kind] ? strikePicture(f) : barPicture(s.action, s.now ?? s.dataset, (s.macro || s.doc) && !f.img ? { ...f, icon: s.doc ? "book-open" : "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${f.count && !f.dim ? `<span class="docker-hb-count">${esc(f.count)}</span>` : ""}${line(f)}</a>`;
   };
   return `<div class="docker-slots ${layout} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}${data.pages ? " docker-paged" : ""}">${data.hotbar.map(slot).join("")}${pagesHtml(data.pages, t)}</div>`;
 }
 
-function railButton(e, index, t) {
+function railButton(e, index) {
   const detail = detailOf(e.action, e.dataset);
   const key = index !== null && index < 4 ? `<kbd>⇧${index + 1}</kbd>` : "";
   const row = ["exploration", "rollInit", "recovery"].includes(e.action);
-  return `<button type="button" class="${row ? "docker-rail-row" : "docker-hb"} ${e.dim ? "docker-dim" : ""} ${e.active ? "docker-active" : ""}" data-action="${e.action}"${dataset(e.dataset)} ${index === null ? "" : `data-rail="${index}"`} ${detail ? `data-detail="${esc(detail)}"` : `${tip(e.label)}`} ${e.action === "exploration" ? `aria-pressed="${e.active}"` : ""}>${row ? "" : key}${barPicture(e.action, e.dataset, e)}<span class="docker-hb-name">${row ? esc(e.label) : breakable(e.label)}</span>${e.bonus ? `<b>${esc(e.bonus)}</b>` : ""}${line(e, t)}${e.active ? `<i class="docker-rail-on fa-solid fa-check"></i>` : row ? key : ""}</button>`;
+  return `<button type="button" class="${row ? "docker-rail-row" : "docker-hb"} ${e.dim ? "docker-dim" : ""} ${e.active ? "docker-active" : ""}" data-action="${e.action}"${dataset(e.dataset)} ${index === null ? "" : `data-rail="${index}"`} ${detail ? `data-detail="${esc(detail)}"` : `${tip(e.label)}`} ${e.action === "exploration" ? `aria-pressed="${e.active}"` : ""}>${row ? "" : key}${barPicture(e.action, e.dataset, e)}<span class="docker-hb-name">${row ? esc(e.label) : breakable(e.label)}</span>${e.bonus ? `<b>${esc(e.bonus)}</b>` : ""}${line(e)}${e.active ? `<i class="docker-rail-on fa-solid fa-check"></i>` : row ? key : ""}</button>`;
 }
 
 function railHtml(data, t) {
   const rail = railOf(data, t);
   if (!rail.entries.length) return "";
-  return `<aside class="docker-rail docker-rail-${rail.kind} docker-k-${rail.kind === "explore" ? "exploration" : "reactions"}"><h4>${esc(rail.title)}</h4><div>${rail.entries.map((e, i) => railButton(e, i, t)).join("")}</div></aside>`;
+  return `<aside class="docker-rail docker-rail-${rail.kind} docker-k-${rail.kind === "explore" ? "exploration" : "reactions"}"><h4>${esc(rail.title)}</h4><div>${rail.entries.map((e, i) => railButton(e, i)).join("")}</div></aside>`;
 }
 
 /* ---------- drawers ---------- */

@@ -1,6 +1,7 @@
 // Giving something to another of the party, the system's way: dropped on a sheet with Shift, it asks how many, and the
 // other player whether they take it. Coins are things like any other.
 import { partyMembers } from "../ui/party.js";
+import { giveAndTell } from "./given.js";
 
 const CARRIERS = new Set(["character", "npc"]);
 
@@ -19,5 +20,5 @@ export const coinsOf = (actor) => (actor?.itemTypes?.treasure ?? []).filter((ite
 export async function give(actor, item, other) {
   // The system's drop onto a sheet, without the dragging. Shift makes it a gift, not a trade.
   const drop = { shiftKey: true, target: document.createElement("div") };
-  await actor.sheet.moveItemBetweenActors(drop, item, other);
+  await giveAndTell([other], item, () => actor.sheet.moveItemBetweenActors(drop, item, other));
 }

@@ -1,6 +1,6 @@
 // Loot the GM hands out: what the defeated carried, which of it the players see, who took what, and the coins split.
 // A pile: { id, at, shown, sources: [{ actor, name, coins }], entries: [{ key, actor, item, name, img, type, quantity,
-// on, source, to }], coins, coinsTo }. `to` is who has it; `gone` when it was no longer there to take. Pure.
+// on, source, to }], coins, coinsOff, coinsTo }. `coinsOff`: the players don't see the coins. `to` is who has it; `gone` when it was no longer there to take. Pure.
 
 /** In coppers. The other currencies (Starfinder's) don't change into each other. */
 const COPPERS = { pp: 1000, gp: 100, sp: 10, cp: 1 };
@@ -54,8 +54,24 @@ export const shownEntries = (pile) => pile.entries.filter((entry) => entry.on);
 
 export const coinsLeft = (pile) => hasCoins(pile.coins) && !pile.coinsTo;
 
+/** The coins the players see: { gp: 3 }. */
+export const shownCoins = (pile) => (pile.coinsOff && !pile.coinsTo ? {} : purse(pile.coins));
+
+/** Everything there is a tick for, the coins with it. */
+export const ticksOf = (pile) => [...freeOf(pile), ...(coinsLeft(pile) ? [{ on: !pile.coinsOff }] : [])];
+
+/** Brings a pile up to date with what its bodies carry now: `found`, as from a new look. What came since is not shown to players by itself. */
+export function refreshed(pile, found) {
+  const known = new Set(pile.entries.map(({ actor, item }) => `${actor}|${item}`));
+  const came = found.entries.filter(({ actor, item }) => !known.has(`${actor}|${item}`)).map((entry) => ({ ...entry, on: !pile.shown }));
+  const next = { ...pile, entries: [...pile.entries, ...came] };
+  // Handed out, the coins are off the bodies: any there now are new ones.
+  if (pile.coinsTo && !hasCoins(found.coins)) return next;
+  return { ...next, coins: found.coins, coinsTo: null, sources: pile.sources.map((source) => found.sources.find(({ actor }) => actor === source.actor) ?? source) };
+}
+
 /** Nothing left for a player to take. */
-export const allTaken = (pile) => !shownEntries(pile).some(isFree) && !coinsLeft(pile);
+export const allTaken = (pile) => !shownEntries(pile).some(isFree) && !(coinsLeft(pile) && !pile.coinsOff);
 
 export const isWorthwhile = (pile) => pile.entries.length > 0 || hasCoins(pile.coins);
 

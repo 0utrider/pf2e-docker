@@ -262,11 +262,11 @@ test("strikes don't say they are attacks", () => {
   assert.doesNotMatch(html, /docker-trait"[^>]*>Attack</);
 });
 
-test("a slot that costs more than is left shows how much in action symbols", () => {
+test("a slot that costs more than is left keeps its cost and says what is left", () => {
   const d = { ...data(), moment: "turn", economy: { budget: 3, spent: 2, reactionUsed: false, attacks: 0 } };
   d.actions = [{ id: "sc", slug: "sudden-charge", name: "Sudden Charge", glyph: "2", img: "" }];
   d.hotbar = [{ action: "itemAction", dataset: { id: "sc" }, label: "Sudden Charge", glyph: "2" }, ...Array(9).fill(null)];
-  assert.match(dockHtml(d, {}), /docker-dim[\s\S]*?Slot\.NeedsActions<\/span><span class="action-glyph docker-cost ">2</);
+  assert.match(dockHtml(d, {}), /docker-dim docker-short[\s\S]*?&lt;br&gt;Slot\.NeedsActions"[\s\S]*?docker-hb-sub"><span class="action-glyph docker-cost ">2<\/span><span class="docker-hb-text ">Slot\.Left</);
 });
 
 test("folded, the line keeps the hit points and the reactions with their keys", () => {

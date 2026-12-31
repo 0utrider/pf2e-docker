@@ -725,7 +725,8 @@
       "NotHere": "{name} has no token on this scene",
       "PageFull": "That page is full.",
       "NoShortcut": "That can't be a shortcut.",
-      "OnlyEffects": "Only effects and conditions can be dropped here. Drop other things on a slot, or on the sheet.",
+      "OnlyEffects": "Only effects, conditions and items to carry can be dropped here. Drop other things on a slot, or on the sheet.",
+    "GiveOne": "This item can only go to one creature. Select just one.",
       "ShortcutOther": "That belongs to another creature. Drag it from this one's sheet or dock.",
       "ShortcutNoSource": "{name} was made on this creature and has no original to put on again. Drag it from the Items sidebar instead."
     },
@@ -843,7 +844,7 @@
         "Movement": "Change movement",
         "QuickHp": "Change hit points",
         "NoFocus": "No focus points",
-        "NeedsActions": "Needs",
+        "NeedsActions": "Costs {cost} actions, {n} left",
         "NoActions": "No actions left",
         "Left": "{n} left",
         "Used": "Used up",
@@ -2084,6 +2085,13 @@
       "ReactionReminder": "{name} can use a reaction: {what}.",
       "MoveHint": "Drag to move the cards · Double-click to put them back above the dock",
       "SizeHint": "Drag to resize the cards · Double-click for their normal size"
+    },
+    "Given": {
+      "Gave": "Gave {items} to {names}.",
+      "Many": "{n} items",
+      "From": "Given to {name} by {from}",
+      "FromGm": "Given to {name} by the GM",
+      "Look": "Show item"
     },
     "Loot": {
       "Title": "Loot",

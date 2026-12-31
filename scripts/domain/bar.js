@@ -258,13 +258,13 @@ function liveFace(slot, data, tr) {
   }
 }
 
-/** On your own turn, why this can't be paid for; "" when it can. */
+/** On your own turn, why this can't be paid for: what the slot says and, when it needs more words, the hover. Null when it can. */
 function shortOf(glyph, data, tr) {
-  if (data.moment !== "turn" || !data.economy) return "";
+  if (data.moment !== "turn" || !data.economy) return null;
   const cost = Number(glyph);
   const left = data.economy.budget - data.economy.spent;
-  if (!cost || cost <= left) return "";
-  return left > 0 ? tr("Slot.NeedsActions") : tr("Slot.NoActions");
+  if (!cost || cost <= left) return null;
+  return left > 0 ? { short: true, text: fill(tr("Slot.Left"), { n: left }), why: fill(tr("Slot.NeedsActions"), { cost, n: left }) } : { text: tr("Slot.NoActions") };
 }
 
 /**
@@ -278,8 +278,8 @@ export function slotFace(slot, data, tr = (key) => key) {
   const live = slot.now ? liveFace(slot, data, tr) : null;
   if (!live) return { ...base, dim: true, text: tr("Slot.Gone") };
   const face = { ...base, ...Object.fromEntries(Object.entries(live).filter(([, v]) => v !== undefined && v !== null)) };
-  const short = face.dim ? "" : shortOf(face.glyph, data, tr);
-  return short ? { ...face, mod: "", need: "", good: false, dim: true, text: short } : face;
+  const short = face.dim ? null : shortOf(face.glyph, data, tr);
+  return short ? { ...face, mod: "", need: "", good: false, dim: true, ...short } : face;
 }
 
 function reactions(data, tr) {

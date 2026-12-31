@@ -688,6 +688,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-dim > .docker-art, .docker-hb.docker-r-out > .docker-art, .docker-waiting .docker-art { filter: grayscale(0.85) brightness(0.62); }
 .docker-dim > .docker-hb-sub { white-space: normal; line-height: 1.1; }
 .docker-dim .docker-hb-text, .docker-hb .docker-range { color: var(--docker-warn); font-size: 12px; }
+/* costs more actions than are left */
+.docker-hb.docker-short > .docker-hb-sub > .docker-cost { color: var(--docker-warn); }
 .docker-hb.docker-r-out .docker-hb-sub > :not(.docker-range) { display: none; }
 .docker-waiting .docker-hb { background: none !important; }
 .docker-waiting .docker-hb-name, .docker-waiting .docker-hb-sub, .docker-waiting .docker-hb-sub b, .docker-waiting .docker-hb-sub .docker-need, .docker-waiting .docker-hb-sub .docker-cost { color: var(--docker-dim); }
@@ -2022,7 +2024,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-loot-row { min-height: 38px; padding: 3px 0; border-top: 1px solid var(--docker-line); }
 .docker-loot-row > label { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 160px; margin: 0; padding-left: 20px; color: inherit; font-weight: 400; cursor: pointer; }
 .docker-loot-row img { flex: none; width: 26px; height: 26px; border: 0; border-radius: 5px; object-fit: cover; }
-.docker-loot-row > i { width: 26px; color: var(--docker-brass); text-align: center; }
+.docker-loot-row > i, .docker-loot-row > label > i { flex: none; width: 26px; color: var(--docker-brass); text-align: center; }
 .docker-loot-row span { flex: 1; min-width: 110px; font-size: 14px; }
 .docker-loot-row span > small:last-child { display: block; }
 .docker-loot-off { color: var(--docker-dim); }
