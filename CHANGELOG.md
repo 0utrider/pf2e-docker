@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.40.0
 
 - **Reload for monsters.** After a monster fires a weapon with reload in a fight, its Strike gives way to a Reload button that costs the weapon's reload in actions. Shots from the sheet count too, deleting the attack's card takes the shot back, and the GM can right-click the loaded count behind the Strike's arrow to empty it.
 - **Monsters use the weapons they hold.** A Strike with a weapon that isn't in hand gives way to Draw, or Swap when the hands are full (an action for each thing put away), and a weapon in hand can be sheathed or dropped. Most monsters don't say what they hold, so until they do, their first Strike in a fight picks the weapon. Natural attacks are always ready. The GM can switch it off: "Monsters use the weapons they hold".
