@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **A monster's hands can be managed like a character's.** Behind the arrow of its Strikes are now Change Grip, and Draw before its first Strike in a fight as well. A weapon with the two-hand trait can be drawn in one hand or two. A two-handed weapon held in one hand has to be gripped with both before it can Strike.
+
 ## 1.40.0
 
 - **Reload for monsters.** After a monster fires a weapon with reload in a fight, its Strike gives way to a Reload button that costs the weapon's reload in actions. Shots from the sheet count too, deleting the attack's card takes the shot back, and the GM can right-click the loaded count behind the Strike's arrow to empty it.

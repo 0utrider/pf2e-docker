@@ -10,7 +10,7 @@ import { abilityArt, isStockArt, strikeArt } from "../domain/strike-art.js";
 import { barFor } from "../ui/hotbar.js";
 import { activationList } from "./activations.js";
 import { alchemyData, hasExpired } from "./alchemy.js";
-import { npcReload, strikeAuxiliaries, strikeReady } from "./npc-weapons.js";
+import { handsNeeded, npcReload, strikeAuxiliaries, strikeReady } from "./npc-weapons.js";
 import { rechargeOf } from "./recharge.js";
 import { resourceList } from "./resources.js";
 import { blastList, readBlasts } from "./blasts.js";
@@ -374,7 +374,7 @@ export function strikeList(actor) {
       ready: strikeReady(strike),
       // A bomb from Quick Alchemy that is no longer potent.
       expired: Boolean(strike.item) && hasExpired(strike.item),
-      hands: num(strike.item?.system?.usage?.hands, 1),
+      hands: handsNeeded(strike),
       ranged: Boolean(strike.item?.isRanged),
       reach: reachOf(strike.item, actor),
       agile: values(strike.traits).some((trait) => (trait.name ?? trait) === "agile"),

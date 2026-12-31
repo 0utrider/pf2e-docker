@@ -32,24 +32,32 @@ const handsAreSet = (actor) => weaponsOf(actor).some((weapon) => ["held", "dropp
 /** The weapon that limits this Strike to when it is held; null when nothing does. */
 const limitedBy = (strike) => (isNpc(actorOf(strike)) && setting("npcHands") ? weaponBehind(strike.item) : null);
 
+const usageHands = (weapon) => Number(weapon.system?.usage?.hands) || 1;
+const handsOn = (item) => Number(item.system?.equipped?.handsHeld) || 1;
+
 function inHand(strike) {
   const weapon = limitedBy(strike);
-  return !weapon || isHeld(weapon) || !handsAreSet(actorOf(strike));
+  return !weapon || (isHeld(weapon) ? handsOn(weapon) >= usageHands(weapon) : !handsAreSet(actorOf(strike)));
 }
+
+/** How many hands a Strike's weapon needs. An NPC's attack doesn't say: its weapon does. */
+export const handsNeeded = (strike) => Number((weaponBehind(strike?.item) ?? strike?.item)?.system?.usage?.hands) || 1;
 
 /** Whether a Strike can be made now: the system's word for characters, a weapon in hand and loaded for NPCs. */
 export const strikeReady = (strike) => strike?.ready !== false && inHand(strike) && npcReload(strike)?.loaded !== false;
 
-const usageHands = (weapon) => Number(weapon.system?.usage?.hands) || 1;
-/** Hands a weapon takes to fight with: a bow is held in one and drawn with the other. */
-const handsFor = (weapon) => (/one-plus/.test(weapon.system?.usage?.value ?? "") ? 2 : usageHands(weapon));
-const handsTaken = (item) => (item.type === "weapon" ? handsFor(item) : Number(item.system?.equipped?.handsHeld) || 1);
+/** Hands a weapon takes when held in so many: a bow is held in one and drawn with the other. */
+const handsFor = (item, hands) => (/one-plus/.test(item.system?.usage?.value ?? "") ? 2 : hands);
+const handsTaken = (item) => handsFor(item, handsOn(item));
+/** A weapon that can be held in one hand or in two, as the system tells for characters. */
+const eitherWay = (weapon) => usageHands(weapon) === 2 || Boolean(weapon.system?.traits?.value?.some((trait) => /^(two-hand|fatal-aim)/.test(trait)));
 
-/** What has to go to make room for a weapon, weapons first. A creature that holds more than two hands' worth has them. */
-function inTheWay(actor, weapon) {
+/** What has to go to make room for a weapon in so many hands, weapons first. A creature that holds more than two hands' worth has them. */
+function inTheWay(actor, weapon, hands) {
   const held = list(actor.items).filter((item) => isHeld(item) && item !== weapon).sort((a, b) => Number(b.type === "weapon") - Number(a.type === "weapon"));
   const taken = held.reduce((sum, item) => sum + handsTaken(item), 0);
-  let over = taken + handsFor(weapon) - Math.max(2, taken);
+  // Its own hand counts when it is only gripped anew.
+  let over = taken + handsFor(weapon, hands) - Math.max(2, taken + (isHeld(weapon) ? handsTaken(weapon) : 0));
   return held.filter((item) => {
     if (over <= 0) return false;
     over -= handsTaken(item);
@@ -57,33 +65,45 @@ function inTheWay(actor, weapon) {
   });
 }
 
-/** Draw, Sheathe and Drop for an NPC's weapon. Drawing with full hands swaps: one Interact for each thing put away. */
+/**
+ * Draw, Change Grip, Sheathe and Drop for an NPC's weapon, as a character has them. With full hands, taking it swaps:
+ * one Interact for each thing put away.
+ */
 function carryActions(actor, weapon) {
   const move = (item, carryType, handsHeld = 0) => actor.changeCarryType(item, { carryType, handsHeld, inSlot: false });
+  const take = (annotation, hands, label) => {
+    const away = inTheWay(actor, weapon, hands);
+    const actions = Math.max(1, away.length);
+    const swap = eitherWay(weapon) && usageHands(weapon) === 1 ? "SwapForHands" : "SwapFor";
+    return {
+      label: away.length ? globalThis.game.i18n.format(`PF2E_DOCKER.Dock.${swap}`, { name: away.map(({ name }) => name).join(", "), hands }) : loc(label),
+      annotation, hands, actions, glyph: String(actions),
+      execute: async () => {
+        for (const item of away) await move(item, "worn");
+        await move(weapon, "held", hands);
+      },
+    };
+  };
   if (isHeld(weapon)) {
+    const grip = handsOn(weapon) === 2
+      ? [{ label: loc("PF2E.Actions.Release.Grip.Title"), annotation: "grip", hands: 1, actions: 0, glyph: "F", execute: () => move(weapon, "held", 1) }]
+      : eitherWay(weapon) ? [take("grip", 2, "PF2E.Actions.Interact.Grip.Title")] : [];
     return [
+      ...grip,
       { label: loc("PF2E.Actions.Interact.Sheathe.Title"), annotation: "sheathe", hands: 0, actions: 1, glyph: "1", execute: () => move(weapon, "worn") },
       { label: loc("PF2E.Actions.Release.Drop.Title"), annotation: "drop", hands: 0, actions: 0, glyph: "F", execute: () => move(weapon, "dropped") },
     ];
   }
   const dropped = carriedAs(weapon) === "dropped";
-  const away = inTheWay(actor, weapon);
-  const actions = Math.max(1, away.length);
-  const label = away.length ? globalThis.game.i18n.format("PF2E_DOCKER.Dock.SwapFor", { name: away.map(({ name }) => name).join(", ") })
-    : loc(dropped ? `PF2E.Actions.Interact.PickUp${usageHands(weapon)}H.Title` : "PF2E.Actions.Interact.Draw.Title");
-  return [{
-    label, annotation: dropped ? "pick-up" : "draw", hands: usageHands(weapon), actions, glyph: String(actions),
-    execute: async () => {
-      for (const item of away) await move(item, "worn");
-      await move(weapon, "held", usageHands(weapon));
-    },
-  }];
+  const ways = usageHands(weapon) === 2 ? [2] : eitherWay(weapon) ? [1, 2] : [1];
+  return ways.map((hands) => take(dropped ? "pick-up" : "draw", hands,
+    dropped ? `PF2E.Actions.Interact.PickUp${hands}H.Title` : `PF2E.Actions.Interact.Draw${ways.length > 1 ? `${hands}H` : ""}.Title`));
 }
 
 /** What can be done with the weapon of a Strike: the system's own list for characters. */
 export function strikeAuxiliaries(strike) {
   const weapon = limitedBy(strike);
-  const carry = weapon && (isHeld(weapon) || !inHand(strike)) ? carryActions(actorOf(strike), weapon) : list(strike?.auxiliaryActions);
+  const carry = weapon ? carryActions(actorOf(strike), weapon) : list(strike?.auxiliaryActions);
   const reload = inHand(strike) ? npcReload(strike) : null;
   if (!reload || reload.loaded) return carry;
   return [{ label: loc("PF2E.Actions.Interact.Reload.Title"), annotation: "reload", hands: 1, actions: reload.cost, glyph: String(reload.cost), execute: () => setLoaded(strike, true) }, ...carry];

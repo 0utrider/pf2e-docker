@@ -1098,6 +1098,7 @@
       },
       "Reload": "Reload",
       "SwapFor": "Swap with {name}",
+      "SwapForHands": "Swap with {name} ({hands}H)",
       "NoAmmo": "No ammunition",
       "LoadedHint": "Loaded ammunition. Right-click to unload.",
       "SelectAmmoHint": "Ammunition to shoot. Click to choose.",

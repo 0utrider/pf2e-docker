@@ -12,7 +12,7 @@ import { openMedicine } from "../ui/medicine-window.js";
 import { openTreatCondition } from "../ui/treat-condition-window.js";
 import { postRecallCard, recallTracks } from "../ui/recall-card.js";
 import { areaOf, storyPoints } from "./actor-data.js";
-import { npcReload, setLoaded, strikeAuxiliaries, strikeReady } from "./npc-weapons.js";
+import { handsNeeded, npcReload, setLoaded, strikeAuxiliaries, strikeReady } from "./npc-weapons.js";
 import { rechargeOf } from "./recharge.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
 import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
@@ -140,7 +140,7 @@ export async function useAuxiliary(actor, index, auxIndex, selection = null) {
 
 /** Which of a strike's buttons gets the weapon in hand, when it isn't ready; -1 when it is, or nothing does. */
 export function drawIndex(strike) {
-  return strike && !strikeReady(strike) ? readyingIndex(strikeAuxiliaries(strike), Number(strike.item?.system?.usage?.hands) || 1) : -1;
+  return strike && !strikeReady(strike) ? readyingIndex(strikeAuxiliaries(strike), handsNeeded(strike)) : -1;
 }
 
 /** Load one piece of ammunition, the way the sheet's reloader does, paying the weapon's reload cost. */

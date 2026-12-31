@@ -17,9 +17,9 @@ const { noteShot, forgetShot, freshFight } = await import("../scripts/foundry/np
 const { strikeList } = await import("../scripts/foundry/actor-data.js");
 const { drawIndex, reloadWeapon, rollStrike, unloadWeapon, useAuxiliary } = await import("../scripts/foundry/use.js");
 
-const weapon = (id, { carry = "worn", hands = 1, value = "held-in-one-hand", type = "held" } = {}) => ({
+const weapon = (id, { carry = "worn", hands = 1, held = hands, value = "held-in-one-hand", type = "held", traits = [] } = {}) => ({
   id, name: id, type: "weapon",
-  system: { equipped: { carryType: carry, handsHeld: carry === "held" ? hands : 0 }, usage: { type, value, hands } },
+  system: { equipped: { carryType: carry, handsHeld: carry === "held" ? held : 0 }, usage: { type, value, hands }, traits: { value: traits } },
 });
 
 /** An NPC with an attack for each weapon, and jaws. */
@@ -51,6 +51,41 @@ test("only the weapon in hand is ready; jaws always are", () => {
   settings.npcHands = true;
   const hero = npc([weapon("sword", { carry: "held" }), weapon("bow")], { type: "character" });
   assert.deepEqual(ready(hero), [true, true, true], "the system decides for characters");
+});
+
+const offers = (actor, at) => strikeList(actor)[at].auxiliary.map((a) => [a.annotation, a.hands, a.cost?.value ?? 0]);
+
+test("a weapon can be drawn before the first Strike too", async () => {
+  const actor = npc([weapon("sword"), weapon("bow")]);
+  assert.deepEqual(ready(actor), [true, true, true]);
+  assert.deepEqual(offers(actor, 0), [["draw", 1, 1]]);
+  await useAuxiliary(actor, 0, 0);
+  assert.deepEqual(ready(actor), [true, false, true]);
+});
+
+test("a two-handed weapon let go of with one hand needs both again", async () => {
+  const actor = npc([weapon("greataxe", { carry: "held", hands: 2, value: "held-in-two-hands" }), weapon("dagger")]);
+  assert.deepEqual(offers(actor, 0), [["grip", 1, 0], ["sheathe", 0, 1], ["drop", 0, 0]], "letting go is free");
+  await useAuxiliary(actor, 0, 0);
+  assert.deepEqual(ready(actor), [false, false, true]);
+  assert.equal(strikeList(actor)[0].hands, 2);
+  await useAuxiliary(actor, 1, drawIndex(actor.system.actions[1]));
+  assert.deepEqual(ready(actor), [false, true, true], "the free hand draws");
+  const grip = strikeList(actor)[0].auxiliary[drawIndex(actor.system.actions[0])];
+  assert.deepEqual([grip.annotation, grip.hands, grip.cost.value], ["grip", 2, 1]);
+  await useAuxiliary(actor, 0, grip.index);
+  assert.deepEqual(ready(actor), [true, false, true], "and the dagger made room");
+});
+
+test("a weapon for one hand or two is drawn and held either way", async () => {
+  const actor = npc([weapon("bastard sword", { traits: ["two-hand-d12"] })]);
+  assert.deepEqual(offers(actor, 0), [["draw", 1, 1], ["draw", 2, 1]]);
+  await useAuxiliary(actor, 0, 1);
+  assert.equal(actor.items.get("bastard sword").system.equipped.handsHeld, 2);
+  assert.deepEqual(offers(actor, 0)[0], ["grip", 1, 0]);
+  await useAuxiliary(actor, 0, 0);
+  assert.deepEqual(offers(actor, 0)[0], ["grip", 2, 1]);
+  assert.deepEqual(ready(actor), [true, true]);
 });
 
 test("gauntlets need no drawing", () => {
