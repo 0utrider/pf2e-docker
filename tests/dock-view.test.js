@@ -125,6 +125,17 @@ test("skills tab shows each skill's actions, with glyphs for encounter actions",
   assert.match(html, /data-slug="seek" data-statistic="perception"/);
 });
 
+test("an empty monster weapon offers Reload once behind its arrow", () => {
+  const d = data();
+  const ammo = { requiresReload: true, glyph: "1", capacity: 1, loaded: 0, selected: null, compatible: [{ id: "", label: "" }] };
+  const auxiliary = [{ index: 0, label: "Interact: Reload", annotation: "reload", hands: 1, glyph: "1" }, { index: 1, label: "Sheathe", annotation: "sheathe", hands: 0, glyph: "1" }];
+  d.strikes[0] = { ...d.strikes[0], ready: false, ammo, auxiliary };
+  const [, menu] = dockHtml(d, { tab: "strikes", openStrike: 0 }).split("docker-strike-tools");
+  assert.match(menu, /data-action="reload"/);
+  assert.doesNotMatch(menu, /Interact: Reload/);
+  assert.match(menu, /data-aux="1"[^>]*>Sheathe/, "the others keep their places");
+});
+
 test("strike shows weapon buttons and attack skill actions show the MAP", () => {
   const d = data();
   d.strikes[0].auxiliary = [{ index: 0, label: "Draw (1H)", glyph: "1", options: [] }];

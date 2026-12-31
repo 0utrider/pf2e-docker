@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The menu behind an empty weapon's Strike shows Reload once for monsters, not twice.
+
 ## 1.41.1
 
 - **A card for potions and elixirs.** Healing from a used item now gets the same card as a healing spell, with the amount and a button to apply it. It is for the allies you target, or for whoever used the item when none is targeted.

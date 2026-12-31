@@ -706,7 +706,9 @@ function strikeChoices(s, next, t) {
   const versatile = (s.versatile ?? []).length
     ? `<span class="docker-versatile">${s.versatile.map((v) => `<button type="button" class="${v.selected ? "docker-on" : ""}" data-action="versatile" data-index="${s.index}" data-value="${esc(v.value)}"><i class="fa-solid fa-${esc(v.glyph)}"></i> ${esc(v.label)}</button>`).join("")}</span>`
     : "";
-  return row(t("Choices.Ammo"), ammoTools(s, t)) + alts + row(t("Choices.Type"), versatile) + row(t("Choices.Hands"), auxButtons(s).map((a) => auxButton(s, a)).join(""));
+  // Reloading is in the row for ammunition.
+  const hands = auxButtons(s).filter((a) => !(s.ammo && a.annotation === "reload"));
+  return row(t("Choices.Ammo"), ammoTools(s, t)) + alts + row(t("Choices.Type"), versatile) + row(t("Choices.Hands"), hands.map((a) => auxButton(s, a)).join(""));
 }
 
 /** Lines a row reaches over when it is open: its choices stand two to a line. */
