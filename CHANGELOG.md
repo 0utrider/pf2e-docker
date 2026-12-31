@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.39.1
 
 - **Starfinder: saves against Area Fire, Auto-Fire and grenades.** They now get the save card, for whoever is targeted or stands in the placed area. Damage from the attack goes on the same card, by each creature's result.
 - **Starfinder fixes**
