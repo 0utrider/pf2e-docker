@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.43.0
 
 - An Elemental Blast's choice of one or two actions is under its name, without opening the arrow.
 - **A styling pass over the whole module:**
