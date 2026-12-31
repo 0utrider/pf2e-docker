@@ -56,6 +56,20 @@ export function unrolled(message, spell, targets) {
   return rows.length ? { heals, rows: rows.map((token) => ({ actor: token.actor.uuid, token, rolls: [0], applied: false })) } : null;
 }
 
+/**
+ * Whom a potion or the like heals: { heals, rows }, or null. The allies targeted, or else whoever used it: a foe is often
+ * still targeted from the attack before.
+ */
+export function remedied(message, targets, user) {
+  const [roll] = message.rolls;
+  if (!(roll?.total > 0) || !roll.kinds?.has("healing")) return null;
+  const allies = targets.filter(({ actor }) => actor && user?.actor && actor.alliance === user.actor.alliance);
+  const type = roll.instances?.[0]?.type;
+  const seen = new Set();
+  const rows = (allies.length ? allies : [user]).filter((token) => token?.actor && !seen.has(token.actor.uuid) && seen.add(token.actor.uuid) && mends(token.actor, type));
+  return rows.length ? { heals: true, rows: rows.map((token) => ({ actor: token.actor.uuid, token, rolls: [0], applied: false })) } : null;
+}
+
 /** What `message` heals a row's creature for, as outcomeOf() has it. */
 export function healedOf(message, { token: { actor } }) {
   const { total } = message.rolls[0];

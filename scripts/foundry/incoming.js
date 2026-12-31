@@ -4,7 +4,7 @@ import { MODULE_ID } from "../constants.js";
 import { SAVE_TYPES, dealtOf, hitsOf, incomingCards } from "../domain/incoming.js";
 import { pressPrompt, promptFact } from "./afflictions.js";
 import { endCards } from "../domain/end-turn.js";
-import { beside, struck, unrolled } from "./dealt.js";
+import { beside, remedied, struck, unrolled } from "./dealt.js";
 import { scaled } from "./scaled.js";
 import { endedTurns, flatFact, persistentFact } from "./end-turn.js";
 import { healingFact } from "./fast-healing.js";
@@ -46,9 +46,29 @@ export const isCast = (message) => Boolean(flagsOf(message).origin?.rollOptions?
 /** Damage or healing that no attack was rolled for: the system doesn't say on it whom it is for. */
 const isUnaimed = (message) => flagsOf(message).context?.type === "damage-roll" && flagsOf(message).context.sourceType !== "attack";
 
-/** Keeps whom the author targets on a message that asks for a save, and on a spell's damage or healing. */
+/** The healing of a potion or the like. The system marks it only with the item it came from, and that is gone once used up. */
+const isRemedy = (message) => {
+  const { context, origin } = flagsOf(message);
+  return origin?.type === "consumable" && Boolean(message.rolls?.[0]?.kinds?.has("healing")) && (!context || isUnaimed(message));
+};
+
+/** What a used up item was, for its card. */
+export function keepRemedy(message) {
+  if (message.author?.id !== game.user.id || !isRemedy(message) || !message.item) return;
+  const { name, img } = message.item;
+  message.updateSource({ [`flags.${MODULE_ID}.used`]: { name, img } });
+}
+
+/** The same for messages from someone without this module, whose item is gone: as its title, or all it says. */
+function usedOf(message) {
+  const flavor = message.flavor ?? "";
+  const text = (/<h[34][^>]*>(.*?)<\/h[34]>/s.exec(flavor)?.[1] ?? flavor).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return message.getFlag(MODULE_ID, "used") ?? { name: text, img: null };
+}
+
+/** Keeps whom the author targets on a message that asks for a save, and on the damage or healing of a spell or a potion. */
 export function keepTargets(message) {
-  if (message.author?.id !== game.user.id || !(message.rolls?.length ? isUnaimed(message) : ASKS.test(message.content ?? ""))) return;
+  if (message.author?.id !== game.user.id || !(message.rolls?.length ? isUnaimed(message) || isRemedy(message) : ASKS.test(message.content ?? ""))) return;
   const targets = [...(game.user.targets ?? [])].map((token) => token.document?.uuid).filter(Boolean);
   if (targets.length) message.updateSource({ [`flags.${MODULE_ID}.targets`]: targets });
 }
@@ -165,17 +185,21 @@ function hitOf(message) {
   return { actor: token.actor.uuid, token, message, damage: { message }, total: roll.total, name: message.item?.name ?? "", img: message.item?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null };
 }
 
-/** An attack's damage and the creatures it is about, or that of a spell nobody rolls for, or its healing. Null for anything else. */
+/** An attack's damage and the creatures it is about, or that of a spell nobody rolls for, or healing. Null for anything else. */
 function dealtFact(message, helper) {
   const { context } = flagsOf(message);
   if (typeof message.rolls[0]?.alter !== "function") return null;
   const tokens = (uuids) => (uuids ?? []).map(tokenAt).filter(Boolean);
-  const free = isUnaimed(message) ? unrolled(message, message.item, tokens(helper?.targets?.length ? helper.targets : message.getFlag(MODULE_ID, "targets"))) : null;
+  const aimed = () => tokens(helper?.targets?.length ? helper.targets : message.getFlag(MODULE_ID, "targets"));
+  const remedy = isRemedy(message);
+  const user = message.token ?? message.actor?.getActiveTokens?.(true, true)[0] ?? null;
+  const free = remedy ? remedied(message, aimed(), user) : isUnaimed(message) ? unrolled(message, message.item, aimed()) : null;
   if (context?.sourceType !== "attack" && !free) return null;
   const target = tokenAt(context?.target?.token);
   const rows = free ? free.rows.map((row) => ({ ...row, applied: Boolean(helper?.applied?.[row.token.id]?.[0]) })) : struck(message, { target, targets: tokens(helper?.targets), splashed: tokens(helper?.splashTargets), applied: helper?.applied, near: message.rolls.some((roll) => roll.options?.splashOnly) ? tokens(nearOf(message, target)) : null });
   if (!rows.length) return null;
-  return { message, heals: Boolean(free?.heals), damage: { message }, total: message.rolls[0].total, name: message.item?.name ?? "", img: message.item?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null, rows };
+  const from = message.item ?? (remedy ? usedOf(message) : null);
+  return { message, heals: Boolean(free?.heals), remedy, damage: { message }, total: message.rolls[0].total, name: from?.name ?? "", img: from?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null, rows };
 }
 
 function factOf(message) {

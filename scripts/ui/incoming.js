@@ -7,7 +7,7 @@ import { basicShare, blockedDamage, cardDone, dieNeeded, keeps, saveOf, stepOf, 
 import { endKey, leftToDo, lineStep } from "../domain/end-turn.js";
 import { mainButton, onlyWaits, openCard } from "../domain/fold.js";
 import { signed } from "../foundry/actor-data.js";
-import { blockingShield, casterName, damageOf, damageRoller, incoming, keepSplashed, keepTargets, reactionSpent, targetArea, readSaves, reroll, rerollsOf, rollDamage, rollSave, rollersOf, seesDc, seesDegree, shieldBlock, takeDamage } from "../foundry/incoming.js";
+import { blockingShield, casterName, damageOf, damageRoller, incoming, keepRemedy, keepSplashed, keepTargets, reactionSpent, targetArea, readSaves, reroll, rerollsOf, rollDamage, rollSave, rollersOf, seesDc, seesDegree, shieldBlock, takeDamage } from "../foundry/incoming.js";
 import { automated, calm, canBeHelped, noteTurnEnd, settleLine } from "../foundry/end-turn.js";
 import { readPrompt } from "../foundry/afflictions.js";
 import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
@@ -847,6 +847,7 @@ export function registerIncoming() {
     if (!setting("incomingEnabled")) return;
     keepTargets(message);
     keepSplashed(message);
+    keepRemedy(message);
     keepHealing(message);
   });
   Hooks.on("renderChatMessageHTML", (message, html) => {

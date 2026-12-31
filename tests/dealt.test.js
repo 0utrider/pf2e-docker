@@ -6,7 +6,7 @@ globalThis.CONFIG ??= {};
 CONFIG.PF2E = { ...CONFIG.PF2E, saves: { fortitude: "Fortitude", reflex: "Reflex", will: "Will" } };
 globalThis.game = { ...globalThis.game, system: { id: "pf2e" }, pf2e: { settings: { iwr: true } }, i18n: { localize: (key) => key.split(".").slice(2).join(".") || key, format: (key, data) => `${key.split(".").slice(2).join(".")}(${Object.values(data).join("|")})` } };
 const { dealtDone, dealtOf, keeps, stillUp } = await import("../scripts/domain/incoming.js");
-const { canUndo, healedOf, lost, mayUndo, struck, unrolled } = await import("../scripts/foundry/dealt.js");
+const { canUndo, healedOf, lost, mayUndo, remedied, struck, unrolled } = await import("../scripts/foundry/dealt.js");
 const { expectedLoss, hpAfter } = await import("../scripts/foundry/iwr.js");
 const { dealtCard, owedCard } = await import("../scripts/ui/dealt.js");
 const { foremost, moreLine } = await import("../scripts/ui/incoming.js");
@@ -199,6 +199,28 @@ test("a spell nobody rolls for is about those targeted; one with a save has its 
   assert.deepEqual(whom(unrolled(spellRoll(["damage", "healing"], "void"), spell({ basic: true }), [val, zom])), [true, ["zom"]], "Harm");
 });
 
+test("a potion heals the allies targeted, or else whoever drank it", () => {
+  const [val, sel, gob, zom] = [being("val", "party"), being("sel", "party"), being("gob", "opposition"), being("zom", "party", { modeOfBeing: "undead" })];
+  const potion = spellRoll(["healing"], "vitality");
+  assert.deepEqual(whom(remedied(potion, [], val)), [true, ["val"]]);
+  assert.deepEqual(whom(remedied(potion, [gob], val)), [true, ["val"]], "the foe attacked before");
+  assert.deepEqual(whom(remedied(potion, [gob, sel, sel], val)), [true, ["sel"]], "fed to an ally");
+  assert.equal(remedied(potion, [], zom), null, "vitality does nothing for the undead");
+  assert.equal(remedied(potion, [], null), null, "nobody on the scene");
+  assert.equal(remedied(spellRoll(["damage"], "fire"), [], val), null);
+});
+
+test("healing taken from the chat settles the card of a potion that is used up", () => {
+  const potion = { kind: "damage", id: "d1", item: "potion", dealt: { remedy: true, rows: [row("val")] } };
+  const said = (item, heals) => ({ kind: "taken", actor: "val", item, heals, message: "m1", damage: null });
+  assert.deepEqual(dealtOf([potion, said(null, true)])[0].rows[0].taken, ["m1"]);
+  assert.deepEqual(dealtOf([potion, said("potion", true)])[0].rows[0].taken, ["m1"], "there are more of it");
+  assert.equal(dealtOf([potion, said(null, false)])[0].rows[0].taken, null, "damage meanwhile");
+  const marked = { ...potion, id: "d2", dealt: { remedy: true, rows: [row("val", { applied: true })] } };
+  assert.deepEqual(dealtOf([potion, marked, said(null, true)]).map((card) => card.rows[0].taken), [null, ["m1"]], "marked by Toolbelt: not an older one nobody took");
+  assert.equal(dealtOf([hit("d1", [row("val")]), said(null, true)])[0].rows[0].taken, null, "an attack's card is not about healing");
+});
+
 test("healing stops at the maximum, and says what was healed", () => {
   const { total, hp } = healedOf(spellRoll(["healing"], "untyped"), { token: being("val", "party") });
   assert.deepEqual([total, hp], [15, { now: 10, then: 20, max: 20 }]);
@@ -207,6 +229,8 @@ test("healing stops at the maximum, and says what was healed", () => {
   const html = dealtCard(heal, { caster: "Seoni", rolled: "15 healing", rows: [row] });
   assert.match(html, /docker-in-heals.*data-share="-1"[^>]*>.*Heal\(15\)/s);
   assert.doesNotMatch(html, /HalfOf|DoubleOf/);
+  assert.match(html, /At\(Seoni\|Valeros\)/);
+  assert.match(dealtCard({ ...heal, caster: { uuid: "val" } }, { caster: "Valeros", rolled: "15 healing", rows: [row] }), /<small>Valeros<\/small>/, "a potion they drank themselves");
   assert.match(dealtCard(heal, { caster: "", rolled: "", rows: [{ ...row, taken: true, lost: -10, undo: true }] }), /HealedOf\(10\)/);
 });
 

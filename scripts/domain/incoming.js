@@ -122,8 +122,10 @@ export function dealtOf(facts) {
       const rowIn = (card) => card.rows.find((row) => row.actor === fact.actor);
       const said = fact.message ? [fact.message] : [];
       // Fast healing has no item to go by, and neither has much of the damage taken meanwhile.
-      const from = (c) => c.item === fact.item && (!c.own || fact.heals);
-      const card = fact.damage ? cards.find((c) => c.id === fact.damage) : cards.findLast((c) => from(c) && rowIn(c) && !rowIn(c).taken) ?? cards.findLast((c) => from(c) && rowIn(c)?.taken?.length < rowIn(c)?.rolls.length);
+      const from = (c) => c.item === fact.item && (!(c.own || c.remedy) || fact.heals);
+      // A potion that is used up is no longer named either: the newest one it can be, also where Toolbelt has marked it.
+      const unnamed = !fact.item && fact.heals && cards.findLast((c) => (c.own || c.remedy) && rowIn(c) && !rowIn(c).taken?.length);
+      const card = fact.damage ? cards.find((c) => c.id === fact.damage) : unnamed ? unnamed : cards.findLast((c) => from(c) && rowIn(c) && !rowIn(c).taken) ?? cards.findLast((c) => from(c) && rowIn(c)?.taken?.length < rowIn(c)?.rolls.length);
       const row = card && rowIn(card);
       if (row) row.taken = [...(row.taken ?? []), ...said];
     }
